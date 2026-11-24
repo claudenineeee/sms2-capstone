@@ -119,25 +119,30 @@ $facultyAdministrator = [
         ['slug' => 'faculty-directory',   'href' => BASE_URL . '/modules/faculty/views/administrator/faculty-directory.php',   'icon' => 'fa-address-book','label' => 'Faculty Directory'],
         ['slug' => 'faculty-performance', 'href' => BASE_URL . '/modules/faculty/views/administrator/faculty-performance.php', 'icon' => 'fa-chart-line',  'label' => 'Faculty Performance'],
     ],
-    'Approvals' => [
+    'Approval Accounts' => [
         ['slug' => 'pending-approvals', 'href' => BASE_URL . '/modules/faculty/views/administrator/pending-approvals.php', 'icon' => 'fa-user-clock', 'label' => 'Pending Approvals'],
     ],
     'Departments' => [
         ['slug' => 'departments',             'href' => BASE_URL . '/modules/faculty/views/administrator/departments.php',             'icon' => 'fa-building',  'label' => 'Departments'],
         ['slug' => 'department-assignments',  'href' => BASE_URL . '/modules/faculty/views/administrator/department-assignments.php',  'icon' => 'fa-user-tag',  'label' => 'Department Assignments'],
     ],
-    'Evaluation &amp; Leave Application' => [
+    'Evaluation & Leave Application' => [
         ['slug' => 'evaluation-summary',         'href' => BASE_URL . '/modules/faculty/views/administrator/evaluation-summary.php',         'icon' => 'fa-chart-pie',       'label' => 'Evaluation Summary'],
         ['slug' => 'leave-application-approval', 'href' => BASE_URL . '/modules/faculty/views/administrator/leave-application-approval.php', 'icon' => 'fa-file-signature',  'label' => 'Leave Application'],
     ],
-    'Clearance &amp; Teaching Load' => [
+    'Clearance & Teaching Load' => [
         ['slug' => 'faculty-clearance',        'href' => BASE_URL . '/modules/faculty/views/administrator/faculty-clearance.php',        'icon' => 'fa-clipboard-check', 'label' => 'Faculty Clearance'],
-        ['slug' => 'teaching-load-approval',   'href' => BASE_URL . '/modules/faculty/views/administrator/teaching-load-approval.php',   'icon' => 'fa-layer-group',     'label' => 'Teaching Load'],
+        ['slug' => 'teaching-load-workflow',   'href' => BASE_URL . '/modules/faculty/views/teaching-load-workflow.php',   'icon' => 'fa-layer-group',     'label' => 'Teaching Load'],
+        ['slug' => 'clearance-admin-dashboard',  'href' => BASE_URL . '/modules/faculty/views/administrator/clearance-admin-dashboard.php',  'icon' => 'fa-clipboard-list',  'label' => 'Clearance Admin Dashboard'],
+        ['slug' => 'teaching-load-approval',     'href' => BASE_URL . '/modules/faculty/views/administrator/teaching-load-approval.php',     'icon' => 'fa-layer-group',     'label' => 'Teaching Load'],
+    ],
+    'System' => [
+        ['slug' => 'term-rollover', 'href' => BASE_URL . '/modules/faculty/views/administrator/term-rollover.php', 'icon' => 'fa-arrows-rotate', 'label' => 'Term Rollover'],
     ],
     'History' => [
         [
             'slug'     => 'history',
-            'href'     => '#',                // ← safe default for dropdown toggle
+            'href'     => '#',
             'icon'     => 'fa-clock-rotate-left',
             'label'    => 'History',
             'dropdown' => true,
@@ -146,7 +151,7 @@ $facultyAdministrator = [
                 ['slug' => 'attendance-history',     'href' => BASE_URL . '/modules/faculty/views/administrator/history-attendance.php',     'icon' => 'fa-calendar-check',  'label' => 'Attendance History'],
                 ['slug' => 'approval-history',       'href' => BASE_URL . '/modules/faculty/views/administrator/history-approval.php',       'icon' => 'fa-user-check',      'label' => 'Approval History'],
                 ['slug' => 'evaluation-history',     'href' => BASE_URL . '/modules/faculty/views/administrator/history-evaluation.php',     'icon' => 'fa-chart-pie',       'label' => 'Evaluation History'],
-                ['slug' => 'teaching-load-history',  'href' => BASE_URL . '/modules/faculty/views/administrator/history-teaching.php',  'icon' => 'fa-layer-group',     'label' => 'Teaching Load History'],
+                ['slug' => 'teaching-load-history',  'href' => BASE_URL . '/modules/faculty/views/administrator/history-teaching.php',       'icon' => 'fa-layer-group',     'label' => 'Teaching Load History'],
                 ['slug' => 'clearance-history',      'href' => BASE_URL . '/modules/faculty/views/administrator/history-clearance.php',      'icon' => 'fa-clipboard-list',  'label' => 'Clearance History'],
             ],
         ],
@@ -156,39 +161,35 @@ $facultyAdministrator = [
 $facultyDeanNavGroups = [
     'Overview' => [
         ['slug' => 'department-overview', 'href' => BASE_URL . '/modules/faculty/views/dean/department-overview.php', 'icon' => 'fa-gauge-high', 'label' => 'Department Overview'],
-        ['slug' => 'department-analytics', 'href' => BASE_URL . '/modules/faculty/views/dean/department-analytics.php', 'icon' => 'fa-chart-line', 'label' => 'Department Analytics'],
     ],
     'Faculty Management' => [
-        ['slug' => 'faculty-profile', 'href' => BASE_URL . '/modules/faculty/views/dean/faculty-profile.php', 'icon' => 'fa-id-badge', 'label' => 'Faculty Profile'],
-        ['slug' => 'faculty-directory', 'href' => BASE_URL . '/modules/faculty/views/dean/faculty-directory.php', 'icon' => 'fa-address-book', 'label' => 'Faculty Directory'],
-        ['slug' => 'faculty-performance', 'href' => BASE_URL . '/modules/faculty/views/dean/faculty-performance.php', 'icon' => 'fa-chart-simple', 'label' => 'Faculty Performance'],
+        ['slug' => 'faculty-profile',     'href' => BASE_URL . '/modules/faculty/views/dean/faculty-profile.php',     'icon' => 'fa-id-badge',    'label' => 'Faculty Profile'],
+        ['slug' => 'faculty-directory',   'href' => BASE_URL . '/modules/faculty/views/dean/faculty-directory.php',   'icon' => 'fa-address-book','label' => 'Faculty Directory'],
+        ['slug' => 'faculty-performance', 'href' => BASE_URL . '/modules/faculty/views/dean/faculty-performance.php', 'icon' => 'fa-chart-simple','label' => 'Faculty Performance'],
     ],
     'Approvals' => [
-        ['slug' => 'pending-approvals', 'href' => BASE_URL . '/modules/faculty/views/dean/pending-approvals.php', 'icon' => 'fa-hourglass-half', 'label' => 'Pending Approvals'],
-        ['slug' => 'leave-application-approval', 'href' => BASE_URL . '/modules/faculty/views/dean/leave-application-approval.php', 'icon' => 'fa-file-signature', 'label' => 'Leave Endorsement'],
-        ['slug' => 'clearance-approval', 'href' => BASE_URL . '/modules/faculty/views/dean/clearance-approval.php', 'icon' => 'fa-clipboard-check', 'label' => 'Clearance Sign-off'],
+        ['slug' => 'pending-approvals',            'href' => BASE_URL . '/modules/faculty/views/dean/pending-approvals.php',            'icon' => 'fa-hourglass-half',        'label' => 'Pending Approvals'],
+        ['slug' => 'leave-application-approval',   'href' => BASE_URL . '/modules/faculty/views/dean/leave-application-approval.php',   'icon' => 'fa-file-signature',        'label' => 'Leave Endorsement'],
+        ['slug' => 'department-clearance-signoff', 'href' => BASE_URL . '/modules/faculty/views/dean/department-clearance-signoff.php', 'icon' => 'fa-building-circle-check', 'label' => 'Department Clearance'],
+        ['slug' => 'clearance-approval',           'href' => BASE_URL . '/modules/faculty/views/dean/clearance-approval.php',           'icon' => 'fa-clipboard-check',       'label' => 'Clearance Sign-off'],
     ],
-    'Teaching & Load' => [
-        ['slug' => 'teaching-history', 'href' => BASE_URL . '/modules/faculty/views/dean/teaching-history.php', 'icon' => 'fa-chalkboard-teacher', 'label' => 'Teaching History'],
-        ['slug' => 'subject-assignments', 'href' => BASE_URL . '/modules/faculty/views/dean/subject-assignments.php', 'icon' => 'fa-book', 'label' => 'Subject Assignments'],
-        ['slug' => 'class-schedules', 'href' => BASE_URL . '/modules/faculty/views/dean/class-schedules.php', 'icon' => 'fa-calendar-days', 'label' => 'Class Schedules'],
-    ],
-    'Subject & Attendance' => [
-        ['slug' => 'attendance-summary', 'href' => BASE_URL . '/modules/faculty/views/dean/attendance-monitoring.php', 'icon' => 'fa-user-check', 'label' => 'Attendance Monitoring'],
-        ['slug' => 'attendance-history', 'href' => BASE_URL . '/modules/faculty/views/dean/attendance-history.php', 'icon' => 'fa-clock-rotate-left', 'label' => 'Attendance History'],
-    ],
-    'Evaluation & Clearance' => [
-        ['slug' => 'evaluation-summary', 'href' => BASE_URL . '/modules/faculty/views/dean/evaluation-summary.php', 'icon' => 'fa-chart-pie', 'label' => 'Evaluation Summary'],
-        ['slug' => 'evaluation-history', 'href' => BASE_URL . '/modules/faculty/views/dean/evaluation-history.php', 'icon' => 'fa-clock-rotate-left', 'label' => 'Evaluation History'],
-        ['slug' => 'clearance-system', 'href' => BASE_URL . '/modules/faculty/views/dean/clearance-system.php', 'icon' => 'fa-clipboard-check', 'label' => 'Clearance System'],
+    'Teaching & Attendance' => [
+        ['slug' => 'teaching-history',      'href' => BASE_URL . '/modules/faculty/views/dean/teaching-history.php',      'icon' => 'fa-chalkboard-teacher', 'label' => 'Teaching History'],
+        ['slug' => 'subject-load-tracker',  'href' => BASE_URL . '/modules/faculty/views/dean/subject-load-tracker.php',  'icon' => 'fa-list-check',         'label' => 'Subject Load Tracker'],
+        ['slug' => 'teaching-load-workflow', 'href' => BASE_URL . '/modules/faculty/views/teaching-load-workflow.php', 'icon' => 'fa-layer-group', 'label' => 'Teaching Load'],
+        ['slug' => 'class-schedules',       'href' => BASE_URL . '/modules/faculty/views/dean/class-schedules.php',       'icon' => 'fa-calendar-days',      'label' => 'Class Schedules'],
+        ['slug' => 'attendance-history',    'href' => BASE_URL . '/modules/faculty/views/dean/attendance-history.php',    'icon' => 'fa-clock-rotate-left',  'label' => 'Attendance History'],
     ],
     'Reports' => [
         ['slug' => 'department-reports', 'href' => BASE_URL . '/modules/faculty/views/dean/department-reports.php', 'icon' => 'fa-file-lines', 'label' => 'Department Reports'],
-        ['slug' => 'submission-status', 'href' => BASE_URL . '/modules/faculty/views/dean/submission-status.php', 'icon' => 'fa-list-check', 'label' => 'Submission Status'],
+        ['slug' => 'submission-status',  'href' => BASE_URL . '/modules/faculty/views/dean/submission-status.php',  'icon' => 'fa-list-check', 'label' => 'Submission Status'],
     ],
 ];
 
 $facultyDepartmentHeadNavGroups = [
+    'Overview' => [
+        ['slug' => 'dashboard', 'href' => BASE_URL . '/modules/faculty/views/department-head/dashboard.php', 'icon' => 'fa-gauge-high', 'label' => 'Dashboard'],
+    ],
     'Faculty Profiles' => [
         ['slug' => 'faculty-profile', 'href' => BASE_URL . '/modules/faculty/views/department-head/faculty-profile.php', 'icon' => 'fa-id-badge', 'label' => 'Faculty Profile'],
         ['slug' => 'faculty-directory', 'href' => BASE_URL . '/modules/faculty/views/department-head/faculty-directory.php', 'icon' => 'fa-address-book', 'label' => 'Faculty Directory'],
@@ -196,12 +197,11 @@ $facultyDepartmentHeadNavGroups = [
     ],
     'Schedule & Load' => [
         ['slug' => 'schedule-approval', 'href' => BASE_URL . '/modules/faculty/views/department-head/schedule-approval.php', 'icon' => 'fa-calendar-check', 'label' => 'Schedule Approval'],
-        ['slug' => 'teaching-load-approval', 'href' => BASE_URL . '/modules/faculty/views/department-head/teaching-load-approval.php', 'icon' => 'fa-layer-group', 'label' => 'Teaching Load Approval'],
+        ['slug' => 'teaching-load-workflow', 'href' => BASE_URL . '/modules/faculty/views/teaching-load-workflow.php', 'icon' => 'fa-layer-group', 'label' => 'Teaching Load'],
     ],
     'Attendance & Teaching-History' => [
         ['slug' => 'attendance-summary', 'href' => BASE_URL . '/modules/faculty/views/department-head/attendance-summary.php', 'icon' => 'fa-user-check', 'label' => 'Attendance'],
         ['slug' => 'teaching-history', 'href' => BASE_URL . '/modules/faculty/views/department-head/teaching-history.php', 'icon' => 'fa-history', 'label' => 'Teaching History'],
-
     ],
     'Evaluation & Leave Request' => [
         ['slug' => 'faculty-member-evaluation', 'href' => BASE_URL . '/modules/faculty/views/department-head/faculty-member-evaluation.php', 'icon' => 'fa-user-check', 'label' => 'Peer Evaluation'],
@@ -210,7 +210,6 @@ $facultyDepartmentHeadNavGroups = [
     ],
     'Clearance' => [
         ['slug' => 'faculty-clearance', 'href' => BASE_URL . '/modules/faculty/views/department-head/faculty-clearance.php', 'icon' => 'fa-clipboard-check', 'label' => 'Faculty Clearance'],
-        // CHANGED: Reports entry removed per request
     ],
 ];
 
@@ -245,13 +244,12 @@ $facultyAttendanceMonitoringNavGroups = [
 $facultyTeacherNavGroups = [
     'Faculty' => [
         ['slug' => 'dashboard', 'href' => BASE_URL . '/modules/faculty/views/faculty/dashboard.php', 'icon' => 'fa-tachometer-alt', 'label' => 'Dashboard'],
-        ['slug' => 'profile', 'href' => BASE_URL . '/modules/faculty/views/faculty/profile.php', 'icon' => 'fa-id-badge', 'label' => 'My Profile'],
         ['slug' => 'attendance', 'href' => BASE_URL . '/modules/faculty/views/faculty/attendance.php', 'icon' => 'fa-user-clock', 'label' => 'My Attendance'],
         ['slug' => 'my-schedule', 'href' => BASE_URL . '/modules/faculty/views/faculty/my-schedule.php', 'icon' => 'fa-calendar-alt', 'label' => 'My Schedule'],
     ],
     'Documents & Leave' => [
         ['slug' => 'leave-request', 'href' => BASE_URL . '/modules/faculty/views/faculty/leave-request.php', 'icon' => 'fa-file-signature', 'label' => 'Leave Request'],
-        ['slug' => 'teaching-load', 'href' => BASE_URL . '/modules/faculty/views/faculty/teaching-load.php', 'icon' => 'fa-book-open', 'label' => 'Teaching Load'],
+        ['slug' => 'teaching-load-workflow', 'href' => BASE_URL . '/modules/faculty/views/teaching-load-workflow.php', 'icon' => 'fa-book-open', 'label' => 'Teaching Load'],
         [
             'slug' => 'my-clearance',
             'href' => BASE_URL . '/modules/faculty/views/faculty/my-clearance.php',
@@ -283,8 +281,23 @@ $facultyTeacherNavGroups = [
 
 // NEW ROLES ADDDED
 $facultyRegistrarClearance = [
+    'Teaching Load' => [
+        ['slug' => 'teaching-load-workflow', 'href' => BASE_URL . '/modules/faculty/views/teaching-load-workflow.php', 'icon' => 'fa-layer-group', 'label' => 'Teaching Load'],
+    ],
     'Clearance' => [
         ['slug' => 'faculty-clearance', 'href' => BASE_URL . '/modules/faculty/views/registrar/faculty-clearance.php', 'icon' => 'fa-clipboard-check', 'label' => 'Faculty Clearance Portal'],
+    ],
+];
+
+$facultyProgramChairNavGroups = [
+    'Teaching Load' => [
+        ['slug' => 'teaching-load-workflow', 'href' => BASE_URL . '/modules/faculty/views/teaching-load-workflow.php', 'icon' => 'fa-layer-group', 'label' => 'Teaching Load'],
+    ],
+];
+
+$facultyVpaaNavGroups = [
+    'Academic Affairs' => [
+        ['slug' => 'teaching-load-workflow', 'href' => BASE_URL . '/modules/faculty/views/teaching-load-workflow.php', 'icon' => 'fa-layer-group', 'label' => 'Teaching Load'],
     ],
 ];
 
@@ -458,6 +471,15 @@ $facultyScheduleOfficerNavGroups = [
                 <?php endforeach; ?>
 
                 <!-- DEPARTMENT HEAD -->
+            <?php elseif (in_array($roleKey, ['program_chair'], true)): ?>
+                <?php foreach ($facultyProgramChairNavGroups as $groupLabel => $groupItems): ?>
+                    <li class="nav-item sidebar-group-label"><span class="nav-link sidebar-group-heading"><?= htmlspecialchars($groupLabel) ?></span></li>
+                    <?php foreach ($groupItems as $item): ?>
+                        <li class="nav-item"><a class="nav-link sidebar-sub <?= ($activeModule === 'faculty' && $activePage === $item['slug']) ? 'active' : '' ?>" href="<?= htmlspecialchars($item['href']) ?>" data-title="<?= htmlspecialchars($item['label']) ?>" title="<?= htmlspecialchars($item['label']) ?>"><i class="fas <?= htmlspecialchars($item['icon']) ?>" aria-hidden="true"></i><span><?= htmlspecialchars($item['label']) ?></span></a></li>
+                    <?php endforeach; ?>
+                <?php endforeach; ?>
+
+                <!-- DEPARTMENT HEAD -->
             <?php elseif (in_array($roleKey, ['department_head', 'department-head', 'dept_head', 'depthead'], true)): ?>
                 <?php foreach ($facultyDepartmentHeadNavGroups as $groupLabel => $groupItems): ?>
                     <li class="nav-item sidebar-group-label">
@@ -618,6 +640,15 @@ $facultyScheduleOfficerNavGroups = [
                                 </span>
                             </a>
                         </li>
+                    <?php endforeach; ?>
+                <?php endforeach; ?>
+
+                <!-- VP FOR ACADEMIC AFFAIRS -->
+            <?php elseif (in_array($roleKey, ['vpaa'], true)): ?>
+                <?php foreach ($facultyVpaaNavGroups as $groupLabel => $groupItems): ?>
+                    <li class="nav-item sidebar-group-label"><span class="nav-link sidebar-group-heading"><?= htmlspecialchars($groupLabel) ?></span></li>
+                    <?php foreach ($groupItems as $item): ?>
+                        <li class="nav-item"><a class="nav-link sidebar-sub <?= ($activeModule === 'faculty' && $activePage === $item['slug']) ? 'active' : '' ?>" href="<?= htmlspecialchars($item['href']) ?>" data-title="<?= htmlspecialchars($item['label']) ?>" title="<?= htmlspecialchars($item['label']) ?>"><i class="fas <?= htmlspecialchars($item['icon']) ?>" aria-hidden="true"></i><span><?= htmlspecialchars($item['label']) ?></span></a></li>
                     <?php endforeach; ?>
                 <?php endforeach; ?>
 

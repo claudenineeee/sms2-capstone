@@ -5,36 +5,34 @@
  */
 require_once __DIR__ . '/../../../../config/config.php';
 require_once __DIR__ . '/../../../../includes/authentication.php';
+require_once __DIR__ . '/../../../../config/database.php'; // Ensure DB functions are loaded
 requireAuth();
 
-// Establish Database Connection
-if (!isset($pdo) || !$pdo) {
-    $pdo = $conn ?? $db ?? null;
+// ==========================================
+// 1. DATABASE CONNECTION WITH FALLBACK
+// ==========================================
+$corePdo = function_exists('db') ? db() : null;
+$facultyPdo = function_exists('facultyDb') ? facultyDb() : null;
+
+// Since the databases are merged, fallback to corePdo if facultyDb fails
+if (!$facultyPdo) {
+    $facultyPdo = $corePdo;
 }
 
-if (!$pdo) {
-    try {
-        $dbHost = defined('DB_HOST') ? DB_HOST : 'localhost';
-        $dbName = defined('DB_NAME') ? DB_NAME : 'faculty_db';
-        $dbUser = defined('DB_USER') ? DB_USER : 'root';
-        $dbPass = defined('DB_PASS') ? DB_PASS : '';
-
-        $pdo = new PDO("mysql:host={$dbHost};dbname={$dbName};charset=utf8mb4", $dbUser, $dbPass, [
-            PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
-            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-        ]);
-    } catch (PDOException $e) {
-        die('Database connection failed: ' . htmlspecialchars($e->getMessage()));
-    }
+if (!$facultyPdo) {
+    die("<div style='padding:20px;color:red;'><strong>Database connection failed.</strong> Check DB_HOST / DB_USERNAME / DB_PASSWORD / DB_DATABASE environment variables.</div>");
 }
 
-// 1. Identify Dept Head's Department
+// Alias $pdo to $facultyPdo so the rest of the script works
+$pdo = $facultyPdo;
+
+// 2. Identify Dept Head's Department
 $currentUserId = $_SESSION['user_id'] ?? $_SESSION['id'] ?? 0;
 $deptHeadDept  = null;
 
 if ($currentUserId) {
     try {
-        $stmt = $pdo->prepare("SELECT designated_department FROM faculty_db.faculty_profiles WHERE user_id = :uid OR id = :id LIMIT 1");
+        $stmt = $pdo->prepare("SELECT designated_department FROM faculty_profiles WHERE user_id = :uid OR id = :id LIMIT 1");
         $stmt->execute(['uid' => $currentUserId, 'id' => $currentUserId]);
         $row = $stmt->fetch();
         if ($row) {
@@ -49,20 +47,21 @@ if (empty($deptHeadDept)) {
     $deptHeadDept = trim($_SESSION['department'] ?? $_SESSION['designated_department'] ?? '');
 }
 
-// 2. Fetch Faculty Members from the SAME Department Only
+// 3. Fetch Faculty Members from the SAME Department Only
 $facultyMembers = [];
 
 $facultyQuerySql = "
     SELECT fp.id, fp.faculty_id AS profile_faculty_no, fp.first_name, fp.last_name,
            fp.designated_department, fp.position, fp.email,
            f.faculty_id AS real_faculty_id
-    FROM faculty_db.faculty_profiles fp
-    LEFT JOIN faculty_db.faculty f ON f.faculty_id = fp.id
+    FROM faculty_profiles fp
+    LEFT JOIN faculty f ON f.faculty_id = fp.id
+    WHERE LOWER(TRIM(fp.position)) NOT IN ('dean', 'department head', 'department secretary', 'faculty secretary', 'attendance monitoring officer')
 ";
 
 if (!empty($deptHeadDept)) {
     $stmt = $pdo->prepare($facultyQuerySql . "
-        WHERE LOWER(TRIM(fp.designated_department)) = LOWER(:dept)
+        AND LOWER(TRIM(fp.designated_department)) = LOWER(:dept)
         ORDER BY fp.last_name ASC
     ");
     $stmt->execute(['dept' => $deptHeadDept]);
@@ -72,7 +71,7 @@ if (!empty($deptHeadDept)) {
     $facultyMembers = $stmt->fetchAll();
 }
 
-// 3. Build Pure Database-Driven Teaching History Records per Faculty
+// 4. Build Pure Database-Driven Teaching History Records per Faculty
 $teachingHistoryDB = [];
 $allAcademicYears = [];
 $allSemesters = [];
@@ -88,7 +87,7 @@ foreach ($facultyMembers as $fac) {
         try {
             $stmtHistory = $pdo->prepare("
                 SELECT academic_year, semester, subject_code, subject_title, units, section, status, created_at
-                FROM faculty_db.teaching_load_history
+                FROM teaching_load_history
                 WHERE faculty_id = :fac_id
                 ORDER BY academic_year DESC, semester DESC, created_at DESC
             ");
@@ -103,7 +102,7 @@ foreach ($facultyMembers as $fac) {
         try {
             $stmtHistoryAlt = $pdo->prepare("
                 SELECT academic_year, semester, subject_code, subject_title, units, section, status, created_at
-                FROM faculty_db.teaching_load_history
+                FROM teaching_load_history
                 WHERE faculty_id = :fac_id_str OR faculty_no = :fac_no
                 ORDER BY academic_year DESC, semester DESC, created_at DESC
             ");
@@ -295,7 +294,7 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
                         <?php else: ?>
                             <div class="text-center py-4 text-muted">
                                 <i class="fas fa-user-slash fs-4 mb-2 d-block opacity-50"></i>
-                                <span class="small">No department faculty found.</span>
+                                <span class="small">No teaching faculty found.</span>
                             </div>
                         <?php endif; ?>
                     </div>

@@ -4,52 +4,20 @@
  * Purpose: View and submit peer evaluations dynamically based on user department
  */
 require_once __DIR__ . '/../../../../config/config.php';
-
-// This page reads $_SESSION (to identify the current faculty member) before
-// includes/layout-start.php runs later in the file. config.php alone does
-// NOT start the session - that only happens inside config/session.php,
-// which is pulled in by includes/authentication.php. Without this require,
-// PHP never starts the app's named "SMS2SESSID" session on this page, so
-// every $_SESSION read below comes back empty even when the user is
-// properly logged in elsewhere on the site.
 require_once ROOT_PATH . '/includes/authentication.php';
-
-// 1. Establish Database Connection
-//
-// facultyDb() lives in modules/faculty/config/database.php - a SEPARATE
-// file from the root config/database.php that authentication.php loads
-// (which only connects to sms2_db). Nothing was requiring this file, so
-// facultyDb() was always undefined here and the page silently fell through
-// to the sms2_db connection via the "$conn ?? $db" guess below.
 require_once __DIR__ . '/../../config/database.php';
 
-// CHANGED: facultyDb() doesn't exist anywhere in this codebase (same bug found
-// in AttendanceController/AttendanceModel) — the real helper defined in
-// modules/faculty/config/database.php is getFacultyDatabaseConnection().
-if (function_exists('getFacultyDatabaseConnection')) {
-    $pdo = getFacultyDatabaseConnection();
-}
+// FIX: Use safe facultyDb() instead of the broken getFacultyDatabaseConnection()
+$pdo = function_exists('facultyDb') ? facultyDb() : null;
 
-if (!isset($pdo) || !$pdo) {
-    $pdo = $conn ?? $db ?? null;
+if (!$pdo && function_exists('db')) {
+    $pdo = db();
 }
 
 if (!$pdo) {
-    try {
-        $dbHost = defined('DB_HOST') ? DB_HOST : 'localhost';
-        $dbName = defined('DB_NAME') ? DB_NAME : 'faculty_db'; 
-        $dbUser = defined('DB_USER') ? DB_USER : 'root';
-        $dbPass = defined('DB_PASS') ? DB_PASS : '';
-
-        $pdo = new PDO("mysql:host={$dbHost};dbname={$dbName};charset=utf8mb4", $dbUser, $dbPass, [
-            PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
-            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-        ]);
-    } catch (PDOException $e) {
-        die('<div style="padding: 20px; color: #721c24; background-color: #f8d7da; margin: 20px; border-radius: 5px;">
-            <strong>Database Connection Failed:</strong> ' . htmlspecialchars($e->getMessage()) . '
-        </div>');
-    }
+    die('<div style="padding: 20px; color: #721c24; background-color: #f8d7da; margin: 20px; border-radius: 5px;">
+        <strong>Database Connection Failed:</strong> The faculty database is currently unavailable.
+    </div>');
 }
 
 $pageTitle    = 'Peer Evaluation';
@@ -62,25 +30,13 @@ $breadcrumbs  = [
 ];
 
 // 2. Identify Current User & Department
-//
-// NOTE: faculty_profiles.id is NOT the same identifier as faculty.faculty_id.
-// The evaluations table's foreign keys (evaluator_id, faculty_id) point at
-// faculty.faculty_id, so we bridge the two tables here via faculty_no/email
-// and resolve the REAL faculty_id up front. Everything downstream (peer list,
-// modal submission) uses that real id, never faculty_profiles.id.
-//
-// CONFIRMED against includes/authentication.php -> smsCompleteLoginSession():
-// login sets $_SESSION['user_id']    = users.id
-//            $_SESSION['user_email'] = users.email
-// These are the two keys we bridge on. (faculty_id / id / uid were earlier
-// guesses that turned out not to exist in this codebase - removed.)
 $currentUserId = (int)($_SESSION['user_id'] ?? 0);
-$sessionEmail  = $_SESSION['user_email'] ?? null;
+$sessionEmail  = strtolower(trim($_SESSION['user_email'] ?? ''));
 
 $currentFaculty      = null;
 $userDept            = null;
-$evaluatorProfileId  = 0;    // faculty_profiles.id (only used to exclude self from the list)
-$evaluatorFacultyId  = null; // faculty.faculty_id (the id evaluations must use)
+$evaluatorProfileId  = 0;    
+$evaluatorFacultyId  = null; 
 
 if ($currentUserId || $sessionEmail) {
     try {
@@ -97,13 +53,11 @@ if ($currentUserId || $sessionEmail) {
                 LIMIT 1
             )
             WHERE fp.user_id = :uid1
-               OR fp.id = :uid2
-               OR (:email1 IS NOT NULL AND fp.email = :email2)
+               OR (:email1 IS NOT NULL AND LOWER(TRIM(fp.email)) = :email2)
             LIMIT 1
         ");
         $stmt->execute([
             'uid1'   => $currentUserId,
-            'uid2'   => $currentUserId,
             'email1' => $sessionEmail,
             'email2' => $sessionEmail
         ]);
@@ -126,12 +80,10 @@ if (empty($userDept)) {
     $userDept = trim($_SESSION['department'] ?? $_SESSION['designated_department'] ?? '');
 }
 
-// 3. Fetch Department Peers from faculty_profiles, mapped to their real faculty.faculty_id
+// 3. Fetch Department Peers (Only Faculty Professors)
 $peers = [];
 
 if (!empty($userDept)) {
-    // Primary query: match department ignoring status case/whitespace.
-    // Unevaluated peers first, completed ones pushed down, unlinked ones last.
     $stmt = $pdo->prepare("
         SELECT 
             fp.id AS profile_id,
@@ -160,6 +112,9 @@ if (!empty($userDept)) {
         WHERE LOWER(TRIM(fp.designated_department)) = LOWER(:department)
           AND fp.id != :profile_id
           AND (fp.user_id != :current_user_id OR fp.user_id IS NULL)
+          AND (fp.email IS NULL OR LOWER(TRIM(fp.email)) != :current_email)
+          AND LOWER(TRIM(fp.position)) = 'faculty professor'
+          AND fp.profile_status = 'Active'
         ORDER BY
             CASE
                 WHEN f.faculty_id IS NULL THEN 2
@@ -174,65 +129,14 @@ if (!empty($userDept)) {
         'department'      => $userDept,
         'current_user_id' => $currentUserId,
         'profile_id'      => $evaluatorProfileId,
+        'current_email'   => $sessionEmail,
         'evaluator_id'    => $evaluatorFacultyId ?? 0
     ]);
 
     $peers = $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
 
-// Fallback Query: only runs if the department is unknown/empty or matched
-// nobody. This intentionally has NO department filter - keep it that way,
-// it's meant to show everyone as a last resort, not a department list.
-if (empty($peers)) {
-    $stmt = $pdo->prepare("
-        SELECT 
-            fp.id AS profile_id,
-            f.faculty_id AS id,
-            fp.faculty_id AS employee_id, 
-            fp.first_name, 
-            fp.last_name, 
-            fp.designated_department AS department,
-            fp.position,
-            (SELECT COUNT(*) 
-             FROM evaluations e 
-             WHERE e.evaluator_id = :evaluator_id 
-               AND e.faculty_id = f.faculty_id
-               AND e.source_type = 'Peer'
-            ) AS evaluation_count
-        FROM faculty_profiles fp
-        LEFT JOIN faculty f ON f.faculty_id = (
-            SELECT f2.faculty_id
-            FROM faculty f2
-            WHERE (fp.email IS NOT NULL AND fp.email <> '' AND f2.email = fp.email)
-               OR f2.faculty_no = fp.faculty_id
-            ORDER BY (fp.email IS NOT NULL AND fp.email <> '' AND f2.email = fp.email) DESC
-            LIMIT 1
-        )
-        WHERE fp.id != :profile_id
-        ORDER BY
-            CASE
-                WHEN f.faculty_id IS NULL THEN 2
-                WHEN evaluation_count > 0 THEN 1
-                ELSE 0
-            END ASC,
-            fp.last_name ASC,
-            fp.first_name ASC
-    ");
-
-    $stmt->execute([
-        'profile_id'   => $evaluatorProfileId,
-        'evaluator_id' => $evaluatorFacultyId ?? 0
-    ]);
-    $peers = $stmt->fetchAll(PDO::FETCH_ASSOC);
-}
-
 // 4. Auto-link any profiles that don't yet have a matching `faculty` row.
-// "NOT LINKED" appears because faculty_profiles and faculty are bridged only
-// by email/faculty_no in the query above; profiles that never got a faculty
-// row (e.g. never logged attendance) fall through as unlinked. Reuse
-// AttendanceModel's getOrCreateFacultyRecord() — the same linking logic this
-// module already uses elsewhere — to create the missing faculty row on the
-// fly instead of just showing a "NOT LINKED" badge.
 require_once __DIR__ . '/../../models/AttendanceModel.php';
 $attendanceModel = new AttendanceModel($pdo);
 
@@ -250,20 +154,7 @@ foreach ($peers as &$peer) {
 }
 unset($peer);
 
-// Also auto-link the current user's own profile if it wasn't linked, so
-// evaluation submissions aren't blocked by the same issue.
-if (empty($evaluatorFacultyId) && !empty($evaluatorProfileId)) {
-    try {
-        $linkedSelfId = $attendanceModel->getOrCreateFacultyRecord($evaluatorProfileId);
-        if ($linkedSelfId) {
-            $evaluatorFacultyId = $linkedSelfId;
-        }
-    } catch (Throwable $e) {
-        error_log('Peer evaluation self-link failed for profile ' . $evaluatorProfileId . ': ' . $e->getMessage());
-    }
-}
-
-// Calculate Statistics (only faculty records that are actually linked & evaluable count toward "peers")
+// Calculate Statistics
 $totalPeers = count($peers);
 $evaluatedCount = 0;
 foreach ($peers as $p) {
@@ -291,16 +182,6 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
         </span>
     </div>
 </div>
-
-<?php if (empty($evaluatorFacultyId)): ?>
-    <div class="alert alert-warning border-warning-subtle bg-warning-subtle text-warning-emphasis d-flex align-items-center gap-2 mb-3" role="alert">
-        <i class="fas fa-triangle-exclamation fs-5 flex-shrink-0"></i>
-        <div class="small">
-            <strong>Your account isn't linked to an official faculty record yet.</strong>
-            You can browse this directory, but evaluation submissions will be blocked until your profile is linked. Please contact the administrator.
-        </div>
-    </div>
-<?php endif; ?>
 
 <!-- Toast Container -->
 <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1100;">
@@ -373,7 +254,6 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
                 </h6>
                 <small class="text-body-secondary">Rate your peers for current academic term</small>
             </div>
-            <!-- Filter Dropdown & Search Bar placed cleanly side-by-side -->
             <div class="col-12 col-md-6 d-flex gap-2 justify-content-md-end align-items-center flex-wrap">
                 <select id="peerStatusFilter" class="form-select form-select-sm bg-body text-body border-secondary-subtle" style="max-width: 150px;" onchange="filterPeers()">
                     <option value="">All Status</option>
@@ -434,8 +314,7 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
                                         <button class="btn btn-primary rounded-pill px-3 py-1 shadow-sm d-inline-flex align-items-center justify-content-center" 
                                                 onclick="openEvaluationModal('<?= $peer['id'] ?>', '<?= addslashes($fullName) ?>', '<?= htmlspecialchars($peer['department']) ?>')" 
                                                 title="Evaluate Now" 
-                                                aria-label="Evaluate Now"
-                                                <?= empty($evaluatorFacultyId) ? 'disabled' : '' ?>>
+                                                aria-label="Evaluate Now">
                                             <i class="fas fa-star text-white"></i>
                                         </button>
                                     <?php endif; ?>
@@ -606,14 +485,12 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
                         </table>
                     </div>
 
-                    <!-- Qualitative Feedback -->
                     <div class="mt-3">
                         <label for="evalRemarks" class="form-label fw-bold text-body small">Other Comments <small class="text-body-secondary fw-normal">(Optional)</small></label>
                         <textarea class="form-control bg-body text-body border-secondary-subtle" id="evalRemarks" name="remarks" rows="3" placeholder="Provide comments or feedback..."></textarea>
                     </div>
                 </div>
 
-                <!-- Modal Footer -->
                 <div class="modal-footer bg-body-tertiary border-top border-secondary-subtle">
                     <button type="button" class="btn btn-outline-secondary border-secondary-subtle" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-primary px-4">

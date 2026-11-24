@@ -18,11 +18,14 @@ function clearanceApiResponse(array $data, int $status = 200): never
 
 function clearanceApiDb(): PDO
 {
-    $db = facultyDb();
-    if (!$db) {
-        clearanceApiResponse(['ok' => false, 'error' => 'Faculty database is unavailable.'], 503);
+    // Use the safe facultyDb() function defined in config/database.php
+    $pdo = function_exists('facultyDb') ? facultyDb() : null;
+    
+    if (!$pdo) {
+        clearanceApiResponse(['ok' => false, 'error' => 'Database connection failed.'], 503);
     }
-    return $db;
+    
+    return $pdo;
 }
 
 try {

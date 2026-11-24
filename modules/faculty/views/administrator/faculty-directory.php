@@ -7,23 +7,88 @@ require_once __DIR__ . '/../../../../config/config.php';
 require_once __DIR__ . '/../../../../includes/authentication.php';
 require_once __DIR__ . '/../../controllers/FacultyController.php';
 
+requireAuth();
+
+// ==========================================
+// 1. FORCE SAFE DATABASE CONNECTION
+// ==========================================
+$host = getenv('DB_HOST') ?: 'localhost';
+$user = getenv('DB_USERNAME') ?: 'root';
+$pass = getenv('DB_PASSWORD') ?: '';
+$name = getenv('DB_DATABASE') ?: 'sms2_db'; // Fallback for local
+$port = (int)(getenv('DB_PORT') ?: 3306);
+
+try {
+    $pdo = new PDO("mysql:host=$host;port=$port;dbname=$name;charset=utf8mb4", $user, $pass, [
+        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC
+    ]);
+} catch (PDOException $e) {
+    die("<div style='padding:20px; color:red;'><strong>Database connection failed.</strong> Error: " . $e->getMessage() . "</div>");
+}
+
 // Instantiate Controller & Handle Request
 $controller     = new FacultyController();
 $flash          = $controller->handleAddDepartmentHead();
 $deanFlash      = $controller->handleAddDean();
 $facultyList    = $controller->getDirectoryList();
 
-// CHANGED: department list for the Dean multi-assignment checkboxes.
-// Falls back to a static list (matching faculty_db.departments seed data)
-// if the controller doesn't yet expose a getAllDepartments()-style method.
-$departments = method_exists($controller, 'getAllDepartments')
-    ? $controller->getAllDepartments()
-    : [
+// Sync profile_status with the real users.status table
+if (!empty($facultyList)) {
+    $userIds = array_values(array_filter(array_map(
+        fn($p) => (int)($p['user_id'] ?? 0),
+        $facultyList
+    )));
+
+    if (!empty($userIds)) {
+        $placeholders = implode(',', array_fill(0, count($userIds), '?'));
+        $statusStmt = $pdo->prepare("SELECT id, status FROM users WHERE id IN ($placeholders)");
+        $statusStmt->execute($userIds);
+        $realStatuses = $statusStmt->fetchAll(PDO::FETCH_KEY_PAIR); 
+
+        foreach ($facultyList as &$f) {
+            $uid = (int)($f['user_id'] ?? 0);
+            if (isset($realStatuses[$uid])) {
+                $dbStatus = strtolower($realStatuses[$uid]);
+                if ($dbStatus === 'active') {
+                    $f['profile_status'] = 'Active';
+                } elseif (in_array($dbStatus, ['inactive', 'suspended', 'locked'])) {
+                    $f['profile_status'] = 'Inactive';
+                } else {
+                    $f['profile_status'] = ucwords($dbStatus);
+                }
+            }
+        }
+        unset($f);
+    }
+}
+
+// ==========================================
+// FIXED: DYNAMICALLY FETCH ALL DEPARTMENTS FROM DB
+// ==========================================
+try {
+    // This queries the database directly so any new department shows up immediately
+    $deptStmt = $pdo->query("SELECT department_id, code, name FROM departments ORDER BY code ASC");
+    $departments = $deptStmt->fetchAll(PDO::FETCH_ASSOC);
+    
+    // If database is empty, fallback to hardcoded to prevent crashes
+    if (empty($departments)) {
+        $departments = [
+            ['department_id' => 1, 'code' => 'BSIT',    'name' => 'Bachelor of Science in Information Technology'],
+            ['department_id' => 2, 'code' => 'BSED',    'name' => 'Bachelor of Secondary Education'],
+            ['department_id' => 3, 'code' => 'BS CRIM', 'name' => 'Bachelor of Science in Criminology'],
+            ['department_id' => 4, 'code' => 'BSBA',    'name' => 'Bachelor of Science in Business Administration'],
+        ];
+    }
+} catch (Throwable $e) {
+    // Fallback if the table doesn't exist yet
+    $departments = [
         ['department_id' => 1, 'code' => 'BSIT',    'name' => 'Bachelor of Science in Information Technology'],
         ['department_id' => 2, 'code' => 'BSED',    'name' => 'Bachelor of Secondary Education'],
         ['department_id' => 3, 'code' => 'BS CRIM', 'name' => 'Bachelor of Science in Criminology'],
         ['department_id' => 4, 'code' => 'BSBA',    'name' => 'Bachelor of Science in Business Administration'],
     ];
+}
 
 $message     = $flash['message'] ?? '';
 $messageType = $flash['type'] ?? 'success';
@@ -83,30 +148,31 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
                 <span class="input-group-text bg-body-tertiary border-secondary-subtle text-muted">
                     <i class="fas fa-search"></i>
                 </span>
-                <input type="text" id="directorySearch" class="form-control bg-body border-secondary-subtle text-body" placeholder="Search departments, names, positions...">
+                <input type="text" id="directorySearch" class="form-control bg-body border-secondary-subtle text-body" placeholder="Search departments, names, positions, or IDs...">
             </div>
         </div>
         <div class="col-6 col-md-3 col-lg-2">
             <select id="deptFilter" class="form-select bg-body border-secondary-subtle text-body">
                 <option value="All" selected>All Departments</option>
-                <option value="BSIT">Information Technology</option>
-                <option value="BSCE">Computer Engineering</option>
-                <option value="Teacher Education">Teacher Education</option>
-                <option value="Business Administration">Business Administration</option>
+                <?php foreach ($departments as $dept): ?>
+                    <option value="<?= htmlspecialchars($dept['code']) ?>"><?= htmlspecialchars($dept['code']) ?></option>
+                <?php endforeach; ?>
             </select>
         </div>
         <div class="col-6 col-md-3 col-lg-2">
             <select id="statusFilter" class="form-select bg-body border-secondary-subtle text-body">
                 <option value="All" selected>All Statuses</option>
-                <option value="Regular">Regular</option>
-                <option value="Probationary">Probationary</option>
-                <option value="Part-Time">Part-Time</option>
+                <option value="Active">Active (Profile)</option>
+                <option value="Inactive">Inactive (Profile)</option>
+                <option value="Regular">Regular (Employment)</option>
+                <option value="Probationary">Probationary (Employment)</option>
+                <option value="Part-Time">Part-Time (Employment)</option>
             </select>
         </div>
     </div>
 </div>
 
-<!-- Faculty Cards Grid (2 Columns x 3 Rows = 6 Cards Per Page) -->
+<!-- Faculty Cards Grid -->
 <div class="row g-3 mb-4" id="facultyGrid">
     <?php if (empty($facultyList)): ?>
         <div class="col-12">
@@ -125,17 +191,22 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
                 $fullName = trim("{$firstName} " . ($f['middle_name'] ?? '') . " {$lastName}");
                 $deptName = $f['designated_department'] ?? $f['designated_dept'] ?? 'N/A';
                 $empStatus = ucwords(strtolower($f['employment_status'] ?? 'Regular'));
-                $profStatus = ucwords(strtolower($f['profile_status'] ?? 'Active'));
+                
+                $profStatus = ucwords(strtolower((string)($f['profile_status'] ?? 'Unknown')));
+                if ($profStatus === '') $profStatus = 'Unknown';
+
                 $contractEnd = !empty($f['contractual_end']) ? $f['contractual_end'] : '—';
                 $hiredDate = !empty($f['hired_date']) ? $f['hired_date'] : '—';
                 $phone = $f['phone'] ?? '—';
                 $email = $f['email'] ?? '—';
                 $academicRank = trim((string) ($f['academic_rank'] ?? ''));
                 $tier = trim((string) ($f['tier'] ?? ''));
+                $facultyId = trim((string) ($f['faculty_id'] ?? 'N/A'));
             ?>
             <div class="col-12 col-md-6 col-lg-4 faculty-card-item"
                  data-dept="<?= htmlspecialchars($deptName) ?>"
-                 data-status="<?= htmlspecialchars($empStatus) ?>">
+                 data-status="<?= htmlspecialchars($empStatus) ?>"
+                 data-profile-status="<?= htmlspecialchars($profStatus) ?>">
                 <div class="card h-100 border-0 shadow-sm rounded-3 overflow-hidden">
                     <div class="card-header bg-primary text-white p-3 border-0 d-flex align-items-center justify-content-between">
                         <div class="d-flex align-items-center gap-3 overflow-hidden me-2">
@@ -156,7 +227,7 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
                             <span class="badge bg-white text-primary rounded-2 px-2 py-1" style="font-size: 0.7rem;">
                                 <?= htmlspecialchars($empStatus) ?>
                             </span>
-                            <span class="badge bg-white text-dark rounded-2 px-2 py-1" style="font-size: 0.7rem;">
+                            <span class="badge <?= $profStatus === 'Active' ? 'bg-white text-success' : 'bg-white text-danger' ?> rounded-2 px-2 py-1" style="font-size: 0.7rem;">
                                 <?= htmlspecialchars($profStatus) ?>
                             </span>
                         </div>
@@ -166,7 +237,7 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
                         <div class="row g-2 mb-3">
                             <div class="col-8">
                                 <span class="text-muted small d-block" style="font-size: 0.75rem;">Faculty ID</span>
-                                <strong class="text-dark d-block text-truncate"><?= htmlspecialchars($f['faculty_id'] ?? 'N/A') ?></strong>
+                                <strong class="text-dark d-block text-truncate"><?= htmlspecialchars($facultyId) ?></strong>
                             </div>
                             <div class="col-4 text-end">
                                 <span class="text-muted small d-block" style="font-size: 0.75rem;">Age</span>
@@ -206,7 +277,7 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
                                 data-bs-toggle="modal" 
                                 data-bs-target="#viewProfileModal"
                                 data-full-name="<?= htmlspecialchars($fullName) ?>"
-                                data-faculty-id="<?= htmlspecialchars($f['faculty_id'] ?? '—') ?>"
+                                data-faculty-id="<?= htmlspecialchars($facultyId) ?>"
                                 data-email="<?= htmlspecialchars($email) ?>"
                                 data-phone="<?= htmlspecialchars($phone) ?>"
                                 data-position="<?= htmlspecialchars($f['position'] ?? '—') ?>"
@@ -330,7 +401,7 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
                             <input type="text" name="suffix" class="form-control bg-body border-secondary-subtle text-body" placeholder="Suffix">
                         </div>
                     </div>
-                               <div class="row g-3 mb-3 align-items-end">
+                    <div class="row g-3 mb-3 align-items-end">
                         <div class="col-12 col-md-6">
                             <label for="birthMonthSelect" class="form-label text-muted small fw-bold mb-1">
                                 <i class="fas fa-calendar-day text-primary me-1"></i> Birthdate
@@ -422,7 +493,7 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
                         </div>
                     </div>
 
-                                        <div class="row g-3 mb-3">
+                    <div class="row g-3 mb-3">
                         <div class="col-12 col-md-6">
                             <label for="hiredMonthSelect" class="form-label text-muted small fw-bold mb-1">
                                 <i class="fas fa-calendar-check text-primary me-1"></i> Hired Date
@@ -482,6 +553,7 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
                             <select id="employmentStatus" name="employment_status" class="form-select bg-body border-secondary-subtle text-body" required>
                                 <option value="regular" selected>Regular / Permanent</option>
                                 <option value="probationary">Probationary</option>
+                                <option value="part-time">Part-Time</option> <!-- ADDED PART-TIME -->
                             </select>
                         </div>
                         <div class="col-6">
@@ -672,6 +744,7 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
                             <select id="deptHeadEmploymentStatus" name="employment_status" class="form-select bg-body border-secondary-subtle text-body" required>
                                 <option value="regular" selected>Regular / Permanent</option>
                                 <option value="probationary">Probationary</option>
+                                <option value="part-time">Part-Time</option> <!-- ADDED PART-TIME -->
                             </select>
                         </div>
                         <div class="col-6">
@@ -703,6 +776,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const deptFilter = document.getElementById("deptFilter");
     const statusFilter = document.getElementById("statusFilter");
     const paginationUl = document.getElementById("directoryPagination");
+    
     // Dean modal — Birthdate
     const birthdateInput = document.getElementById("birthdate");
     const birthMonthSel  = document.getElementById("birthMonthSelect");
@@ -743,9 +817,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const employmentStatusSelect = document.getElementById("employmentStatus");
     const contractualEndCol = document.getElementById("contractualEndCol");
 
-    // Academic Rank -> Tier cascading dropdowns (single source of truth
-    // comes from getAcademicRankTiers() in faculty-data.php, so the
-    // frontend options can never drift out of sync with server validation).
+    // Academic Rank -> Tier cascading dropdowns
     const RANK_TIERS = <?= json_encode(function_exists('getAcademicRankTiers') ? getAcademicRankTiers() : []) ?>;
 
     function bindAcademicRankTier(rankSelectId, tierSelectId) {
@@ -786,8 +858,6 @@ document.addEventListener("DOMContentLoaded", function () {
         return years >= 0 ? years : '';
     }
 
-    // Generic helper: syncs a Month/Day/Year group into a hidden YYYY-MM-DD input.
-    // Optionally updates an "age" field when a function is provided.
     function bindSegmentGroup(monthSel, dayInp, yearInp, hiddenInput, ageField, minYear, maxYear) {
         if (!monthSel || !dayInp || !yearInp || !hiddenInput) return;
 
@@ -819,22 +889,11 @@ document.addEventListener("DOMContentLoaded", function () {
         yearInp.addEventListener('input', sync);
     }
 
-    // Dean modal — Birthdate
     bindSegmentGroup(birthMonthSel, birthDayInp, birthYearInp, birthdateInput, ageInput, 1900, 2026);
-
-    // Dean modal — Hired Date (no age field)
     bindSegmentGroup(hiredMonthSel, hiredDayInp, hiredYearInp, hiredDateInput, null, 1900, 2030);
-
-    // Dean modal — Contractual End Date (no age field)
     bindSegmentGroup(contractMonthSel, contractDayInp, contractYearInp, contractDateInput, null, 1900, 2030);
-
-    // Dept Head modal — Birthdate
     bindSegmentGroup(deptHeadBirthMonthSel, deptHeadBirthDayInp, deptHeadBirthYearInp, deptHeadBirthdateInput, deptHeadAgeInput, 1900, 2026);
-
-    // Dept Head modal — Hired Date
     bindSegmentGroup(deptHeadHiredMonthSel, deptHeadHiredDayInp, deptHeadHiredYearInp, deptHeadHiredDateInput, null, 1900, 2030);
-
-    // Dept Head modal — Contractual End Date (no age field)
     bindSegmentGroup(deptHeadContractMonthSel, deptHeadContractDayInp, deptHeadContractYearInp, deptHeadContractDateInput, null, 1900, 2030);
 
     function updateContractualEndVisibility() {
@@ -842,12 +901,10 @@ document.addEventListener("DOMContentLoaded", function () {
         const isRegular = employmentStatusSelect.value === 'regular';
         contractualEndCol.style.display = isRegular ? 'none' : 'block';
 
-        // Toggle required on all inputs inside the group (Month/Day/Year)
         contractualEndCol.querySelectorAll('input, select').forEach(el => {
             el.required = !isRegular;
         });
 
-        // Clear the hidden value + segments when switching back to regular
         if (isRegular) {
             if (contractDateInput) contractDateInput.value = '';
             if (contractMonthSel) contractMonthSel.value = '';
@@ -861,8 +918,6 @@ document.addEventListener("DOMContentLoaded", function () {
         updateContractualEndVisibility();
     }
 
-    // NEW: same age-calc + contractual-end toggle, wired to the
-    // Add Department Head form's separately-namespaced fields.
     const deptHeadEmploymentStatusSelect = document.getElementById("deptHeadEmploymentStatus");
     const deptHeadContractualEndCol = document.getElementById("deptHeadContractualEndCol");
 
@@ -888,7 +943,6 @@ document.addEventListener("DOMContentLoaded", function () {
         updateDeptHeadContractualEndVisibility();
     }
 
-    // NEW: require at least one department checked before the Add Dean form submits.
     const addDeanForm = document.getElementById('addDeanForm');
     const deanDeptError = document.getElementById('deanDeptError');
     if (addDeanForm) {
@@ -904,7 +958,6 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    // Modal data populate handler
     function setupViewModal() {
         const viewModal = document.getElementById('viewProfileModal');
         if (!viewModal) return;
@@ -937,12 +990,16 @@ document.addEventListener("DOMContentLoaded", function () {
 
         let visibleCards = cards.filter(card => {
             const name = card.querySelector(".name-field").textContent.toLowerCase();
+            const facultyId = (card.querySelector(".card-body strong")?.textContent || "").toLowerCase();
             const cardDept = (card.getAttribute("data-dept") || "").toLowerCase();
-            const cardStatus = (card.getAttribute("data-status") || "").toLowerCase();
+            const cardEmpStatus = (card.getAttribute("data-status") || "").toLowerCase();
+            const cardProfStatus = (card.getAttribute("data-profile-status") || "").toLowerCase();
 
-            const matchesSearch = name.includes(searchText) || cardDept.includes(searchText);
+            const matchesSearch = name.includes(searchText) || cardDept.includes(searchText) || facultyId.includes(searchText);
             const matchesDept = (activeDept === "all" || cardDept.includes(activeDept) || activeDept.includes(cardDept));
-            const matchesStatus = (activeStatus === "all" || cardStatus === activeStatus);
+            
+            // Check both employment status and profile status in the filter
+            const matchesStatus = (activeStatus === "all" || cardEmpStatus === activeStatus || cardProfStatus === activeStatus);
 
             return matchesSearch && matchesDept && matchesStatus;
         });

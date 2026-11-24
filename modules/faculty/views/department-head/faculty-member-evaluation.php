@@ -2,22 +2,19 @@
 /**
  * Department Head Evaluation Directory
  * Purpose: Let a Department Head evaluate the faculty members in their own
- * department. Access is restricted to accounts whose position is
- * "Department Head" - both here (to hide the UI) and in
- * ProcessDeptHeadEvaluationController.php (to reject the POST).
+ * department.
  */
 require_once __DIR__ . '/../../../../config/config.php';
 require_once ROOT_PATH . '/includes/authentication.php';
 
-// faculty-data.php defines facultyDb() — load it BEFORE anything calls it.
+// Load the database connection
 require_once __DIR__ . '/../../controllers/faculty-data.php';
 require_once __DIR__ . '/../../config/database.php';
 
+// Establish Database Connection (env-aware)
 $pdo = function_exists('facultyDb') ? facultyDb() : null;
 if (!$pdo) {
-    die('<div style="padding:20px;color:#721c24;background:#f8d7da;margin:20px;border-radius:5px;">
-        <strong>Faculty database connection is unavailable.</strong>
-    </div>');
+    die("<div style='padding:20px;color:red;'><strong>Database connection failed.</strong> Check environment variables.</div>");
 }
 
 $pageTitle    = 'Department Head Evaluation';
@@ -30,7 +27,7 @@ $breadcrumbs  = [
 ];
 
 /* ------------------------------------------------------------------
- | 2. Identify current user, department, and real faculty_id (self-healing)
+ | 1. Identify current user and department
  * ------------------------------------------------------------------ */
 $currentUserId = (int) ($_SESSION['user_id'] ?? 0);
 $sessionEmail  = trim((string) ($_SESSION['user_email'] ?? $_SESSION['email'] ?? ''));
@@ -38,41 +35,25 @@ $sessionEmail  = trim((string) ($_SESSION['user_email'] ?? $_SESSION['email'] ??
 $currentFaculty     = null;
 $userDept           = '';
 $evaluatorProfileId = 0;
-$evaluatorFacultyId = null;
+$evaluatorFacultyId = 0;
 $evaluatorPosition  = '';
 
 if ($currentUserId > 0 || $sessionEmail !== '') {
     // (a) by user_id
     if ($currentUserId > 0) {
         $stmt = $pdo->prepare("
-            SELECT fp.id, fp.designated_department, fp.email,
-                   fp.faculty_id AS profile_faculty_no,
-                   fp.position,
-                   f.faculty_id AS real_faculty_id
+            SELECT id, designated_department, email, position, faculty_id AS real_faculty_id
             FROM faculty_profiles fp
-            LEFT JOIN faculty f ON f.faculty_id = (
-                SELECT f2.faculty_id
-                FROM faculty f2
-                WHERE (fp.email IS NOT NULL AND fp.email <> '' AND LOWER(TRIM(f2.email)) = LOWER(TRIM(fp.email)))
-                   OR f2.faculty_no = fp.faculty_id
-                   OR (fp.user_id IS NOT NULL AND f2.external_user_id = fp.user_id)
-                ORDER BY
-                    (fp.email IS NOT NULL AND fp.email <> '' AND LOWER(TRIM(f2.email)) = LOWER(TRIM(fp.email))) DESC,
-                    (f2.faculty_no = fp.faculty_id) DESC
-                LIMIT 1
-            )
-            WHERE fp.user_id = :uid
-            LIMIT 1
+            WHERE fp.user_id = :uid LIMIT 1
         ");
         $stmt->execute([':uid' => $currentUserId]);
         $currentFaculty = $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
     }
 
-    // (b) by email + repair user_id
+    // (b) by email
     if (!$currentFaculty && $sessionEmail !== '') {
         $stmt = $pdo->prepare("
-            SELECT id, user_id, designated_department, email,
-                   faculty_id AS profile_faculty_no, position
+            SELECT id, user_id, designated_department, email, position, faculty_id AS real_faculty_id
             FROM faculty_profiles
             WHERE LOWER(TRIM(email)) = LOWER(TRIM(:email))
             LIMIT 1
@@ -84,35 +65,9 @@ if ($currentUserId > 0 || $sessionEmail !== '') {
                 try {
                     $pdo->prepare("UPDATE faculty_profiles SET user_id = :uid WHERE id = :id")
                         ->execute([':uid' => $currentUserId, ':id' => (int) $row['id']]);
-                    error_log("[faculty-member-evaluation] repaired user_id for profile {$row['id']} -> {$currentUserId}");
-                } catch (Throwable $e) {
-                    error_log('[faculty-member-evaluation][repair] ' . $e->getMessage());
-                }
+                } catch (Throwable $e) {}
             }
-
-            // Re-run the full lookup now that user_id is fixed
-            $stmt = $pdo->prepare("
-                SELECT fp.id, fp.designated_department, fp.email,
-                       fp.faculty_id AS profile_faculty_no,
-                       fp.position,
-                       f.faculty_id AS real_faculty_id
-                FROM faculty_profiles fp
-                LEFT JOIN faculty f ON f.faculty_id = (
-                    SELECT f2.faculty_id
-                    FROM faculty f2
-                    WHERE (fp.email IS NOT NULL AND fp.email <> '' AND LOWER(TRIM(f2.email)) = LOWER(TRIM(fp.email)))
-                       OR f2.faculty_no = fp.faculty_id
-                       OR (fp.user_id IS NOT NULL AND f2.external_user_id = fp.user_id)
-                    ORDER BY
-                        (fp.email IS NOT NULL AND fp.email <> '' AND LOWER(TRIM(f2.email)) = LOWER(TRIM(fp.email))) DESC,
-                        (f2.faculty_no = fp.faculty_id) DESC
-                    LIMIT 1
-                )
-                WHERE fp.id = :id
-                LIMIT 1
-            ");
-            $stmt->execute([':id' => (int) $row['id']]);
-            $currentFaculty = $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+            $currentFaculty = $row;
         }
     }
 
@@ -120,9 +75,21 @@ if ($currentUserId > 0 || $sessionEmail !== '') {
         $userDept           = trim((string) ($currentFaculty['designated_department'] ?? ''));
         $evaluatorProfileId = (int) $currentFaculty['id'];
         $evaluatorPosition  = trim((string) ($currentFaculty['position'] ?? ''));
-        $evaluatorFacultyId = $currentFaculty['real_faculty_id'] !== null
-            ? (int) $currentFaculty['real_faculty_id']
-            : null;
+        
+        // FIXED: Resolve the true Integer ID from the faculty table for correct matching
+        $stmtEvalId = $pdo->prepare("
+            SELECT f.faculty_id 
+            FROM faculty f 
+            LEFT JOIN faculty_profiles fp ON f.email = fp.email OR f.faculty_no = fp.faculty_id
+            WHERE fp.id = :profile_id
+            LIMIT 1
+        ");
+        $stmtEvalId->execute([':profile_id' => $evaluatorProfileId]);
+        $resolvedEvalId = $stmtEvalId->fetchColumn();
+        
+        if ($resolvedEvalId) {
+            $evaluatorFacultyId = (int) $resolvedEvalId;
+        }
     }
 }
 
@@ -133,15 +100,16 @@ if ($userDept === '') {
 $isDeptHead = $evaluatorPosition !== '' && strcasecmp($evaluatorPosition, 'Department Head') === 0;
 
 /* ------------------------------------------------------------------
- | 3. Fetch Faculty in the same department, mapped to real faculty_id
+ | 2. Fetch Faculty in the same department directly from faculty_profiles
  * ------------------------------------------------------------------ */
 $faculty = [];
 
 if ($isDeptHead && $userDept !== '') {
+    // FIXED SQL: Use a subquery to ensure we are comparing Integer IDs correctly
     $stmt = $pdo->prepare("
         SELECT
             fp.id                              AS profile_id,
-            f.faculty_id                       AS id,
+            fp.faculty_id                      AS id,
             fp.faculty_id                      AS employee_id,
             fp.first_name,
             fp.last_name,
@@ -151,31 +119,32 @@ if ($isDeptHead && $userDept !== '') {
                 SELECT COUNT(*)
                 FROM evaluations e
                 WHERE e.evaluator_id = :evaluator_id
-                  AND e.faculty_id = f.faculty_id
+                  AND e.faculty_id = (
+                      SELECT f.faculty_id 
+                      FROM faculty f 
+                      WHERE f.faculty_no = fp.faculty_id OR f.email = fp.email 
+                      LIMIT 1
+                  )
                   AND e.source_type = 'DeptHead'
             ) AS evaluation_count
         FROM faculty_profiles fp
-        LEFT JOIN faculty f ON f.faculty_id = (
-            SELECT f2.faculty_id
-            FROM faculty f2
-            WHERE (fp.email IS NOT NULL AND fp.email <> '' AND LOWER(TRIM(f2.email)) = LOWER(TRIM(fp.email)))
-               OR f2.faculty_no = fp.faculty_id
-               OR (fp.user_id IS NOT NULL AND f2.external_user_id = fp.user_id)
-            ORDER BY
-                (fp.email IS NOT NULL AND fp.email <> '' AND LOWER(TRIM(f2.email)) = LOWER(TRIM(fp.email))) DESC,
-                (f2.faculty_no = fp.faculty_id) DESC
-            LIMIT 1
-        )
         WHERE LOWER(TRIM(fp.designated_department)) = LOWER(:department)
           AND fp.id != :profile_id
           AND (fp.user_id != :current_user_id OR fp.user_id IS NULL)
+          AND LOWER(TRIM(fp.position)) = 'faculty professor'
         ORDER BY
             CASE
-                WHEN f.faculty_id IS NULL THEN 2
-                WHEN (SELECT COUNT(*) FROM evaluations e2
-                      WHERE e2.evaluator_id = :evaluator_id_2
-                        AND e2.faculty_id = f.faculty_id
-                        AND e2.source_type = 'DeptHead') > 0 THEN 1
+                WHEN (
+                    SELECT COUNT(*) FROM evaluations e2
+                    WHERE e2.evaluator_id = :evaluator_id_2
+                      AND e2.faculty_id = (
+                          SELECT f2.faculty_id 
+                          FROM faculty f2 
+                          WHERE f2.faculty_no = fp.faculty_id OR f2.email = fp.email 
+                          LIMIT 1
+                      )
+                      AND e2.source_type = 'DeptHead'
+                ) > 0 THEN 1
                 ELSE 0
             END ASC,
             fp.last_name ASC,
@@ -186,22 +155,19 @@ if ($isDeptHead && $userDept !== '') {
         'department'        => $userDept,
         'current_user_id'   => $currentUserId,
         'profile_id'        => $evaluatorProfileId,
-        'evaluator_id'      => $evaluatorFacultyId ?? 0,
-        'evaluator_id_2'    => $evaluatorFacultyId ?? 0,
+        'evaluator_id'      => $evaluatorFacultyId,
+        'evaluator_id_2'    => $evaluatorFacultyId,
     ]);
 
     $faculty = $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
 
-// Statistics: only linked faculty are evaluable
+// Statistics
 $totalFaculty   = 0;
 $evaluatedCount = 0;
-$unlinkedCount  = 0;
+
 foreach ($faculty as $p) {
-    if (empty($p['id'])) {
-        $unlinkedCount++;
-        continue;
-    }
+    if (empty($p['id'])) continue;
     $totalFaculty++;
     if ((int) $p['evaluation_count'] > 0) {
         $evaluatedCount++;
@@ -211,6 +177,48 @@ foreach ($faculty as $p) {
 require_once __DIR__ . '/../../../../includes/breadcrumbs.php';
 require_once __DIR__ . '/../../../../includes/layout-start.php';
 ?>
+
+<style>
+    /* ============================================================
+       FIXED: RADIO BUTTON VISIBILITY & CURSOR STYLING
+       ============================================================ */
+    #evaluateFacultyModal .form-check-input {
+        width: 1.5rem;
+        height: 1.5rem;
+        cursor: pointer;
+        border: 2px solid #6c757d;
+        background-color: transparent;
+        transition: all 0.2s ease;
+    }
+    
+    #evaluateFacultyModal .form-check-input:hover {
+        border-color: var(--bs-primary);
+        box-shadow: 0 0 0 0.25rem rgba(var(--bs-primary-rgb), 0.25);
+    }
+
+    #evaluateFacultyModal .form-check-input:checked {
+        background-color: var(--bs-primary);
+        border-color: var(--bs-primary);
+    }
+
+    /* Dark Mode Overrides for Radio Buttons */
+    [data-bs-theme="dark"] #evaluateFacultyModal .form-check-input,
+    [data-theme="dark"] #evaluateFacultyModal .form-check-input {
+        border-color: #adb5bd;
+        background-color: rgba(255, 255, 255, 0.05);
+    }
+
+    [data-bs-theme="dark"] #evaluateFacultyModal .form-check-input:checked,
+    [data-theme="dark"] #evaluateFacultyModal .form-check-input:checked {
+        background-color: var(--bs-primary);
+        border-color: var(--bs-primary);
+    }
+
+    /* Make sure the evaluate button is clickable */
+    .btn-evaluate {
+        cursor: pointer !important;
+    }
+</style>
 
 <?php renderBreadcrumbs($breadcrumbs); ?>
 
@@ -342,15 +350,11 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
                         <?php if (!empty($faculty)): ?>
                             <?php foreach ($faculty as $member): ?>
                                 <?php
-                                    // Skip unlinked profiles entirely — they can't be evaluated
-                                    // and shouldn't appear in the list.
-                                    if (empty($member['id'])) {
-                                        continue;
-                                    }
+                                    if (empty($member['id'])) continue;
 
                                     $fullName  = htmlspecialchars('Prof. ' . $member['first_name'] . ' ' . $member['last_name']);
                                     $initials  = strtoupper(substr($member['first_name'], 0, 1) . substr($member['last_name'], 0, 1));
-                                    $facId     = htmlspecialchars($member['employee_id'] ?? $member['id']);
+                                    $facId     = htmlspecialchars($member['employee_id'] ?? 'N/A');
                                     $isDone    = (int) $member['evaluation_count'] > 0;
                                     $searchStr = strtolower($fullName . ' ' . $facId);
                                 ?>
@@ -372,8 +376,8 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
                                         <?php if ($isDone): ?>
                                             <span class="badge bg-success-subtle text-success-emphasis rounded-pill px-3 py-2 fw-bold text-uppercase border-0">DONE</span>
                                         <?php else: ?>
-                                            <button class="btn btn-primary rounded-pill px-3 py-1 shadow-sm d-inline-flex align-items-center justify-content-center"
-                                                    onclick="openEvaluationModal('<?= (int) $member['id'] ?>', '<?= addslashes($fullName) ?>', '<?= htmlspecialchars($member['department']) ?>')"
+                                            <button class="btn btn-primary rounded-pill px-3 py-1 shadow-sm d-inline-flex align-items-center justify-content-center btn-evaluate"
+                                                    onclick="openEvaluationModal('<?= htmlspecialchars($member['id'], ENT_QUOTES, 'UTF-8') ?>', '<?= htmlspecialchars($member['profile_id'], ENT_QUOTES, 'UTF-8') ?>', '<?= addslashes($fullName) ?>', '<?= htmlspecialchars($member['department'], ENT_QUOTES, 'UTF-8') ?>')"
                                                     title="Evaluate Now" aria-label="Evaluate Now"
                                                     <?= empty($evaluatorFacultyId) ? 'disabled' : '' ?>>
                                                 <i class="fas fa-star text-white"></i>
@@ -421,7 +425,10 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
         <div class="modal-dialog modal-lg modal-dialog-centered">
             <div class="modal-content bg-body text-body border-secondary-subtle shadow-lg">
                 <form action="../../controllers/ProcessDeptHeadEvaluationController.php" method="POST" id="deptHeadEvaluationForm" class="d-flex flex-column">
+                    
                     <input type="hidden" name="faculty_id" id="modalFacultyId">
+                    <input type="hidden" name="profile_id" id="modalProfileId">
+
                     <div class="modal-header bg-body-tertiary border-bottom border-secondary-subtle py-3">
                         <div>
                             <h5 class="modal-title fw-bold text-primary fs-6 fs-md-5 mb-0" id="evaluateFacultyModalLabel">
@@ -589,8 +596,9 @@ function filterFaculty() {
     renderFacultyTable();
 }
 
-function openEvaluationModal(id, name, dept) {
+function openEvaluationModal(id, profileId, name, dept) {
     document.getElementById('modalFacultyId').value = id;
+    document.getElementById('modalProfileId').value = profileId;
     document.getElementById('modalFacultyName').textContent = name;
     document.getElementById('modalFacultyDept').textContent = dept;
     document.getElementById('deptHeadEvaluationForm').reset();

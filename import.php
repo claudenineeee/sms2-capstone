@@ -1,13 +1,22 @@
--- phpMyAdmin SQL Dump
--- version 5.2.1
--- https://www.phpmyadmin.net/
---
--- Host: 127.0.0.1
--- Generation Time: Sep 26, 2026 at 07:26 PM
--- Server version: 10.4.32-MariaDB
--- PHP Version: 8.2.12
+<?php
+$host = getenv('DB_HOST');
+$user = getenv('DB_USERNAME');
+$pass = getenv('DB_PASSWORD');
+$db   = getenv('DB_DATABASE');
 
-SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
+$conn = new mysqli($host, $user, $pass, $db);
+if ($conn->connect_error) {
+    die("Connection failed: " . $conn->connect_error);
+}
+
+$files = [
+    __DIR__ . '/sms2_db.sql', 
+    __DIR__ . '/faculty_db.sql'
+];
+
+// Paste your entire sms2_db and faculty_db SQL statements inside this string:
+$sql =  <<<'SQL'
+SET SQL_MODE = NO_AUTO_VALUE_ON_ZERO;
 START TRANSACTION;
 SET time_zone = "+00:00";
 
@@ -1955,7 +1964,310 @@ INSERT INTO `activity_logs` (`id`, `user_id`, `user_name`, `role_key`, `action`,
 (1902, 255, 'Secretary', 'secretary', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 00:57:53'),
 (1903, 256, 'Alfred Joseph Alcantara', 'monitoring_officer', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 00:58:24'),
 (1904, 256, 'Monitoring Officer', 'monitoring_officer', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 00:59:13'),
-(1905, 256, 'Monitoring Officer', 'monitoring_officer', 'password_change', 'System', 'Password changed by user', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 00:59:30');
+(1905, 256, 'Monitoring Officer', 'monitoring_officer', 'password_change', 'System', 'Password changed by user', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 00:59:30'),
+(1906, 256, 'Monitoring Officer', 'monitoring_officer', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 01:36:26'),
+(1907, 255, 'Earl Salvame', 'secretary', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 01:37:11'),
+(1908, 149, 'Jean Espejo', 'department_head', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 01:38:56'),
+(1909, 255, 'Earl Salvame', 'secretary', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 01:51:39'),
+(1910, 255, 'Secretary', 'secretary', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 01:51:58'),
+(1911, 255, 'Secretary', 'secretary', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 02:04:54'),
+(1912, 229, 'Property Custodian User', 'registrar_clearance', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 02:05:11'),
+(1913, 229, 'Property Custodian User', 'registrar_clearance', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 02:06:48'),
+(1914, 229, 'Property Custodian User', 'registrar_clearance', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 02:07:32'),
+(1915, 220, 'Registrar Officer Name', 'registrar', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 02:07:55'),
+(1916, 250, 'Light Yagami', 'faculty', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 02:11:45'),
+(1917, 250, 'Light Yagami', 'faculty', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 02:11:59'),
+(1918, 250, 'Light Yagami', 'faculty', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 02:42:55'),
+(1919, 220, 'Registrar Officer Name', 'registrar', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 02:43:19'),
+(1920, 220, 'Registrar Officer Name', 'registrar', 'login', 'enrollment', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 02:43:48'),
+(1921, 220, 'Registrar Officer Name', 'registrar', 'logout', 'enrollment', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 02:48:22'),
+(1922, 230, 'Library User', 'library_clearance', 'login_failed', 'System', 'Invalid password', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 02:48:35'),
+(1923, 230, 'Library User', 'library_clearance', 'login_failed', 'System', 'Invalid password', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 02:48:51'),
+(1924, 230, 'Library User', 'library_clearance', 'lockout', 'System', 'Login locked after failed attempts', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 02:52:30'),
+(1925, 230, 'Library User', 'library_clearance', 'login_failed', 'System', 'Invalid password', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 02:52:30'),
+(1926, 234, 'Finance Office User', 'finance_office', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 02:52:59'),
+(1927, 234, 'Finance Office User', 'finance_office', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 02:53:54'),
+(1928, 234, 'Finance Office User', 'finance_office', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 02:54:06'),
+(1929, 227, 'HR User', 'hr_clearance', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 02:54:48'),
+(1930, 227, 'HR User', 'hr_clearance', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 02:55:04'),
+(1931, 227, 'HR User', 'hr_clearance', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 02:55:10'),
+(1932, 229, 'Property Custodian User', 'registrar_clearance', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 02:55:27'),
+(1933, 229, 'Property Custodian User', 'registrar_clearance', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 02:56:09'),
+(1934, 229, 'Property Custodian User', 'registrar_clearance', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 02:56:15'),
+(1935, 220, 'Registrar Officer Name', 'registrar', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 02:56:46'),
+(1936, 220, 'Registrar Officer Name', 'registrar', 'login', 'enrollment', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 02:57:17'),
+(1937, 220, 'Registrar Officer Name', 'registrar', 'logout', 'enrollment', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 02:57:44'),
+(1938, 230, 'Library User', 'library_clearance', 'login_failed', 'System', 'Invalid password', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 02:57:59'),
+(1939, 230, 'Library User', 'library_clearance', 'password_reset_request', 'System', 'Password reset link emailed', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 02:58:24'),
+(1940, 230, NULL, NULL, 'password_reset', 'System', 'Password reset via token', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 02:59:50'),
+(1941, 230, 'Library User', 'library_clearance', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 03:00:13'),
+(1942, 230, 'Library User', 'library_clearance', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 03:00:52'),
+(1943, 230, 'Library User', 'library_clearance', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 03:04:50'),
+(1944, 149, 'Jean Espejo', 'department_head', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 03:21:46'),
+(1945, 149, 'Department Head', 'department_head', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 03:23:03'),
+(1946, 149, 'Department Head', 'department_head', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 03:25:48'),
+(1947, 149, 'Jean Espejo', 'department_head', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 03:26:07'),
+(1948, 149, 'Department Head', 'department_head', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 03:26:32'),
+(1949, 149, 'Department Head', 'department_head', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 03:32:32'),
+(1950, 149, 'Jean Espejo', 'department_head', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 03:35:04'),
+(1951, 149, 'Department Head', 'department_head', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 03:36:58'),
+(1952, 149, 'Department Head', 'department_head', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 04:17:55'),
+(1953, 151, 'Faculty Admin', 'faculty_admin', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 04:18:15'),
+(1954, 151, 'Faculty Admin', 'faculty_admin', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 04:18:32'),
+(1955, 151, 'Faculty Admin', 'faculty_admin', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 04:24:34'),
+(1956, 262, 'Jorge Lucero', 'dean', 'login_failed', 'System', 'Invalid password', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 04:24:52'),
+(1957, 262, 'Jorge Lucero', 'dean', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 04:25:30'),
+(1958, 262, 'Dean', 'dean', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 04:26:01');
+INSERT INTO `activity_logs` (`id`, `user_id`, `user_name`, `role_key`, `action`, `module_key`, `detail`, `ip_address`, `user_agent`, `created_at`) VALUES
+(1959, 262, 'Dean', 'dean', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 04:28:41'),
+(1960, 255, 'Earl Salvame', 'secretary', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 04:29:05'),
+(1961, 255, 'Secretary', 'secretary', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 04:29:45'),
+(1962, 255, 'Secretary', 'secretary', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 04:38:04'),
+(1963, 256, 'Alfred Joseph Alcantara', 'monitoring_officer', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 04:38:58'),
+(1964, 256, 'Monitoring Officer', 'monitoring_officer', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 04:39:24'),
+(1965, 256, 'Monitoring Officer', 'monitoring_officer', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 04:48:18'),
+(1966, 250, 'Light Yagami', 'faculty', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 04:48:43'),
+(1967, 250, 'Light Yagami', 'faculty', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 04:49:13'),
+(1968, 250, 'Light Yagami', 'faculty', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 04:54:16'),
+(1969, 229, 'Property Custodian User', 'registrar_clearance', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 04:54:30'),
+(1970, 229, 'Property Custodian User', 'registrar_clearance', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 04:56:18'),
+(1971, 229, 'Property Custodian User', 'registrar_clearance', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 04:56:28'),
+(1972, 220, 'Registrar Officer Name', 'registrar', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 04:56:46'),
+(1973, 220, 'Registrar Officer Name', 'registrar', 'login', 'enrollment', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 04:57:42'),
+(1974, 220, 'Registrar Officer Name', 'registrar', 'logout', 'enrollment', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 04:58:09'),
+(1975, 230, 'Library User', 'library_clearance', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 04:58:29'),
+(1976, 230, 'Library User', 'library_clearance', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 04:58:54'),
+(1977, 230, 'Library User', 'library_clearance', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 04:59:29'),
+(1978, 234, 'Finance Office User', 'finance_office', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 04:59:50'),
+(1979, 234, 'Finance Office User', 'finance_office', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 05:00:14'),
+(1980, 234, 'Finance Office User', 'finance_office', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 05:00:20'),
+(1981, 227, 'HR User', 'hr_clearance', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-27 05:00:38'),
+(1982, 151, 'Faculty Admin', 'faculty_admin', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-29 09:41:46'),
+(1983, 151, 'Faculty Admin', 'faculty_admin', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-29 09:42:06'),
+(1984, 151, 'Faculty Admin', 'faculty_admin', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-29 10:16:37'),
+(1985, 262, 'Jorge Lucero', 'dean', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-29 10:16:59'),
+(1986, 262, 'Dean', 'dean', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-29 10:17:29'),
+(1987, 262, 'Dean', 'dean', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-29 10:18:04'),
+(1988, 149, 'Jean Espejo', 'department_head', 'login_failed', 'System', 'Invalid password', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-29 10:18:15'),
+(1989, 149, 'Jean Espejo', 'department_head', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-29 10:18:30'),
+(1990, 149, 'Department Head', 'department_head', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-29 10:18:52'),
+(1991, 149, 'Department Head', 'department_head', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-29 10:19:20'),
+(1992, 255, 'Earl Salvame', 'secretary', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-29 10:19:39'),
+(1993, 255, 'Secretary', 'secretary', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-29 10:27:53'),
+(1994, 255, 'Secretary', 'secretary', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-29 10:28:08'),
+(1995, 256, 'Alfred Joseph Alcantara', 'monitoring_officer', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-29 10:28:27'),
+(1996, 256, 'Monitoring Officer', 'monitoring_officer', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-29 10:30:23'),
+(1997, 256, 'Monitoring Officer', 'monitoring_officer', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-29 10:30:34'),
+(1998, 250, 'Light Yagami', 'faculty', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-29 10:30:52'),
+(1999, 250, 'Light Yagami', 'faculty', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-29 10:31:04'),
+(2000, 250, 'Light Yagami', 'faculty', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-29 10:43:41'),
+(2001, 149, 'Jean Espejo', 'department_head', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-29 10:44:01'),
+(2002, 149, 'Department Head', 'department_head', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-29 10:44:56'),
+(2003, 149, 'Department Head', 'department_head', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-29 10:45:50'),
+(2004, 151, 'Faculty Admin', 'faculty_admin', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-29 10:46:10'),
+(2005, 151, 'Faculty Admin', 'faculty_admin', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-29 10:46:27'),
+(2006, 151, 'Faculty Admin', 'faculty_admin', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-29 15:02:14'),
+(2007, 151, 'Faculty Admin', 'faculty_admin', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-29 15:02:45'),
+(2008, 151, 'Faculty Admin', 'faculty_admin', 'login_failed', 'System', 'Invalid password', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-30 17:06:13'),
+(2009, 151, 'Faculty Admin', 'faculty_admin', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-30 17:06:40'),
+(2010, 151, 'Faculty Admin', 'faculty_admin', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-30 17:06:57'),
+(2011, 151, 'Faculty Admin', 'faculty_admin', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-30 18:28:14'),
+(2012, 220, 'Registrar Officer Name', 'registrar', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-30 18:28:54'),
+(2013, 220, 'Registrar Officer Name', 'registrar', 'login', 'enrollment', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-30 18:29:10'),
+(2014, 220, 'Registrar Officer Name', 'registrar', 'logout', 'enrollment', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-30 18:33:23'),
+(2015, 229, 'Property Custodian User', 'registrar_clearance', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-30 18:33:40'),
+(2016, 229, 'Property Custodian User', 'registrar_clearance', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-30 18:33:51'),
+(2017, 229, 'Property Custodian User', 'registrar_clearance', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-30 18:48:05'),
+(2018, 220, 'Registrar Officer Name', 'registrar_clearance', 'login_failed', 'System', 'Invalid password', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-30 18:48:25'),
+(2019, 220, 'Registrar Officer Name', 'registrar_clearance', 'login_failed', 'System', 'Invalid password', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-30 18:48:35'),
+(2020, 220, 'Registrar Officer Name', 'registrar_clearance', 'lockout', 'System', 'Login locked after failed attempts', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-30 18:48:49'),
+(2021, 220, 'Registrar Officer Name', 'registrar_clearance', 'login_failed', 'System', 'Invalid password', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-30 18:48:49'),
+(2022, 220, 'Registrar Officer Name', 'registrar_clearance', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-30 18:51:00'),
+(2023, 220, 'Registrar Officer Name', 'registrar_clearance', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-30 18:51:11'),
+(2024, 220, 'Registrar Officer Name', 'registrar_clearance', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-30 18:55:40'),
+(2025, 229, 'Property Custodian User', 'property_custodian_office', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-30 18:55:58'),
+(2026, 229, 'Property Custodian User', 'property_custodian_office', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-30 18:56:19'),
+(2027, 229, 'Property Custodian User', 'property_custodian_office', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-30 18:56:24'),
+(2028, 230, 'Library User', 'library_clearance', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-30 18:57:42'),
+(2029, 230, 'Library User', 'library_clearance', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-30 18:57:57'),
+(2030, 230, 'Library User', 'library_clearance', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-30 18:58:01'),
+(2031, 227, 'HR User', 'hr_clearance', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-30 18:58:17'),
+(2032, 227, 'HR User', 'hr_clearance', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-30 18:58:36'),
+(2033, 227, 'HR User', 'hr_clearance', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-30 18:58:41'),
+(2034, 234, 'Finance Office User', 'finance_office', 'login_failed', 'System', 'Invalid password', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-30 19:03:30'),
+(2035, 234, 'Finance Office User', 'finance_office', 'login_failed', 'System', 'Invalid password', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-30 19:04:12'),
+(2036, 234, 'Finance Office User', 'finance_office', 'lockout', 'System', 'Login locked after failed attempts', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-30 19:04:33'),
+(2037, 234, 'Finance Office User', 'finance_office', 'login_failed', 'System', 'Invalid password', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-30 19:04:34'),
+(2038, NULL, 'Unknown', NULL, 'login_failed', 'System', 'Invalid login attempt (unknown credentials)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-30 19:04:54'),
+(2039, 234, 'Finance Office User', 'finance_office', 'login_failed', 'System', 'Invalid password', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-30 19:05:37'),
+(2040, 234, 'Finance Office User', 'finance_office', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-30 19:06:20'),
+(2041, 234, 'Finance Office User', 'finance_office', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-30 19:06:51'),
+(2042, 234, 'Finance Office User', 'finance_office', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-30 19:11:39'),
+(2043, 151, 'Faculty Admin', 'faculty_admin', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-30 19:11:55'),
+(2044, 151, 'Faculty Admin', 'faculty_admin', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-30 19:12:21'),
+(2045, 151, 'Faculty Admin', 'faculty_admin', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-30 21:13:21'),
+(2046, 151, 'Faculty Admin', 'faculty_admin', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-30 21:13:57'),
+(2047, 151, 'Faculty Admin', 'faculty_admin', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-30 22:01:06'),
+(2048, 151, 'Faculty Admin', 'faculty_admin', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-30 22:02:10'),
+(2049, 151, 'Faculty Admin', 'faculty_admin', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-09-30 22:02:23'),
+(2050, 151, 'Faculty Admin', 'faculty_admin', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-10-02 08:41:44'),
+(2051, 151, 'Faculty Admin', 'faculty_admin', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-10-02 08:42:05'),
+(2052, 151, 'Faculty Admin', 'faculty_admin', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-10-02 10:07:33'),
+(2053, 151, 'Faculty Admin', 'faculty_admin', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-10-02 10:07:58'),
+(2054, 151, 'Faculty Admin', 'faculty_admin', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-10-06 15:29:48'),
+(2055, 151, 'Faculty Admin', 'faculty_admin', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-10-06 15:30:01'),
+(2056, 151, 'Faculty Admin', 'faculty_admin', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-10-06 17:16:25'),
+(2057, 151, 'Faculty Admin', 'faculty_admin', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-10-06 17:16:51'),
+(2058, 151, 'Faculty Admin', 'faculty_admin', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-10-06 17:17:22'),
+(2059, 151, 'Faculty Admin', 'faculty_admin', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-10-06 17:55:01'),
+(2060, 151, 'Faculty Admin', 'faculty_admin', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-10-06 17:55:16'),
+(2061, 151, 'Faculty Admin', 'faculty_admin', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-10-07 20:50:01'),
+(2062, 151, 'Faculty Admin', 'faculty_admin', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', '2026-10-07 20:50:19'),
+(2063, 151, 'Faculty Admin', 'faculty_admin', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36', '2026-10-08 19:20:01'),
+(2064, 151, 'Faculty Admin', 'faculty_admin', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36', '2026-10-08 19:20:21'),
+(2065, 151, 'Faculty Admin', 'faculty_admin', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36', '2026-10-08 19:20:31'),
+(2066, 151, 'Faculty Admin', 'faculty_admin', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36', '2026-10-08 19:20:46'),
+(2067, 151, 'Faculty Admin', 'faculty_admin', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36', '2026-10-08 19:35:50'),
+(2068, 262, 'Jorge Lucero', 'dean', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36', '2026-10-08 19:36:08'),
+(2069, 262, 'Dean', 'dean', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36', '2026-10-08 19:36:42'),
+(2070, 262, 'Dean', 'dean', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36', '2026-10-08 20:11:09'),
+(2071, 151, 'Faculty Admin', 'faculty_admin', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36', '2026-10-08 20:11:20'),
+(2072, 151, 'Faculty Admin', 'faculty_admin', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36', '2026-10-08 20:11:36'),
+(2073, 151, 'Faculty Admin', 'faculty_admin', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36', '2026-10-08 20:31:55'),
+(2074, 262, 'Jorge Lucero', 'dean', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36', '2026-10-08 20:33:00'),
+(2075, 262, 'Dean', 'dean', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36', '2026-10-08 20:33:21'),
+(2076, 151, 'Faculty Admin', 'faculty_admin', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36', '2026-10-09 08:05:33'),
+(2077, 151, 'Faculty Admin', 'faculty_admin', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36', '2026-10-09 08:06:05'),
+(2078, 151, 'Faculty Admin', 'faculty_admin', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36', '2026-10-09 08:06:25'),
+(2079, 262, 'Jorge Lucero', 'dean', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36', '2026-10-09 08:06:45'),
+(2080, 262, 'Dean', 'dean', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36', '2026-10-09 08:06:58'),
+(2081, 262, 'Jorge Lucero', 'dean', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36', '2026-10-09 10:18:42'),
+(2082, 262, 'Dean', 'dean', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36', '2026-10-09 10:19:44'),
+(2083, 262, 'Dean', 'dean', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36', '2026-10-09 10:59:36'),
+(2084, 151, 'Faculty Admin', 'faculty_admin', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36', '2026-10-09 11:00:11'),
+(2085, 262, 'Jorge Lucero', 'dean', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36', '2026-10-09 11:07:36'),
+(2086, 262, 'Dean', 'dean', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36', '2026-10-09 11:07:59'),
+(2087, 262, 'Dean', 'dean', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36', '2026-10-09 11:08:02'),
+(2088, 151, 'Faculty Admin', 'faculty_admin', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36', '2026-10-13 16:14:57'),
+(2089, 151, 'Faculty Admin', 'faculty_admin', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36', '2026-10-13 16:15:55'),
+(2090, 151, 'Faculty Admin', 'faculty_admin', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36', '2026-10-13 17:00:54'),
+(2091, 151, 'Faculty Admin', 'faculty_admin', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36', '2026-10-13 17:01:19'),
+(2092, 262, 'Jorge Lucero', 'dean', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36', '2026-10-13 18:14:18'),
+(2093, 262, 'Dean', 'dean', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36', '2026-10-13 18:14:59'),
+(2094, 262, 'Jorge Lucero', 'dean', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36', '2026-10-14 23:21:49'),
+(2095, 262, 'Dean', 'dean', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36', '2026-10-14 23:22:03'),
+(2096, 262, 'Dean', 'dean', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36', '2026-10-14 23:34:37'),
+(2097, 151, 'Faculty Admin', 'faculty_admin', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36', '2026-10-14 23:34:48'),
+(2098, 151, 'Faculty Admin', 'faculty_admin', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36', '2026-10-14 23:35:14'),
+(2099, 262, 'Jorge Lucero', 'dean', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36', '2026-10-15 23:12:59'),
+(2100, 262, 'Dean', 'dean', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36', '2026-10-15 23:13:40'),
+(2101, 262, 'Dean', 'dean', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36', '2026-10-16 00:27:34'),
+(2102, 262, 'Jorge Lucero', 'dean', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36', '2026-10-16 00:27:53'),
+(2103, 262, 'Dean', 'dean', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36', '2026-10-16 00:28:48'),
+(2104, 262, 'Jorge Lucero', 'dean', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36', '2026-10-16 12:46:16'),
+(2105, 262, 'Dean', 'dean', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36', '2026-10-16 12:47:02'),
+(2106, NULL, 'Unknown', NULL, 'login_failed', 'System', 'Invalid login attempt (unknown credentials)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36', '2026-10-16 13:50:10'),
+(2107, 262, 'Jorge Lucero', 'dean', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36', '2026-10-16 13:56:39'),
+(2108, 262, 'Dean', 'dean', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36', '2026-10-16 13:57:20'),
+(2109, 262, 'Jorge Lucero', 'dean', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36', '2026-10-24 00:30:47'),
+(2110, 262, 'Dean', 'dean', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36', '2026-10-24 00:30:58'),
+(2111, 262, 'Dean', 'dean', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36', '2026-10-24 00:41:59'),
+(2112, 262, 'Jorge Lucero', 'dean', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36', '2026-10-24 00:42:19'),
+(2113, 262, 'Jorge Lucero', 'dean', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36', '2026-10-24 00:45:38'),
+(2114, 262, 'Dean', 'dean', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36', '2026-10-24 00:46:07'),
+(2115, 262, 'Jorge Lucero', 'dean', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-29 00:29:27'),
+(2116, 262, 'Dean', 'dean', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-29 00:29:55'),
+(2117, 262, 'Unknown', NULL, 'password_change', 'faculty', 'Password changed by user', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-29 00:36:13'),
+(2118, 262, 'Dean', 'dean', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-29 00:36:20'),
+(2119, 262, 'Jorge Lucero', 'dean', 'login_failed', 'System', 'Invalid password', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-29 00:36:33'),
+(2120, 262, 'Jorge Lucero', 'dean', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-29 00:36:46'),
+(2121, 262, 'Dean', 'dean', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-29 00:37:06'),
+(2122, 262, 'Unknown', NULL, 'password_change', 'faculty', 'Password changed by user', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-29 00:37:26'),
+(2123, 262, 'Dean', 'dean', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-29 00:43:43'),
+(2124, 262, 'Jorge Lucero', 'dean', 'password_reset_request', 'System', 'Password reset link emailed', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-29 00:44:14'),
+(2125, 262, NULL, NULL, 'password_reset', 'System', 'Password reset via token', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-29 00:45:12'),
+(2126, 262, 'Jorge Lucero', 'dean', 'login_failed', 'System', 'Invalid password', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-29 00:45:31'),
+(2127, 262, 'Jorge Lucero', 'dean', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-29 00:45:46'),
+(2128, 262, 'Dean', 'dean', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-29 00:46:00'),
+(2129, 262, 'Unknown', NULL, 'password_change', 'faculty', 'Password changed by user', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-29 00:46:43'),
+(2130, 262, 'Dean', 'dean', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-29 00:47:54'),
+(2131, 262, 'Jorge Lucero', 'dean', 'password_reset_request', 'System', 'Password reset link emailed', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-29 00:48:11'),
+(2132, 262, 'Jorge Lucero', 'dean', 'password_reset_request', 'System', 'Password reset link emailed', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-29 00:56:06'),
+(2133, 149, 'Jean Espejo', 'department_head', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-29 01:30:03'),
+(2134, 149, 'Department Head', 'department_head', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-29 01:30:43'),
+(2135, 151, 'Faculty Admin', 'faculty_admin', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-29 20:00:46'),
+(2136, 151, 'Faculty Admin', 'faculty_admin', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-29 20:01:05'),
+(2137, 151, 'Faculty Admin', 'faculty_admin', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-29 21:25:03'),
+(2138, 151, 'Faculty Admin', 'faculty_admin', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-29 21:25:56'),
+(2139, 151, 'Faculty Admin', 'faculty_admin', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-30 21:57:14'),
+(2140, 151, 'Faculty Admin', 'faculty_admin', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-30 21:57:33'),
+(2141, 151, 'Faculty Admin', 'faculty_admin', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-30 22:07:53'),
+(2142, 262, 'Jorge Lucero', 'dean', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-30 22:08:10'),
+(2143, 262, 'Dean', 'dean', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-30 22:09:12'),
+(2144, 262, 'Dean', 'dean', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-30 22:10:52'),
+(2145, 149, 'Jean Espejo', 'department_head', 'login_failed', 'System', 'Invalid password', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-30 22:11:02'),
+(2146, 149, 'Jean Espejo', 'department_head', 'login_failed', 'System', 'Invalid password', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-30 22:11:21'),
+(2147, 149, 'Jean Espejo', 'department_head', 'lockout', 'System', 'Login locked after failed attempts', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-30 22:12:42'),
+(2148, 149, 'Jean Espejo', 'department_head', 'login_failed', 'System', 'Invalid password', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-30 22:12:42'),
+(2149, 149, 'Jean Espejo', 'department_head', 'login_failed', 'System', 'Invalid password', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-30 22:13:06'),
+(2150, 149, 'Jean Espejo', 'department_head', 'login_failed', 'System', 'Invalid password', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-30 22:13:40'),
+(2151, 250, 'Light Yagami', 'faculty', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-30 22:14:02'),
+(2152, 250, 'Light Yagami', 'faculty', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-30 22:14:24'),
+(2153, 250, 'Light Yagami', 'faculty', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-30 22:14:51'),
+(2154, 256, 'Alfred Joseph Alcantara', 'monitoring_officer', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-30 22:15:07'),
+(2155, 256, 'Monitoring Officer', 'monitoring_officer', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-30 22:15:28'),
+(2156, 256, 'Monitoring Officer', 'monitoring_officer', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-30 22:15:47'),
+(2157, 255, 'Earl Salvame', 'secretary', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-30 22:16:04'),
+(2158, 255, 'Secretary', 'secretary', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-30 22:16:14'),
+(2159, 255, 'Secretary', 'secretary', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-30 22:16:54'),
+(2160, 262, 'Jorge Lucero', 'dean', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-30 22:17:10'),
+(2161, 262, 'Dean', 'dean', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-30 22:18:02'),
+(2162, 262, 'Dean', 'dean', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-30 22:19:20'),
+(2163, 149, 'Jean Espejo', 'department_head', 'lockout', 'System', 'Login locked after failed attempts', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-30 22:19:34'),
+(2164, 149, 'Jean Espejo', 'department_head', 'login_failed', 'System', 'Invalid password', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-30 22:19:35');
+INSERT INTO `activity_logs` (`id`, `user_id`, `user_name`, `role_key`, `action`, `module_key`, `detail`, `ip_address`, `user_agent`, `created_at`) VALUES
+(2165, 149, 'Jean Espejo', 'department_head', 'login_failed', 'System', 'Invalid password', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-30 22:19:58'),
+(2166, 149, 'Jean Espejo', 'department_head', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-30 22:20:40'),
+(2167, 149, 'Jean Espejo', 'department_head', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-30 22:21:32'),
+(2168, 149, 'Department Head', 'department_head', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-30 22:22:42'),
+(2169, 149, 'Department Head', 'department_head', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-30 22:29:53'),
+(2170, 262, 'Jorge Lucero', 'dean', 'password_reset_request', 'System', 'Password reset link emailed', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-30 22:30:09'),
+(2171, 262, 'Jorge Lucero', 'dean', 'password_reset_request', 'System', 'Password reset link emailed', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-30 22:30:19'),
+(2172, 149, 'Jean Espejo', 'department_head', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-30 22:31:06'),
+(2173, 149, 'Department Head', 'department_head', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-30 22:31:55'),
+(2174, 149, 'Unknown', NULL, 'password_change', 'faculty', 'Password changed by user', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-30 23:33:42'),
+(2175, 149, 'Department Head', 'department_head', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-30 23:33:47'),
+(2176, 149, 'Jean Espejo', 'department_head', 'login_failed', 'System', 'Invalid password', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-30 23:34:09'),
+(2177, 149, 'Jean Espejo', 'department_head', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-30 23:34:25'),
+(2178, 149, 'Department Head', 'department_head', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-30 23:34:40'),
+(2179, 149, 'Jean Espejo', 'department_head', 'login_failed', 'System', 'Invalid password', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-31 00:11:07'),
+(2180, 149, 'Jean Espejo', 'department_head', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-31 00:11:19'),
+(2181, 149, 'Department Head', 'department_head', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-10-31 00:11:36'),
+(2182, 262, 'Jorge Lucero', 'dean', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-11-03 01:31:14'),
+(2183, 262, 'Dean', 'dean', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-11-03 01:31:42'),
+(2184, 262, 'Dean', 'dean', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-11-03 01:36:28'),
+(2185, 151, 'Faculty Admin', 'faculty_admin', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-11-03 01:36:45'),
+(2186, 151, 'Faculty Admin', 'faculty_admin', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-11-03 01:37:18'),
+(2187, 151, 'Faculty Admin', 'faculty_admin', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-11-03 01:40:48'),
+(2188, 262, 'Jorge Lucero', 'dean', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-11-03 01:45:24'),
+(2189, 262, 'Dean', 'dean', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-11-03 01:45:46'),
+(2190, 149, 'Jean Espejo', 'department_head', 'login_failed', 'System', 'Invalid password', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-11-03 17:55:55'),
+(2191, 149, 'Jean Espejo', 'department_head', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-11-03 17:56:49'),
+(2192, 149, 'Department Head', 'department_head', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-11-03 17:58:45'),
+(2193, 149, 'Department Head', 'department_head', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-11-03 18:02:31'),
+(2194, 151, 'Faculty Admin', 'faculty_admin', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-11-03 18:02:50'),
+(2195, 151, 'Faculty Admin', 'faculty_admin', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-11-03 18:03:07'),
+(2196, 151, 'Faculty Admin', 'faculty_admin', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-11-03 18:03:45'),
+(2197, 250, 'Light Yagami', 'faculty', 'login_failed', 'System', 'Login blocked — account status: inactive', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-11-03 18:03:57'),
+(2198, 151, 'Faculty Admin', 'faculty_admin', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-11-03 18:04:21'),
+(2199, 151, 'Faculty Admin', 'faculty_admin', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-11-03 18:04:38'),
+(2200, 151, 'Faculty Admin', 'faculty_admin', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-11-03 18:13:42'),
+(2201, 262, 'Jorge Lucero', 'dean', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-11-03 18:14:02'),
+(2202, 262, 'Dean', 'dean', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-11-03 18:14:42'),
+(2203, 262, 'Dean', 'dean', 'logout', 'faculty', 'Logged out', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-11-03 18:19:15'),
+(2204, 149, 'Jean Espejo', 'department_head', 'login_failed', 'System', 'Invalid password', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-11-03 18:19:30'),
+(2205, 149, 'Jean Espejo', 'department_head', 'login_2fa_initiated', 'System', 'User initiated login 2FA (email OTP)', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-11-03 18:19:51'),
+(2206, 149, 'Department Head', 'department_head', 'login', 'faculty', 'Logged in successfully', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-11-03 18:20:05');
 
 -- --------------------------------------------------------
 
@@ -1964,15 +2276,12 @@ INSERT INTO `activity_logs` (`id`, `user_id`, `user_name`, `role_key`, `action`,
 --
 
 CREATE TABLE `login_throttles` (
-  `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id` int(10) UNSIGNED NOT NULL,
   `throttle_key` char(64) NOT NULL,
   `ip_address` varchar(45) NOT NULL,
   `attempts` int(10) UNSIGNED NOT NULL DEFAULT 0,
   `locked_until` datetime DEFAULT NULL,
-  `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `idx_throttle_key` (`throttle_key`),
-  KEY `idx_ip_address` (`ip_address`)
+  `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -1999,7 +2308,13 @@ INSERT INTO `password_resets` (`id`, `user_id`, `token_hash`, `expires_at`, `use
 (2, 1, '550d259303762ee9ce8b5378b3b6b1e212a4b5cf796b005404689bb4c5596866', '2026-08-06 14:05:55', '2026-08-06 13:06:28', '::1', '2026-08-06 13:05:55'),
 (3, 9, '691edab739335bc353c7ecaa7d183393ea51e47def723d4f3e68adccdd10fcb9', '2026-08-06 14:18:23', '2026-08-06 13:18:33', '::1', '2026-08-06 13:18:23'),
 (4, 9, '55eabae148518a30c44e17552b678572afdda8d79fc2c59f95152780545da52b', '2026-08-06 14:18:33', NULL, '::1', '2026-08-06 13:18:33'),
-(6, 151, 'e2e84bcf60bb38ed031ac3c6c6fc2669beb771b818ded66493021a693680a0ef', '2026-09-26 18:02:10', '2026-09-26 17:05:07', '::1', '2026-09-26 17:02:10');
+(6, 151, 'e2e84bcf60bb38ed031ac3c6c6fc2669beb771b818ded66493021a693680a0ef', '2026-09-26 18:02:10', '2026-09-26 17:05:07', '::1', '2026-09-26 17:02:10'),
+(7, 230, 'd21e52fce9f56e9dbeacfedc14337964f8e39aa1419f5ede49e69ce7e369f4f4', '2026-09-27 03:58:18', '2026-09-27 02:59:50', '::1', '2026-09-27 02:58:18'),
+(8, 262, '7b4283a91bdeb5b19b1a42b1a34f0be28e22015cadcfe9efb9ee572c249a577e', '2026-10-29 01:44:09', '2026-10-29 00:45:12', '::1', '2026-10-29 00:44:09'),
+(9, 262, '2b335dc2c63fd70b94c581fe6b99b7e6c0c51e07d64f885acfd61c694c0c0237', '2026-10-29 01:48:06', '2026-10-29 00:56:00', '::1', '2026-10-29 00:48:06'),
+(10, 262, '99245149ed25417686ce5cfb298c910d0b186d17e701e40bdf117462f2f9152f', '2026-10-29 01:56:00', '2026-10-30 22:30:04', '::1', '2026-10-29 00:56:00'),
+(11, 262, 'e8dc494565b5b86b4ebc9756801975c1bc6a5f518b395edf526452c08d03efd2', '2026-10-30 23:30:04', '2026-10-30 22:30:13', '::1', '2026-10-30 22:30:04'),
+(12, 262, '2f15dcc1017e2936f5bb8cf2907fdb62a40929da7ca5dfb869e3976067699212', '2026-10-30 23:30:13', NULL, '::1', '2026-10-30 22:30:13');
 
 -- --------------------------------------------------------
 
@@ -2197,7 +2512,107 @@ INSERT INTO `security_otps` (`id`, `user_id`, `purpose`, `code_hash`, `module_ke
 (65, 149, 'login_2fa', 'b2eb0a47338ee6ba5c5e6ad32dee2063b11132e78c8b12fbd2f52e4ddc3fea22', 'System', '2026-09-27 00:51:33', '2026-09-27 00:43:29', '2026-09-27 00:41:33'),
 (66, 149, 'login_2fa', '93edc8396575fdde7cb9e4cb1b622c6d1ae5a1e3213bdf6a34cf79b3e5817a78', 'System', '2026-09-27 01:00:11', '2026-09-27 00:50:59', '2026-09-27 00:50:11'),
 (67, 255, 'login_2fa', '61b63fe68540e65b6dbe44211da53e439634f09504f58c07b72ecfecb25e507a', 'System', '2026-09-27 01:04:08', '2026-09-27 00:55:06', '2026-09-27 00:54:08'),
-(68, 256, 'login_2fa', '824856bb44b76a40d481fbe98c5d3588d7859c32082a237f9aed0d0dbb8f40ac', 'System', '2026-09-27 01:08:19', '2026-09-27 00:59:13', '2026-09-27 00:58:19');
+(68, 256, 'login_2fa', '824856bb44b76a40d481fbe98c5d3588d7859c32082a237f9aed0d0dbb8f40ac', 'System', '2026-09-27 01:08:19', '2026-09-27 00:59:13', '2026-09-27 00:58:19'),
+(69, 255, 'login_2fa', '9f0221aff2f0b9c691deb8dd99a5256f28d3b54f6fb3a0eaf2648cf6ae16121a', 'System', '2026-09-27 01:47:11', '2026-09-27 01:38:20', '2026-09-27 01:37:11'),
+(70, 255, 'login_2fa', '8e432989ac57bec61152d9399d5b4e1c429f9f198dffaec6c025cba20f1106a6', 'System', '2026-09-27 01:48:20', '2026-09-27 01:51:33', '2026-09-27 01:38:20'),
+(71, 149, 'login_2fa', '5e75d11be1a51c0bb0c954d3774906071b8d307a24b34607cbb697dff67de0a4', 'System', '2026-09-27 01:48:56', '2026-09-27 01:40:27', '2026-09-27 01:38:56'),
+(72, 149, 'login_2fa', '1379444f5a501223020c68b065fe5f161afcc608b3fcc92dcff3a6d419119570', 'System', '2026-09-27 01:50:27', '2026-09-27 03:21:35', '2026-09-27 01:40:27'),
+(73, 255, 'login_2fa', '9707654ec13a773caf478915097ad99023b1252606a7bde6cc05309c9c16e315', 'System', '2026-09-27 02:01:33', '2026-09-27 01:51:58', '2026-09-27 01:51:33'),
+(74, 229, 'login_2fa', '2c46a9eb0d717d570088dec6cc0d1906dfb65c5b82c0d518dc971c162f90bd23', 'System', '2026-09-27 02:15:06', '2026-09-27 02:06:47', '2026-09-27 02:05:06'),
+(75, 220, 'login_2fa', '5a43e6ba3c3d055455fbe96f41cd83eab458b97710c57ddc2059f8b0856cee7f', 'System', '2026-09-27 02:17:47', '2026-09-27 02:43:14', '2026-09-27 02:07:47'),
+(76, 250, 'login_2fa', '2e632aba7298adaf0e379cb25ac9cc91fb42790b360ee60814665292fdc0b182', 'System', '2026-09-27 02:21:41', '2026-09-27 02:11:59', '2026-09-27 02:11:41'),
+(77, 220, 'login_2fa', '3e7d34809d593acd2947d8339a0ed9161db631d0a1c91bb0be8c2c913f676520', 'System', '2026-09-27 02:53:14', '2026-09-27 02:43:48', '2026-09-27 02:43:14'),
+(78, 234, 'login_2fa', '5927cd2af47841e53190454ab36a391ef2f41cc0d93ac37eb72822f379947be7', 'System', '2026-09-27 03:02:54', '2026-09-27 02:53:54', '2026-09-27 02:52:54'),
+(79, 227, 'login_2fa', '0ee51a0f63a3bb8e8d3160cf9d175b666f3a6fb939d9957fed06848e9f8b4eaa', 'System', '2026-09-27 03:04:43', '2026-09-27 02:55:03', '2026-09-27 02:54:43'),
+(80, 229, 'login_2fa', 'd19035ccdf52a4af2efcbd78003219e6b21c1166a020c7bacad011cda07b6463', 'System', '2026-09-27 03:05:21', '2026-09-27 02:56:09', '2026-09-27 02:55:21'),
+(81, 220, 'login_2fa', '48e439a271865d75b591a9d7dc9abf88fde94fba339d2afb14ebb7bdaee10345', 'System', '2026-09-27 03:06:42', '2026-09-27 02:57:16', '2026-09-27 02:56:42'),
+(82, 230, 'login_2fa', '26ae347d187b26ebaf71fe68b3eeba0e1f7c4cc22c3ed4455b79aa5088dda42c', 'System', '2026-09-27 03:10:06', '2026-09-27 03:00:52', '2026-09-27 03:00:06'),
+(83, 149, 'login_2fa', '2c764b422194e615e36902be805d7ee0cf4fc25305552ddb703e7fdf1dcfb304', 'System', '2026-09-27 03:31:35', '2026-09-27 03:23:03', '2026-09-27 03:21:35'),
+(84, 149, 'login_2fa', 'c3d81c9ff77d90a56df290aee2ce1f8e69024aa0d8e03ead9011bb054e2e0a12', 'System', '2026-09-27 03:36:02', '2026-09-27 03:26:32', '2026-09-27 03:26:02'),
+(85, 149, 'login_2fa', 'da726dd0a0b7fa7d9197fcf5554d8414a2b460a4c2531553d41067cf2d5d8ebf', 'System', '2026-09-27 03:44:58', '2026-09-27 03:36:58', '2026-09-27 03:34:58'),
+(86, 151, 'login_2fa', '90fe209b535b074a94e3eab6ea8862b71ebc6d6f8026c78865ecc0f0d45b22e4', 'System', '2026-09-27 04:28:09', '2026-09-27 04:18:32', '2026-09-27 04:18:09'),
+(87, 262, 'login_2fa', '76712ab60b4a55c95277ed77612d81d8f4b4c3134d998a41c47877b18a8f3e4f', 'System', '2026-09-27 04:35:25', '2026-09-27 04:26:00', '2026-09-27 04:25:25'),
+(88, 255, 'login_2fa', 'e3b3fde3f8dfd96259f0c333c7141531c630a632f0fe1eb1dd3bfe5a629e3d35', 'System', '2026-09-27 04:38:59', '2026-09-27 04:29:45', '2026-09-27 04:28:59'),
+(89, 256, 'login_2fa', '6d736f72c4a4c041c61c337828b1f58aa00213e6f50ebb7b9c040014c8159ebe', 'System', '2026-09-27 04:48:52', '2026-09-27 04:39:24', '2026-09-27 04:38:52'),
+(90, 250, 'login_2fa', 'd148cf76e9cb1368f5e08e3ccd5aca02e2b732ac12097cb044cc225a484840af', 'System', '2026-09-27 04:58:37', '2026-09-27 04:49:13', '2026-09-27 04:48:37'),
+(91, 229, 'login_2fa', '862826e2c7526610958b48553d53adffe918bcb7afc7e322d028bdb28f9045f2', 'System', '2026-09-27 05:04:25', '2026-09-27 04:56:18', '2026-09-27 04:54:25'),
+(92, 220, 'login_2fa', '4fb838cc00001d6b2cea1dbe9c563c68a161599e027ea410faef63eb88feeb67', 'System', '2026-09-27 05:06:41', '2026-09-27 04:57:42', '2026-09-27 04:56:41'),
+(93, 230, 'login_2fa', 'fe8442e960c740b22adda10dbc930fa268e2d0486feccdec0069d599f0c645a9', 'System', '2026-09-27 05:08:25', '2026-09-27 04:58:53', '2026-09-27 04:58:25'),
+(94, 234, 'login_2fa', '1ddf1839be68b7d1e1ea8769cd70e52cc6cc7922eafa06abda2af0f1f1efb704', 'System', '2026-09-27 05:09:44', '2026-09-27 05:00:14', '2026-09-27 04:59:44'),
+(95, 227, 'login_2fa', '6e2573e7011223cfa658ae1c7d1c4c56b062b09c65062dfb36a456a415e59162', 'System', '2026-09-27 05:10:33', '2026-09-30 18:58:12', '2026-09-27 05:00:33'),
+(96, 151, 'login_2fa', 'b8a190b6bea96012b0f0c6c5b51a5026b570bbee066433674c2e55aa5721edd7', 'System', '2026-09-29 09:51:41', '2026-09-29 09:42:06', '2026-09-29 09:41:41'),
+(97, 262, 'login_2fa', 'e4537dbc662b5361215c6dbf48ca1b75e30ca4bb9e406f784d84765f745e31a6', 'System', '2026-09-29 10:26:54', '2026-09-29 10:17:28', '2026-09-29 10:16:54'),
+(98, 149, 'login_2fa', '0f3daa0a32b549543629c1431811ac7eac84f9a7e36230abf6a0ddb58eafd537', 'System', '2026-09-29 10:28:25', '2026-09-29 10:18:52', '2026-09-29 10:18:25'),
+(99, 255, 'login_2fa', 'be80baac46166b5a5267b449123bf94da5dc9dabc478343379130334cc3bb282', 'System', '2026-09-29 10:29:34', '2026-09-29 10:27:53', '2026-09-29 10:19:34'),
+(100, 256, 'login_2fa', 'a2e1e6630c9bee9756fc45d5448904b1bf60f9b60eabbe06c3a35f00e676c9b1', 'System', '2026-09-29 10:38:21', '2026-09-29 10:30:23', '2026-09-29 10:28:21'),
+(101, 250, 'login_2fa', 'a7fe08438cb95484ada35338313287843a9d26f04a3ae1af73d7ffdaeda80467', 'System', '2026-09-29 10:40:46', '2026-09-29 10:31:04', '2026-09-29 10:30:46'),
+(102, 149, 'login_2fa', '179df886ae9d8a8904d6a5d40768a112028101117ef90e698d36f78e6b79689a', 'System', '2026-09-29 10:53:56', '2026-09-29 10:44:56', '2026-09-29 10:43:56'),
+(103, 151, 'login_2fa', '5a6f48fe0804a7befa63d5d659cc867ec12ff84ea9c25e11fa44bd94acbebe54', 'System', '2026-09-29 10:56:06', '2026-09-29 10:46:27', '2026-09-29 10:46:06'),
+(104, 151, 'login_2fa', '625391ccf7d023c7f797749ad4b16732908830ce01234c2b44d36d0ca31b02b5', 'System', '2026-09-29 15:12:09', '2026-09-29 15:02:45', '2026-09-29 15:02:09'),
+(105, 151, 'login_2fa', 'ab518999659d947b1c41e7d67466cb46e645129e6385315a3b641782f4d4f765', 'System', '2026-09-30 17:16:36', '2026-09-30 17:06:57', '2026-09-30 17:06:36'),
+(106, 220, 'login_2fa', '03ced2ac974bb43fcccf1f40fbe43614a5a5895114f8a4312180602866f76a91', 'System', '2026-09-30 18:38:49', '2026-09-30 18:29:10', '2026-09-30 18:28:49'),
+(107, 229, 'login_2fa', '560020735b5f245756872529379a559d75c954f88c3bb74e4d35393acc4fc395', 'System', '2026-09-30 18:43:35', '2026-09-30 18:33:50', '2026-09-30 18:33:35'),
+(108, 220, 'login_2fa', '2d11475f7c32ed51f1a6ce9851586d391cd426bdb748046d5170cd9e9b8841ce', 'System', '2026-09-30 19:00:54', '2026-09-30 18:51:11', '2026-09-30 18:50:54'),
+(109, 229, 'login_2fa', '115edfcc8cdfe03d1271824ce5798805bc198256d515f0b020a881efa5e769d2', 'System', '2026-09-30 19:05:54', '2026-09-30 18:56:19', '2026-09-30 18:55:54'),
+(110, 230, 'login_2fa', 'da58eade37cb5091ab3a578e19ea8db5343e262bc2982dd346aecf5605677993', 'System', '2026-09-30 19:07:37', '2026-09-30 18:57:57', '2026-09-30 18:57:37'),
+(111, 227, 'login_2fa', 'c57c6f85ec0c7e082109ac02c4829846c1a2755e28e2fd134756c046211dd71c', 'System', '2026-09-30 19:08:12', '2026-09-30 18:58:36', '2026-09-30 18:58:12'),
+(112, 234, 'login_2fa', '1bf0e7c7fc365d0d149c107202eb745bd2968a7e281d4c5d3e01515cdff1dae1', 'System', '2026-09-30 19:16:16', '2026-09-30 19:06:51', '2026-09-30 19:06:16'),
+(113, 151, 'login_2fa', 'e5fdbe4b24f4021e1c7f7bba9b1f6a906fddfcb4ab80cc627f320b1886cd864b', 'System', '2026-09-30 19:21:51', '2026-09-30 19:12:21', '2026-09-30 19:11:51'),
+(114, 151, 'login_2fa', 'ea2b98eb025c615965f1152580eb986efa35028fc61c0cf9155fd520b823866f', 'System', '2026-09-30 21:23:16', '2026-09-30 21:13:57', '2026-09-30 21:13:16'),
+(115, 151, 'login_2fa', 'bfbe3d3bf6dbe182527cc77bdc259a945339c89b265e3a9206366f7414527542', 'System', '2026-09-30 22:11:54', '2026-09-30 22:02:23', '2026-09-30 22:01:54'),
+(116, 151, 'login_2fa', '61ce182781f19acd95a5161a2e87da042a29ae47fef47a3bf94d085cc0866bb3', 'System', '2026-10-02 08:51:40', '2026-10-02 08:42:05', '2026-10-02 08:41:40'),
+(117, 151, 'login_2fa', '4d0f52a3c9164b4e1d957727128442da730c0bd94a664fcb670790324769eac7', 'System', '2026-10-02 10:17:28', '2026-10-02 10:07:57', '2026-10-02 10:07:28'),
+(118, 151, 'login_2fa', '91b304f11bd650dbf6aa68892490859773b5899004ed58f06101d4d38663293f', 'System', '2026-10-06 15:39:37', '2026-10-06 15:30:01', '2026-10-06 15:29:37'),
+(119, 151, 'login_2fa', '1706d0aa267e85fceabf76ee96aa34d2fe81b711f72b0f81406f4a7b516c3439', 'System', '2026-10-06 17:26:46', '2026-10-06 17:17:22', '2026-10-06 17:16:46'),
+(120, 151, 'login_2fa', '953870f44aa47a98370b7ce9d03e8f7496c91666a7a32c7f90ed03ea25e571da', 'System', '2026-10-06 18:04:56', '2026-10-06 17:55:15', '2026-10-06 17:54:56'),
+(121, 151, 'login_2fa', '1358f4f1974e1e95c682339af13a349c119e5153939bb1ddda03c4e1b709c3f3', 'System', '2026-10-07 20:59:57', '2026-10-07 20:50:19', '2026-10-07 20:49:57'),
+(122, 151, 'login_2fa', '42540e7cd0aae8cda63f7cfdf94c928835e490265298a760c0f09151ce3496e4', 'System', '2026-10-08 19:29:56', '2026-10-08 19:20:21', '2026-10-08 19:19:56'),
+(123, 151, 'login_2fa', '991872cd2455f2af7d2b26a073f40df4e8e21406d4f78243e0ef70a87d027df1', 'System', '2026-10-08 19:30:26', '2026-10-08 19:20:45', '2026-10-08 19:20:26'),
+(124, 262, 'login_2fa', '0e3c52f9a3a10bd5b3be1ba3a02cbb72b43f2ee52511dd493180e136c638007a', 'System', '2026-10-08 19:46:04', '2026-10-08 19:36:42', '2026-10-08 19:36:04'),
+(125, 151, 'login_2fa', 'b727121a96e8cff2dc7ceb78ecbd33370da6285e31d0dfb051fbc8da0abae506', 'System', '2026-10-08 20:21:15', '2026-10-08 20:11:36', '2026-10-08 20:11:15'),
+(126, 262, 'login_2fa', '977664d5899a5108b5353de95a55be83bc1f6170371c278d00fa79439aaf9402', 'System', '2026-10-08 20:42:56', '2026-10-08 20:33:21', '2026-10-08 20:32:56'),
+(127, 151, 'login_2fa', '0ecc996ca1d884a2eadca8db93484064af3133d5a402c73d8dfa2d5c15dc23ca', 'System', '2026-10-09 08:15:29', '2026-10-09 08:06:05', '2026-10-09 08:05:29'),
+(128, 262, 'login_2fa', '93c567f7392c87cbc7ae14116b0885b25fd0ac511f2346e29c687211e933a226', 'System', '2026-10-09 08:16:41', '2026-10-09 08:06:58', '2026-10-09 08:06:41'),
+(129, 262, 'login_2fa', 'd2b7b1e6d74b3ef37452f17e77c9987bae8bf520f7aa7bd30dcaf2b94af1fdf6', 'System', '2026-10-09 10:28:37', '2026-10-09 10:19:44', '2026-10-09 10:18:37'),
+(130, 151, 'login_2fa', 'bdf35151d6f620948ade1e205224b787d898e5dbd3c87668fd9625e05c4782d6', 'System', '2026-10-09 11:10:06', '2026-10-13 16:14:52', '2026-10-09 11:00:06'),
+(131, 262, 'login_2fa', '0f5bf20baf7fea907e6049fd58e473648936b72bda236be2b13ad5322f0a1508', 'System', '2026-10-09 11:17:31', '2026-10-09 11:07:59', '2026-10-09 11:07:31'),
+(132, 151, 'login_2fa', 'f2487338015332582bc8767e5f0c1b55fb1215866b1e995d025d6313339945a3', 'System', '2026-10-13 16:24:52', '2026-10-13 16:15:54', '2026-10-13 16:14:52'),
+(133, 151, 'login_2fa', 'bfdc22161246bbba414abcd19d185eb0f77975c47e6785a9c5fb60ad8205e659', 'System', '2026-10-13 17:10:49', '2026-10-13 17:01:19', '2026-10-13 17:00:49'),
+(134, 262, 'login_2fa', '01767207f54fe2a76396bca82070b4fd0105d01c7988308a09751b9c6bd3bbb7', 'System', '2026-10-13 18:24:11', '2026-10-13 18:14:59', '2026-10-13 18:14:11'),
+(135, 262, 'login_2fa', '8cd9ea8e7bd5ff510c6070c70026046acf07d5f0049659f825add70a5771d74c', 'System', '2026-10-14 23:31:43', '2026-10-14 23:22:03', '2026-10-14 23:21:43'),
+(136, 151, 'login_2fa', 'c51fd32c5721f89cd5e8b92c5e2fddec43176a5fabfdfda2955cbbf073e01366', 'System', '2026-10-14 23:44:44', '2026-10-14 23:35:13', '2026-10-14 23:34:44'),
+(137, 262, 'login_2fa', '32a3267b79c3339ce9f2ceca51924310a10d2e35d771f5e3386037e365c526fb', 'System', '2026-10-15 23:22:53', '2026-10-15 23:13:40', '2026-10-15 23:12:53'),
+(138, 262, 'login_2fa', '205083d0de3ee6660cbc179926393b59dacfda9c7f172b70ea2df58197027b1b', 'System', '2026-10-16 00:37:49', '2026-10-16 00:28:48', '2026-10-16 00:27:49'),
+(139, 262, 'login_2fa', '7cdae562ed2fd2634fc374a4c21813026c15983b1b1048b1005da36874862167', 'System', '2026-10-16 12:56:10', '2026-10-16 12:47:01', '2026-10-16 12:46:10'),
+(140, 262, 'login_2fa', 'adb0b0e559d19a9dd72bf40a67dc8d16f19908e69a0d442b4d77bde3ad8fab8e', 'System', '2026-10-16 14:06:33', '2026-10-16 13:57:20', '2026-10-16 13:56:33'),
+(141, 262, 'login_2fa', 'bb358732d5e173184fb109c040b867f0ee0a2c77c317a37b274ce91bf397b356', 'System', '2026-10-24 00:40:41', '2026-10-24 00:30:58', '2026-10-24 00:30:41'),
+(142, 262, 'login_2fa', '77bf6b1f899a2107a5dfd3f1202d6982bca12d330b6de588b2e1b21308aea14b', 'System', '2026-10-24 00:52:14', '2026-10-24 00:45:32', '2026-10-24 00:42:14'),
+(143, 262, 'login_2fa', 'a27646bfd7c0a38f5bd57b1ef47b5b3b57f0a721f8f8ccfd834d564d75e11363', 'System', '2026-10-24 00:55:32', '2026-10-24 00:46:07', '2026-10-24 00:45:32'),
+(144, 262, 'login_2fa', '35df23522bf509d42e3bf7d42329bfd982cccbad73fd36672c4abdd3f36b5402', 'System', '2026-10-29 00:39:21', '2026-10-29 00:29:55', '2026-10-29 00:29:21'),
+(145, 262, 'login_2fa', '637c6d6e79630092c0ec60937d09a9f8549f1455300e3295077d6f23bd1fa5d5', 'System', '2026-10-29 00:46:41', '2026-10-29 00:37:06', '2026-10-29 00:36:41'),
+(146, 262, 'login_2fa', 'b16908ed38ee93f8957557ea8e9daae47e8b2e32c9e6dfad3893e4c8b74ee21c', 'System', '2026-10-29 00:55:41', '2026-10-29 00:45:59', '2026-10-29 00:45:41'),
+(147, 149, 'login_2fa', 'a6d6b015dd6c5ccf37ea908fd03c7e7af60e0abd2fdf01198c7142f89b37b6cd', 'System', '2026-10-29 01:39:58', '2026-10-29 01:30:42', '2026-10-29 01:29:58'),
+(148, 151, 'login_2fa', '5c9ce6cc79572724923e49689a4a39a5079074b7395002bb4ae038a2273b61bc', 'System', '2026-10-29 20:10:38', '2026-10-29 20:01:05', '2026-10-29 20:00:38'),
+(149, 151, 'login_2fa', '006ce043199534f77f1058becbb6602455494c3eaefc4a6c88dc2e0fa5e72aca', 'System', '2026-10-29 21:34:57', '2026-10-29 21:25:56', '2026-10-29 21:24:57'),
+(150, 151, 'login_2fa', '38e322b9262815a87714b1e843f848d57d1d78265c5080b08c91e7e9a825be3f', 'System', '2026-10-30 22:07:08', '2026-10-30 21:57:32', '2026-10-30 21:57:08'),
+(151, 262, 'login_2fa', '52b42804acc2ee1198cc37fb1ce86084ba271163a675d52cb488da34ea745f9c', 'System', '2026-10-30 22:18:03', '2026-10-30 22:09:11', '2026-10-30 22:08:03'),
+(152, 250, 'login_2fa', '7ed483892d4390bc1625f1bca7f86c6cfa16251bf32d8acdec76c7e7d56d3fea', 'System', '2026-10-30 22:23:57', '2026-10-30 22:14:24', '2026-10-30 22:13:57'),
+(153, 256, 'login_2fa', 'e0d99aff3edf516b4ea14e0dda42f66209e446e2135898878d5b86946eaf033f', 'System', '2026-10-30 22:25:02', '2026-10-30 22:15:28', '2026-10-30 22:15:02'),
+(154, 255, 'login_2fa', 'ce9d8ab4144338d6b3e203a37576d4517a6f7b6340ad2f608f7765a70dea488b', 'System', '2026-10-30 22:25:59', '2026-10-30 22:16:14', '2026-10-30 22:15:59'),
+(155, 262, 'login_2fa', 'e71a83b5f928aaa90818b6e93ad97e3e874fc558f0a237be7da651af97e2bd65', 'System', '2026-10-30 22:27:05', '2026-10-30 22:18:02', '2026-10-30 22:17:05'),
+(156, 149, 'login_2fa', '56045f5c1cb95ac8b3e0a2912daa5590d5b1240ff8876d01fea114ff833aeadb', 'System', '2026-10-30 22:30:36', '2026-10-30 22:22:10', '2026-10-30 22:20:36'),
+(157, 149, 'login_2fa', 'b840e152bcc1ec5727b8c4842b7503c33fa68a43135ed94e0b54b7daea0f6893', 'System', '2026-10-30 22:27:10', '2026-10-30 22:22:42', '2026-10-30 22:22:10'),
+(158, 149, 'login_2fa', '1289186fee7542176eab0083cc3ae859bac3c08d236700f554345db942801769', 'System', '2026-10-30 22:41:01', '2026-10-30 22:31:55', '2026-10-30 22:31:01'),
+(159, 149, 'login_2fa', '8b3db697dde40dc1aaab80c7dc86d1c2fbf1dd4a23919b0a122731132d6fea9a', 'System', '2026-10-30 23:44:20', '2026-10-30 23:34:40', '2026-10-30 23:34:20'),
+(160, 149, 'login_2fa', '12f77e2249ab5a708c1d6dea8dff0542bd661639d4f0c7fe709330a92554904c', 'System', '2026-10-31 00:21:15', '2026-10-31 00:11:35', '2026-10-31 00:11:15'),
+(161, 262, 'login_2fa', 'cbe877e775e660283d6ee02e358d6092298e6f8cb223d7c5e27d53e66529d300', 'System', '2026-11-03 01:41:10', '2026-11-03 01:31:42', '2026-11-03 01:31:10'),
+(162, 151, 'login_2fa', '3cf8cdd66f58f3ba5212f6066b0bd2ce91e3d4a452ceea758370a4282c64657f', 'System', '2026-11-03 01:46:41', '2026-11-03 01:37:18', '2026-11-03 01:36:41'),
+(163, 262, 'login_2fa', '15666610972f8da21ac502133482f639f17b0fdacac292f218e3524f53db693c', 'System', '2026-11-03 01:55:19', '2026-11-03 01:45:46', '2026-11-03 01:45:19'),
+(164, 149, 'login_2fa', '3b1d7bd7224610aef5aae8b73eb51dc69481e9fba334dc79ca0ab95df9a08815', 'System', '2026-11-03 18:06:42', '2026-11-03 17:58:45', '2026-11-03 17:56:42'),
+(165, 151, 'login_2fa', '52c26e0c15a816e5605678a85e987e2319aa95cf16b70047913e387e57fdc53e', 'System', '2026-11-03 18:12:43', '2026-11-03 18:03:07', '2026-11-03 18:02:43'),
+(166, 151, 'login_2fa', '640bb64a01e59944ece19571ddc5a859e20fc0f4d2a65abbeecaec8b8abd234f', 'System', '2026-11-03 18:14:15', '2026-11-03 18:04:38', '2026-11-03 18:04:15'),
+(167, 262, 'login_2fa', '328e600853159319a4013c40942a3a8ae7d068674027ee08dda1fb7e55795183', 'System', '2026-11-03 18:23:56', '2026-11-03 18:14:41', '2026-11-03 18:13:56'),
+(168, 149, 'login_2fa', 'f2e1d2bc86180706e61ba1221b03ff914b74178e23e36f6e9154f4556e4d3f41', 'System', '2026-11-03 18:29:45', '2026-11-03 18:20:05', '2026-11-03 18:19:45');
 
 -- --------------------------------------------------------
 
@@ -2283,25 +2698,26 @@ INSERT INTO `users` (`id`, `username`, `email`, `password_hash`, `full_name`, `r
 (44, 'departmenthead', 'departmenthead@bestlink.edu.ph', '$2y$10$zetuMf6PPbFBs9KybGEap.RwJc59VdWoUIseM7fvfQg2pKgaN463e', 'Department Head', 'department_head', NULL, 'active', 0, 0, NULL, '2026-08-10 01:52:53', '2026-08-14 13:51:11', NULL, '::1', NULL, '2026-08-10 01:31:00', '2026-08-14 13:53:18'),
 (45, 'secretary', 'secretary@bestlink.edu.ph', '$2y$10$fKm8UsVAwGoQoo.1h8smw.7pnuxX0937LzFMPqRxyKT9wt2T7m5ye', 'Secretary', 'secretary', NULL, 'active', 0, 0, NULL, '2026-08-10 01:53:27', '2026-08-16 02:58:15', NULL, '::1', NULL, '2026-08-10 01:31:00', '2026-08-16 02:59:02'),
 (46, 'faculty', 'faculty@bestlink.edu.ph', '$2y$10$R1uQbxKRilhWkaEeCMnNne6LsgMhRTt.i5F9Izk5N6ufS8WJUdDr.', 'Jean Claude', 'faculty', NULL, 'active', 0, 0, NULL, '2026-08-10 01:54:02', '2026-08-16 02:59:16', '2026-08-16 03:19:40', '::1', NULL, '2026-08-10 01:31:00', '2026-08-16 03:19:40'),
-(149, 'claudeespejo@gmail.com', 'claudeespejo@gmail.com', '$2y$10$AH1cgkTlRtsxB0fQVU7UB.sINBL0iSTehtLnY3.KwA27plquRX2SS', 'Jean Espejo', 'department_head', NULL, 'active', 0, 0, NULL, '2026-08-14 11:59:29', '2026-09-27 00:50:59', NULL, '::1', NULL, '2026-08-14 11:58:31', '2026-09-27 00:52:33'),
-(151, 'facultyadmin', 'gitirene6@gmail.com', '$2y$10$OB99jFDNiuB2z5ag2LTfj.npSx2gzctwJ3hNtrzFXc59JDk7TsBgW', 'Faculty Admin', 'faculty_admin', NULL, 'active', 0, 0, NULL, '2026-09-26 17:05:07', '2026-09-26 23:24:40', NULL, '::1', NULL, '2026-08-15 01:14:06', '2026-09-26 23:50:47'),
+(149, 'claudeespejo@gmail.com', 'claudeespejo@gmail.com', '$2y$10$44W90NnYOZQx3h.8uDXjNeiqo9fjiiFHLyhGJjB5GAsFqLlbNgSci', 'Jean Espejo', 'department_head', NULL, 'active', 0, 0, NULL, '2026-10-30 23:33:42', '2026-11-03 18:20:05', '2026-11-03 18:57:50', '::1', NULL, '2026-08-14 11:58:31', '2026-11-03 18:57:50'),
+(151, 'facultyadmin', 'gitirene6@gmail.com', '$2y$10$OB99jFDNiuB2z5ag2LTfj.npSx2gzctwJ3hNtrzFXc59JDk7TsBgW', 'Faculty Admin', 'faculty_admin', NULL, 'active', 0, 0, NULL, '2026-09-26 17:05:07', '2026-11-03 18:04:38', NULL, '::1', NULL, '2026-08-15 01:14:06', '2026-11-03 18:13:43'),
 (152, 'monitoring', 'monitoring@bestlink.edu.ph', '$2y$10$VA/SJ7ZDJfaphs4elb5O7O1FxgCV2gakN7tMqG49T0UUf83OJmdO.', 'Monitoring Officer', 'monitoring_officer', NULL, 'active', 0, 0, NULL, '2026-08-15 01:41:50', '2026-08-17 00:45:17', NULL, '::1', NULL, '2026-08-15 01:14:06', '2026-08-17 01:32:54'),
 (158, 'asdfghjkl@gmail.com', 'asdfghjkl@gmail.com', '$2y$10$krRJZwchT6S4kL9sEoiOy.mp4XhL1THTugqcDFJk5wOtOCNWFOxB2', 'dwadsadwa Qwerty', 'secretary', NULL, 'active', 0, 0, NULL, '2026-08-17 00:22:48', '2026-09-24 01:11:06', NULL, '::1', NULL, '2026-08-17 00:21:59', '2026-09-24 01:11:21'),
 (159, 'jeanie@gmail.com', 'jeanie@gmail.com', '$2y$10$XT67xyI5B6ebSjLVKaXwoOHmmGsD79vo6GJX11HYYlBiPqgJr9MM6', 'Claude Claude', 'monitoring_officer', NULL, 'active', 0, 0, NULL, '2026-08-17 01:42:24', '2026-09-26 15:03:21', NULL, '::1', NULL, '2026-08-17 01:40:22', '2026-09-26 15:05:33'),
 (219, 'registrar_head', 'registrar.head@bestlink.edu.ph', '$2y$10$PLACEHOLDER', 'Registrar Head Name', 'registrar', NULL, 'active', 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, '2026-09-06 21:51:08', '2026-09-06 21:51:08'),
-(220, 'registrar_officer_01', 'jr.aban23@gmail.com', '$2y$10$AH1cgkTlRtsxB0fQVU7UB.sINBL0iSTehtLnY3.KwA27plquRX2SS', 'Registrar Officer Name', 'registrar', NULL, 'active', 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, '2026-09-06 21:51:08', '2026-09-27 01:25:35'),
+(220, 'registrar_officer_01', 'jr.aban23@gmail.com', '$2y$10$AH1cgkTlRtsxB0fQVU7UB.sINBL0iSTehtLnY3.KwA27plquRX2SS', 'Registrar Officer Name', 'registrar_clearance', NULL, 'active', 0, 0, NULL, NULL, '2026-09-30 18:51:11', NULL, '::1', NULL, '2026-09-06 21:51:08', '2026-09-30 18:55:40'),
 (221, 'hr_manager', 'hr.manager@bestlink.edu.ph', '$2y$10$AH1cgkTlRtsxB0fQVU7UB.sINBL0iSTehtLnY3.KwA27plquRX2SS', 'HR Manager Name', 'hr', NULL, 'active', 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, '2026-09-06 21:51:08', '2026-09-27 01:25:45'),
 (222, 'hr_officer_01', 'hr.officer01@bestlink.edu.ph', '$2y$10$PLACEHOLDER', 'HR Officer Name', 'hr', NULL, 'active', 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, '2026-09-06 21:51:08', '2026-09-06 21:51:08'),
-(227, 'hr', 'brianbrix002@gmail.com', '$2y$10$AH1cgkTlRtsxB0fQVU7UB.sINBL0iSTehtLnY3.KwA27plquRX2SS', 'HR User', 'hr_clearance', NULL, 'active', 0, 0, NULL, NULL, '2026-09-24 08:24:52', NULL, '::1', NULL, '2026-09-06 22:41:32', '2026-09-27 01:20:46'),
-(229, 'property_custodian', 'xcross0105@gmail.com', '$2y$10$AH1cgkTlRtsxB0fQVU7UB.sINBL0iSTehtLnY3.KwA27plquRX2SS', 'Property Custodian User', 'registrar_clearance', NULL, 'active', 0, 0, NULL, NULL, '2026-09-24 08:24:10', NULL, '::1', NULL, '2026-09-06 22:41:32', '2026-09-27 01:20:18'),
-(230, 'library', 'diosdado.rocero.aban@gmail.com', '$2y$10$q0d8MsCulEkFYl0N1zSDNe0ToXMWTtXFCHftbvYdePuP8Orjs2lYO$2y$10$AH1cgkTlRtsxB0fQVU7UB.sINBL0iSTehtLnY3.KwA27plquRX2SS', 'Library User', 'library_clearance', NULL, 'active', 0, 0, NULL, NULL, '2026-09-24 08:23:59', NULL, '::1', NULL, '2026-09-06 22:41:32', '2026-09-27 01:20:23'),
-(234, 'finance_office', 'robletone23@gmail.com', '$2y$10$AH1cgkTlRtsxB0fQVU7UB.sINBL0iSTehtLnY3.KwA27plquRX2SS', 'Finance Office User', 'finance_office', NULL, 'active', 0, 2, NULL, NULL, NULL, NULL, NULL, NULL, '2026-09-07 20:10:23', '2026-09-27 01:20:26'),
-(250, 'whitybrix@gmail.com', 'whitybrix@gmail.com', '$2y$10$e2ljqEJnXNpnkmz12ScPlOkoWj0KwF6xem4.rUXIB1kcrf15GMJtC', 'Light Yagami', 'faculty', NULL, 'active', 0, 0, NULL, '2026-09-27 00:39:37', '2026-09-26 23:52:14', NULL, '::1', NULL, '2026-09-11 02:12:42', '2026-09-27 00:41:04'),
-(255, 'bardpanget2025@gmail.com', 'bardpanget2025@gmail.com', '$2y$10$KpZ4LECpPi8Bh8xe5yvBwuqTPbQw7Ik6eJUr.ye4hljbWsUmTVhwG', 'Earl Salvame', 'secretary', NULL, 'active', 0, 0, NULL, '2026-09-27 00:55:32', '2026-09-27 00:55:06', NULL, '::1', NULL, '2026-09-24 08:34:28', '2026-09-27 00:57:53'),
-(256, 'mingthecat002@gmail.com', 'mingthecat002@gmail.com', '$2y$10$qMtpnrJLl7c3oyO/CPaTduob/8vIW9m3czkVyA46Ru8Mx/VWp7Uc6', 'Alfred Joseph Alcantara', 'monitoring_officer', NULL, 'active', 0, 0, NULL, '2026-09-27 00:59:30', '2026-09-27 00:59:13', '2026-09-27 01:22:19', '::1', NULL, '2026-09-24 08:45:01', '2026-09-27 01:22:19'),
+(227, 'hr', 'brianbrix002@gmail.com', '$2y$10$AH1cgkTlRtsxB0fQVU7UB.sINBL0iSTehtLnY3.KwA27plquRX2SS', 'HR User', 'hr_clearance', NULL, 'active', 0, 0, NULL, NULL, '2026-09-30 18:58:36', NULL, '::1', NULL, '2026-09-06 22:41:32', '2026-09-30 18:58:41'),
+(229, 'property_custodian', 'espejo.jeanclaude.obsania002@gmail.com', '$2y$10$AH1cgkTlRtsxB0fQVU7UB.sINBL0iSTehtLnY3.KwA27plquRX2SS', 'Property Custodian User', 'property_custodian_office', NULL, 'active', 0, 0, NULL, NULL, '2026-09-30 18:56:19', NULL, '::1', NULL, '2026-09-06 22:41:32', '2026-09-30 18:56:25'),
+(230, 'library', 'diosdado.rocero.aban@gmail.com', '$2y$10$AH1cgkTlRtsxB0fQVU7UB.sINBL0iSTehtLnY3.KwA27plquRX2SS', 'Library User', 'library_clearance', NULL, 'active', 0, 0, NULL, '2026-09-27 02:59:50', '2026-09-30 18:57:57', NULL, '::1', NULL, '2026-09-06 22:41:32', '2026-09-30 19:06:05'),
+(234, 'finance_office', 'lonzbert12@gmail.com', '$2y$10$AH1cgkTlRtsxB0fQVU7UB.sINBL0iSTehtLnY3.KwA27plquRX2SS', 'Finance Office User', 'finance_office', NULL, 'active', 0, 0, NULL, NULL, '2026-09-30 19:06:51', NULL, '::1', NULL, '2026-09-07 20:10:23', '2026-09-30 19:11:39'),
+(250, 'whitybrix@gmail.com', 'whitybrix@gmail.com', '$2y$10$e2ljqEJnXNpnkmz12ScPlOkoWj0KwF6xem4.rUXIB1kcrf15GMJtC', 'Light Yagami', 'faculty', NULL, 'inactive', 0, 0, NULL, '2026-09-27 00:39:37', '2026-10-30 22:14:24', NULL, '::1', NULL, '2026-09-11 02:12:42', '2026-11-03 18:03:38'),
+(255, 'bardpanget2025@gmail.com', 'bardpanget2025@gmail.com', '$2y$10$KpZ4LECpPi8Bh8xe5yvBwuqTPbQw7Ik6eJUr.ye4hljbWsUmTVhwG', 'Earl Salvame', 'secretary', NULL, 'active', 0, 0, NULL, '2026-09-27 00:55:32', '2026-10-30 22:16:14', NULL, '::1', NULL, '2026-09-24 08:34:28', '2026-10-30 22:16:54'),
+(256, 'mingthecat002@gmail.com', 'mingthecat002@gmail.com', '$2y$10$qMtpnrJLl7c3oyO/CPaTduob/8vIW9m3czkVyA46Ru8Mx/VWp7Uc6', 'Alfred Joseph Alcantara', 'monitoring_officer', NULL, 'active', 0, 0, NULL, '2026-09-27 00:59:30', '2026-10-30 22:15:28', NULL, '::1', NULL, '2026-09-24 08:45:01', '2026-10-30 22:15:47'),
 (260, 'midnightgaming099@gmail.com', 'midnightgaming099@gmail.com', '$2y$10$H6ZLXcmoILKClSelab7PkO4mNqAZreyQ6s2aMFzIPYqkOq8rYpkNy', 'Jorge Lucero', 'department_head', NULL, 'active', 0, 0, NULL, '2026-09-26 18:34:59', '2026-09-26 18:34:43', NULL, '::1', NULL, '2026-09-26 18:30:51', '2026-09-26 18:35:47'),
-(261, 'idkwhoistonio@gmail.com', 'idkwhoistonio@gmail.com', '$2y$10$3fdBTxfIX3Jd6Pz15mScCeGjQnM/Y8PCDj.JSB/1s7RkSIim89dVO', 'Sofia Reyes', 'faculty', NULL, 'active', 0, 0, NULL, '2026-09-26 22:55:36', '2026-09-26 22:55:22', NULL, '::1', NULL, '2026-09-26 22:49:46', '2026-09-26 22:57:28'),
-(262, 'jcespejo002@gmail.com', 'jcespejo002@gmail.com', '$2y$10$XTAELrWVNuDaMAt5aMFGuu4VuN1I/NP9b8oH/3Yrz3UEYX4waM9He', 'Jorge Lucero', 'dean', NULL, 'active', 0, 0, NULL, '2026-09-26 23:22:59', '2026-09-26 23:22:41', NULL, '::1', NULL, '2026-09-26 23:21:19', '2026-09-26 23:23:44');
+(261, 'idkwhoistonio@gmail.com', 'idkwhoistonio@gmail.com', '$2y$10$3fdBTxfIX3Jd6Pz15mScCeGjQnM/Y8PCDj.JSB/1s7RkSIim89dVO', 'Sofia Reyes', 'faculty', NULL, 'active', 0, 0, NULL, '2026-09-26 22:55:36', '2026-09-26 22:55:22', NULL, '::1', NULL, '2026-09-26 22:49:46', '2026-10-08 22:34:48'),
+(262, 'jcespejo002@gmail.com', 'jcespejo002@gmail.com', '$2y$10$hP/Fy/lidjvyu2I4JIdAwurgbwQmceeUWunbBviCZeqUxWYViOoOG', 'Jorge Lucero', 'dean', NULL, 'active', 0, 0, NULL, '2026-10-29 00:46:43', '2026-11-03 18:14:41', NULL, '::1', NULL, '2026-09-26 23:21:19', '2026-11-03 18:19:16'),
+(263, 'leriqwe27@gmail.com', 'leriqwe27@gmail.com', '$2y$10$0upP25pfXjnHwaqRuXTT7.6m5hvG4VjxZzpRFS9PJ4njDZ3FLKOrm', '', 'department_head', NULL, 'active', 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, '2026-09-27 04:24:13', '2026-09-29 16:21:11');
 
 -- --------------------------------------------------------
 
@@ -2434,19 +2850,19 @@ ALTER TABLE `user_passkeys`
 -- AUTO_INCREMENT for table `activity_logs`
 --
 ALTER TABLE `activity_logs`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=1906;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2207;
 
 --
 -- AUTO_INCREMENT for table `login_throttles`
 --
 ALTER TABLE `login_throttles`
-  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=37;
 
 --
 -- AUTO_INCREMENT for table `password_resets`
 --
 ALTER TABLE `password_resets`
-  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=13;
 
 --
 -- AUTO_INCREMENT for table `password_reset_requests`
@@ -2470,13 +2886,13 @@ ALTER TABLE `role_permissions`
 -- AUTO_INCREMENT for table `security_otps`
 --
 ALTER TABLE `security_otps`
-  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=69;
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=169;
 
 --
 -- AUTO_INCREMENT for table `users`
 --
 ALTER TABLE `users`
-  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=263;
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=264;
 
 --
 -- AUTO_INCREMENT for table `user_authenticators`
@@ -2535,3 +2951,2166 @@ COMMIT;
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
 /*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
+--
+
+-- ------------FACULTY SYSTEM DATABASE
+
+
+-- phpMyAdmin SQL Dump
+-- version 5.2.1
+-- https://www.phpmyadmin.net/
+--
+-- Host: 127.0.0.1
+-- Generation Time: Nov 03, 2026 at 12:02 PM
+-- Server version: 10.4.32-MariaDB
+-- PHP Version: 8.2.12
+
+SET SQL_MODE = NO_AUTO_VALUE_ON_ZERO;
+START TRANSACTION;
+SET time_zone = "+00:00";
+
+
+/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
+/*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
+/*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
+/*!40101 SET NAMES utf8mb4 */;
+
+--
+-- Database: `faculty_db`
+--
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `academic_terms`
+--
+
+CREATE TABLE `academic_terms` (
+  `term_id` int(10) UNSIGNED NOT NULL,
+  `academic_year` varchar(9) NOT NULL,
+  `semester` enum('1st Semester','2nd Semester','Summer') NOT NULL,
+  `start_date` date DEFAULT NULL,
+  `end_date` date DEFAULT NULL,
+  `is_current` tinyint(1) NOT NULL DEFAULT 0,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `academic_terms`
+--
+
+INSERT INTO `academic_terms` (`term_id`, `academic_year`, `semester`, `start_date`, `end_date`, `is_current`, `created_at`) VALUES
+(1, '2026-2027', '1st Semester', NULL, NULL, 1, '2026-08-21 17:22:11');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `attendance_records`
+--
+
+CREATE TABLE `attendance_records` (
+  `attendance_id` int(10) UNSIGNED NOT NULL,
+  `faculty_id` int(10) UNSIGNED NOT NULL,
+  `campus_id` int(10) UNSIGNED DEFAULT NULL,
+  `attendance_date` date NOT NULL,
+  `time_in` time DEFAULT NULL,
+  `time_out` time DEFAULT NULL,
+  `status` enum('Present','Late','Absent','On Leave') NOT NULL,
+  `hours_rendered` decimal(4,1) DEFAULT NULL,
+  `signature_data` longtext DEFAULT NULL,
+  `notes` varchar(255) DEFAULT NULL,
+  `recorded_by_external_id` varchar(64) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `attendance_records`
+--
+
+INSERT INTO `attendance_records` (`attendance_id`, `faculty_id`, `campus_id`, `attendance_date`, `time_in`, `time_out`, `status`, `hours_rendered`, `signature_data`, `notes`, `recorded_by_external_id`, `created_at`) VALUES
+(12, 101, 1, '2026-09-22', NULL, NULL, 'Present', NULL, 'data:image/png;base64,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', NULL, NULL, '2026-09-22 06:06:35'),
+(13, 105, 1, '2026-09-27', NULL, NULL, 'Present', NULL, 'data:image/png;base64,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', NULL, NULL, '2026-09-26 20:45:29'),
+(14, 101, 1, '2026-09-27', NULL, NULL, 'Late', NULL, 'data:image/png;base64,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', NULL, NULL, '2026-09-26 20:46:05');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `campuses`
+--
+
+CREATE TABLE `campuses` (
+  `campus_id` int(10) UNSIGNED NOT NULL,
+  `code` varchar(20) NOT NULL,
+  `name` varchar(100) NOT NULL,
+  `address` text DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `campuses`
+--
+
+INSERT INTO `campuses` (`campus_id`, `code`, `name`, `address`, `created_at`, `updated_at`) VALUES
+(1, 'MAIN', 'Main Campus', NULL, '2026-08-22 05:36:05', '2026-08-22 05:36:05');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `classes`
+--
+
+CREATE TABLE `classes` (
+  `id` int(11) NOT NULL,
+  `students` int(11) NOT NULL DEFAULT 0,
+  `status` tinyint(4) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `classes`
+--
+
+INSERT INTO `classes` (`id`, `students`, `status`) VALUES
+(1, 50, 0),
+(2, 50, 1),
+(3, 50, 0),
+(4, 50, 0),
+(5, 50, 0);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `class_attendance_sessions`
+--
+
+CREATE TABLE `class_attendance_sessions` (
+  `session_id` int(10) UNSIGNED NOT NULL,
+  `class_schedule_id` int(10) UNSIGNED DEFAULT NULL,
+  `department_id` int(10) UNSIGNED NOT NULL,
+  `campus_id` int(10) UNSIGNED NOT NULL,
+  `faculty_id` int(10) UNSIGNED NOT NULL,
+  `room_id` int(10) UNSIGNED DEFAULT NULL,
+  `subject_id` int(10) UNSIGNED NOT NULL,
+  `session_date` date NOT NULL,
+  `time_slot` varchar(30) DEFAULT NULL,
+  `attending_students` int(10) UNSIGNED NOT NULL DEFAULT 0,
+  `secretary_verifier_external_id` varchar(64) DEFAULT NULL,
+  `secretary_verifier_name` varchar(150) DEFAULT NULL,
+  `status` enum('Pending','Present','Absent','Completed','Finalized') NOT NULL DEFAULT 'Pending',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `class_attendance_sessions`
+--
+
+INSERT INTO `class_attendance_sessions` (`session_id`, `class_schedule_id`, `department_id`, `campus_id`, `faculty_id`, `room_id`, `subject_id`, `session_date`, `time_slot`, `attending_students`, `secretary_verifier_external_id`, `secretary_verifier_name`, `status`, `created_at`) VALUES
+(13, NULL, 1, 1, 105, 4, 1, '2026-09-27', '04:45 AM', 40, NULL, 'System', 'Present', '2026-09-26 20:45:29'),
+(14, NULL, 1, 1, 101, 4, 1, '2026-09-27', '04:45 AM', 45, NULL, 'System', '', '2026-09-26 20:46:05');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `class_schedules`
+--
+
+CREATE TABLE `class_schedules` (
+  `class_schedule_id` int(10) UNSIGNED NOT NULL,
+  `term_id` int(10) UNSIGNED NOT NULL,
+  `subject_id` int(10) UNSIGNED NOT NULL,
+  `faculty_id` int(10) UNSIGNED NOT NULL,
+  `room_id` int(10) UNSIGNED DEFAULT NULL,
+  `section` varchar(10) NOT NULL,
+  `units` decimal(4,1) NOT NULL DEFAULT 3.0,
+  `day_pattern` varchar(20) DEFAULT NULL,
+  `time_start` time DEFAULT NULL,
+  `time_end` time DEFAULT NULL,
+  `enrolled_students` int(10) UNSIGNED DEFAULT NULL,
+  `status` enum('Proposed','Approved','Rejected') NOT NULL DEFAULT 'Proposed',
+  `has_conflict` tinyint(1) NOT NULL DEFAULT 0,
+  `conflict_notes` varchar(255) DEFAULT NULL,
+  `approved_by_external_id` varchar(64) DEFAULT NULL,
+  `approved_at` datetime DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `clearance_approval_history`
+--
+
+CREATE TABLE `clearance_approval_history` (
+  `id` int(10) UNSIGNED NOT NULL,
+  `clearance_id` int(10) UNSIGNED NOT NULL,
+  `requirement_id` int(10) UNSIGNED DEFAULT NULL,
+  `office` varchar(50) NOT NULL,
+  `action` varchar(50) NOT NULL,
+  `performed_by_id` int(10) UNSIGNED DEFAULT NULL,
+  `performed_by_name` varchar(150) NOT NULL,
+  `performed_by_role` varchar(100) NOT NULL,
+  `remarks` text DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `clearance_items`
+--
+
+CREATE TABLE `clearance_items` (
+  `clearance_item_id` int(10) UNSIGNED NOT NULL,
+  `clearance_id` int(10) UNSIGNED NOT NULL,
+  `clearance_office_id` int(10) UNSIGNED NOT NULL,
+  `status` varchar(50) NOT NULL DEFAULT 'Missing',
+  `remarks` text DEFAULT NULL,
+  `file_path` varchar(500) DEFAULT NULL,
+  `original_name` varchar(500) DEFAULT NULL,
+  `cleared_by_external_id` varchar(64) DEFAULT NULL,
+  `cleared_at` datetime DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `clearance_offices`
+--
+
+CREATE TABLE `clearance_offices` (
+  `clearance_office_id` int(10) UNSIGNED NOT NULL,
+  `name` varchar(150) NOT NULL,
+  `description` text DEFAULT NULL,
+  `sequence_order` smallint(5) UNSIGNED NOT NULL DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `clearance_offices`
+--
+
+INSERT INTO `clearance_offices` (`clearance_office_id`, `name`, `description`, `sequence_order`) VALUES
+(1, 'Letter of Intent', NULL, 1),
+(2, 'Updated Resume', NULL, 2),
+(3, 'Personal Evaluation', NULL, 3),
+(4, 'Summary Evaluation', NULL, 4),
+(5005, 'Academic Clearance', 'Grade sheets, class records, syllabus, attendance/DTR, pending student academic concerns.', 1),
+(5006, 'Department Clearance', 'Department reports, assigned duties, committee responsibilities, Department Head verification.', 6),
+(5007, 'Library Clearance', 'No unreturned books/materials, library accountabilities cleared.', 2),
+(5008, 'Property Clearance', 'School equipment returned, ID/keys/other issued institutional property returned.', 4),
+(5009, 'Financial Clearance', 'No outstanding financial obligations, cash advances/accountabilities settled.', 3),
+(5010, 'HR Clearance', 'Required HR documents submitted, contract/employment records, final HR verification.', 5);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `clearance_office_approvals`
+--
+
+CREATE TABLE `clearance_office_approvals` (
+  `id` int(10) UNSIGNED NOT NULL,
+  `clearance_id` int(10) UNSIGNED NOT NULL,
+  `faculty_id` int(10) UNSIGNED NOT NULL,
+  `office` varchar(50) NOT NULL,
+  `approval_ref` varchar(50) NOT NULL,
+  `approver_user_id` int(10) UNSIGNED NOT NULL,
+  `approver_name` varchar(150) NOT NULL,
+  `approver_role` varchar(100) NOT NULL,
+  `status` varchar(50) NOT NULL DEFAULT 'Approved',
+  `remarks` text DEFAULT NULL,
+  `signature_data` longtext DEFAULT NULL,
+  `approved_at` datetime NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `clearance_requests`
+--
+
+CREATE TABLE `clearance_requests` (
+  `clearance_id` int(10) UNSIGNED NOT NULL,
+  `clearance_no` varchar(50) DEFAULT NULL,
+  `faculty_id` int(10) UNSIGNED NOT NULL,
+  `term_id` int(10) UNSIGNED NOT NULL,
+  `intent_type` enum('renewal','resignation','regularization') NOT NULL,
+  `overall_status` varchar(50) NOT NULL DEFAULT 'In Progress',
+  `submitted_at` datetime DEFAULT NULL,
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `form_submitted` tinyint(1) NOT NULL DEFAULT 0,
+  `form_submitted_at` datetime DEFAULT NULL,
+  `form_status` varchar(50) NOT NULL DEFAULT 'Not Submitted',
+  `form_approved_at` datetime DEFAULT NULL,
+  `form_approved_by` int(10) UNSIGNED DEFAULT NULL,
+  `form_remarks` text DEFAULT NULL,
+  `faculty_declaration` text DEFAULT NULL,
+  `signature_data` longtext DEFAULT NULL,
+  `dh_verified` tinyint(1) NOT NULL DEFAULT 0,
+  `dh_verified_at` datetime DEFAULT NULL,
+  `dh_verified_by` int(10) UNSIGNED DEFAULT NULL,
+  `dh_remarks` text DEFAULT NULL,
+  `faculty_declared` tinyint(1) NOT NULL DEFAULT 0,
+  `faculty_declared_at` datetime DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `clearance_signatures`
+--
+
+CREATE TABLE `clearance_signatures` (
+  `signature_id` int(10) UNSIGNED NOT NULL,
+  `clearance_id` int(10) UNSIGNED NOT NULL,
+  `faculty_id` int(10) UNSIGNED NOT NULL,
+  `office` varchar(100) NOT NULL,
+  `office_key` varchar(50) NOT NULL,
+  `signatory_type` enum('faculty','department_head','office_signatory','dean','admin') NOT NULL DEFAULT 'office_signatory',
+  `approval_ref` varchar(50) DEFAULT NULL,
+  `signer_user_id` int(10) UNSIGNED DEFAULT NULL,
+  `signer_name` varchar(150) NOT NULL,
+  `signer_role` varchar(100) NOT NULL,
+  `signature_data` longtext NOT NULL,
+  `remarks` text DEFAULT NULL,
+  `status` varchar(50) NOT NULL DEFAULT 'Signed',
+  `ip_address` varchar(45) DEFAULT NULL,
+  `user_agent` text DEFAULT NULL,
+  `signed_at` datetime NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `committees`
+--
+
+CREATE TABLE `committees` (
+  `committee_id` int(10) UNSIGNED NOT NULL,
+  `department_id` int(10) UNSIGNED NOT NULL,
+  `term_id` int(10) UNSIGNED NOT NULL,
+  `name` varchar(150) NOT NULL,
+  `description` text DEFAULT NULL,
+  `status` enum('Active','Completed','Archived') NOT NULL DEFAULT 'Active',
+  `created_by` varchar(64) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `departments`
+--
+
+CREATE TABLE `departments` (
+  `department_id` int(10) UNSIGNED NOT NULL,
+  `campus_id` int(10) UNSIGNED DEFAULT NULL,
+  `code` varchar(20) NOT NULL,
+  `name` varchar(150) NOT NULL,
+  `description` text DEFAULT NULL,
+  `status` enum('Active','Inactive') DEFAULT 'Active',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `departments`
+--
+
+INSERT INTO `departments` (`department_id`, `campus_id`, `code`, `name`, `description`, `status`, `created_at`, `updated_at`) VALUES
+(1, NULL, 'BSIT', 'Bachelor of Science in Information Technology', NULL, 'Active', '2026-08-16 18:18:47', '2026-08-24 16:57:31'),
+(2, NULL, 'BSED', 'Bachelor of Secondary Education', NULL, 'Active', '2026-08-16 18:18:47', '2026-08-16 18:57:56'),
+(3, NULL, 'BS CRIM', 'Bachelor of Science in Criminology', NULL, 'Active', '2026-08-16 18:18:47', '2026-08-23 19:04:24'),
+(4, NULL, 'BSBA', 'Bachelor of Science in Business Administration', NULL, 'Active', '2026-08-16 18:18:47', '2026-08-16 18:18:47');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `documents`
+--
+
+CREATE TABLE `documents` (
+  `document_id` int(10) UNSIGNED NOT NULL,
+  `document_no` varchar(20) NOT NULL,
+  `faculty_id` int(10) UNSIGNED NOT NULL,
+  `document_type` enum('Contract','Certificate','ID','Training','Others') NOT NULL,
+  `document_name` varchar(200) NOT NULL,
+  `file_path` varchar(500) DEFAULT NULL,
+  `upload_date` date NOT NULL,
+  `expiry_date` date DEFAULT NULL,
+  `status` enum('Valid','Expiring Soon','Expired') NOT NULL DEFAULT 'Valid',
+  `uploaded_by_external_id` varchar(64) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `evaluations`
+--
+
+CREATE TABLE `evaluations` (
+  `evaluation_id` int(10) UNSIGNED NOT NULL,
+  `faculty_id` int(10) UNSIGNED NOT NULL,
+  `term_id` int(10) UNSIGNED NOT NULL,
+  `source_type` enum('Student','Peer','DeptHead') NOT NULL,
+  `evaluator_id` int(10) UNSIGNED DEFAULT NULL,
+  `evaluator_external_id` varchar(64) DEFAULT NULL,
+  `composite_score` decimal(3,2) DEFAULT NULL,
+  `rating_label` varchar(50) DEFAULT NULL,
+  `eval_count` int(10) UNSIGNED NOT NULL DEFAULT 0,
+  `response_rate` decimal(5,2) DEFAULT NULL,
+  `submitted_at` datetime NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `evaluation_categories`
+--
+
+CREATE TABLE `evaluation_categories` (
+  `evaluation_category_id` int(10) UNSIGNED NOT NULL,
+  `evaluation_id` int(10) UNSIGNED NOT NULL,
+  `letter` char(1) NOT NULL,
+  `title` varchar(150) NOT NULL,
+  `score` decimal(3,2) NOT NULL,
+  `percentage` decimal(5,2) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `evaluation_feedback`
+--
+
+CREATE TABLE `evaluation_feedback` (
+  `evaluation_feedback_id` int(10) UNSIGNED NOT NULL,
+  `evaluation_id` int(10) UNSIGNED NOT NULL,
+  `strength_comment` text DEFAULT NULL,
+  `improvement_comment` text DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `faculty`
+--
+
+CREATE TABLE `faculty` (
+  `faculty_id` int(10) UNSIGNED NOT NULL,
+  `faculty_no` varchar(20) NOT NULL,
+  `external_user_id` varchar(64) DEFAULT NULL,
+  `first_name` varchar(100) NOT NULL,
+  `middle_name` varchar(100) DEFAULT NULL,
+  `last_name` varchar(100) NOT NULL,
+  `suffix` varchar(20) DEFAULT NULL,
+  `birthdate` date DEFAULT NULL,
+  `sex` enum('male','female') DEFAULT NULL,
+  `phone` varchar(30) DEFAULT NULL,
+  `email` varchar(150) DEFAULT NULL,
+  `department_id` int(10) UNSIGNED DEFAULT NULL,
+  `campus_id` int(10) UNSIGNED DEFAULT NULL,
+  `position` enum('Faculty Secretary','Faculty Professor','Department Head','Department Secretary','Attendance Monitoring Officer','Dean') DEFAULT NULL,
+  `assignment_label` varchar(100) DEFAULT NULL,
+  `is_coordinator` tinyint(1) NOT NULL DEFAULT 0,
+  `coordinator_type` enum('NSTP','OJT','RESEARCH') DEFAULT NULL,
+  `academic_rank` enum('instructor','assistant_professor','associate_professor','professor') NOT NULL DEFAULT 'instructor',
+  `tier` varchar(30) DEFAULT NULL,
+  `employment_status` enum('Regular','Probationary','Part-Time') NOT NULL DEFAULT 'Probationary',
+  `profile_status` enum('Active','On Leave','Inactive') NOT NULL DEFAULT 'Active',
+  `overall_rating` decimal(3,2) NOT NULL DEFAULT 0.00,
+  `hired_date` date DEFAULT NULL,
+  `contractual_end_date` date DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `faculty`
+--
+
+INSERT INTO `faculty` (`faculty_id`, `faculty_no`, `external_user_id`, `first_name`, `middle_name`, `last_name`, `suffix`, `birthdate`, `sex`, `phone`, `email`, `department_id`, `campus_id`, `position`, `assignment_label`, `is_coordinator`, `coordinator_type`, `academic_rank`, `tier`, `employment_status`, `profile_status`, `overall_rating`, `hired_date`, `contractual_end_date`, `created_at`, `updated_at`) VALUES
+(53, 'FAC-2026-0004', '149', 'Jean', 'Claude', 'Espejo', '', NULL, NULL, NULL, 'claudeespejo@gmail.com', 1, NULL, 'Faculty Professor', NULL, 0, NULL, 'instructor', NULL, 'Probationary', 'Active', 0.00, '2023-01-30', NULL, '2026-08-25 07:00:55', '2026-08-25 07:00:55'),
+(101, 'FAC-2026-0069', '248', 'Light', 'A', 'Yagami', '', '2002-01-29', 'male', '09318298352', 'whitybrix@gmail.com', 1, NULL, 'Faculty Professor', NULL, 0, NULL, 'instructor', NULL, 'Probationary', 'Active', 0.00, '2026-02-18', '2027-10-13', '2026-09-10 17:45:44', '2026-09-10 17:45:44'),
+(105, 'FAC-2026-0107', '256', 'Alfred Joseph', 'A', 'Alcantara', '', '2002-05-22', 'male', '09318298352', 'mingthecat002@gmail.com', 1, NULL, 'Attendance Monitoring Officer', NULL, 0, NULL, 'instructor', NULL, 'Regular', 'Active', 0.00, '2026-03-12', NULL, '2026-09-24 00:51:19', '2026-09-24 00:51:19'),
+(106, 'FAC-2026-0106-P106', NULL, 'Earl', 'M', 'Salvame', '', '2004-10-08', 'male', '09318298352', 'bardpanget2025@gmail.com', 1, NULL, 'Faculty Secretary', NULL, 0, NULL, 'instructor', NULL, 'Regular', 'Active', 0.00, '2026-02-26', NULL, '2026-09-26 20:52:25', '2026-09-26 20:52:25'),
+(109, 'FAC-2026-0111', '261', 'Sofia', 'A', 'Reyes', '', '2002-03-23', 'female', '09318278392', 'idkwhoistonio@gmail.com', 1, NULL, 'Faculty Professor', NULL, 0, NULL, 'instructor', NULL, 'Regular', 'Active', 0.00, '2025-07-09', NULL, '2026-09-26 14:52:45', '2026-09-26 14:52:45'),
+(110, 'FAC-2026-0112', '262', 'Jorge', 'V', 'Lucero', '', '1990-03-23', 'male', '09318278392', 'jcespejo002@gmail.com', 1, NULL, 'Dean', NULL, 0, NULL, 'instructor', NULL, 'Regular', 'Active', 0.00, '2022-09-23', NULL, '2026-09-26 15:21:31', '2026-09-26 15:21:31');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `faculty_class_assignments`
+--
+
+CREATE TABLE `faculty_class_assignments` (
+  `id` int(11) NOT NULL,
+  `faculty_id` int(10) UNSIGNED NOT NULL,
+  `class_id` int(11) NOT NULL,
+  `units` enum('1','2','3','4','5') NOT NULL,
+  `room` varchar(100) NOT NULL,
+  `time` varchar(100) NOT NULL,
+  `days` varchar(255) NOT NULL,
+  `status` enum('pending','approved','rejected','waiting for approval') NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `faculty_class_assignments`
+--
+
+INSERT INTO `faculty_class_assignments` (`id`, `faculty_id`, `class_id`, `units`, `room`, `time`, `days`, `status`) VALUES
+(1, 35, 2, '3', '301', '10:00 AM - 12:00 PM', 'Mon, Wed, Sun', 'pending');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `faculty_clearance_archives`
+--
+
+CREATE TABLE `faculty_clearance_archives` (
+  `archive_id` int(10) UNSIGNED NOT NULL,
+  `clearance_id` int(10) UNSIGNED NOT NULL,
+  `clearance_no` varchar(50) DEFAULT NULL,
+  `faculty_id` int(10) UNSIGNED NOT NULL,
+  `term_id` int(10) UNSIGNED NOT NULL,
+  `profile_id` int(10) UNSIGNED DEFAULT NULL,
+  `faculty_no` varchar(50) DEFAULT NULL,
+  `first_name` varchar(100) DEFAULT NULL,
+  `middle_name` varchar(100) DEFAULT NULL,
+  `last_name` varchar(100) DEFAULT NULL,
+  `suffix` varchar(20) DEFAULT NULL,
+  `email` varchar(150) DEFAULT NULL,
+  `phone` varchar(50) DEFAULT NULL,
+  `designated_department` varchar(100) DEFAULT NULL,
+  `position` varchar(100) DEFAULT NULL,
+  `academic_rank` varchar(100) DEFAULT NULL,
+  `tier` varchar(50) DEFAULT NULL,
+  `employment_status` varchar(50) DEFAULT NULL,
+  `contractual_end` date DEFAULT NULL,
+  `academic_year` varchar(20) DEFAULT NULL,
+  `semester` varchar(50) DEFAULT NULL,
+  `intent_type` varchar(50) DEFAULT 'renewal',
+  `overall_status` varchar(50) DEFAULT 'Cleared',
+  `items_json` longtext DEFAULT NULL,
+  `submitted_at` datetime DEFAULT NULL,
+  `completed_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `office_approvals_json` longtext DEFAULT NULL,
+  `approval_history_json` longtext DEFAULT NULL,
+  `dh_verification_json` longtext DEFAULT NULL,
+  `declaration_json` longtext DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `faculty_clearance_archives`
+--
+
+INSERT INTO `faculty_clearance_archives` (`archive_id`, `clearance_id`, `clearance_no`, `faculty_id`, `term_id`, `profile_id`, `faculty_no`, `first_name`, `middle_name`, `last_name`, `suffix`, `email`, `phone`, `designated_department`, `position`, `academic_rank`, `tier`, `employment_status`, `contractual_end`, `academic_year`, `semester`, `intent_type`, `overall_status`, `items_json`, `submitted_at`, `completed_at`, `created_at`, `office_approvals_json`, `approval_history_json`, `dh_verification_json`, `declaration_json`) VALUES
+(1, 21, NULL, 3, 1, 35, 'FAC-2026-0005', 'Jean', 'Claude', 'Espejo', '', 'qwerty@gmail.com', '09318298352', 'BSIT', 'Faculty Professor', NULL, NULL, 'Regular', '2029-08-06', '2026-2027', '1st Semester', 'renewal', 'Cleared', '[{\"id\":1,\"name\":\"Letter of Intent\",\"status\":\"Cleared\",\"file_name\":\"1-ff0c3002f79536928efad93d.pdf\",\"file_path\":\"faculty-clearance/35/1-ff0c3002f79536928efad93d.pdf\",\"remarks\":\"Requirement approved.\",\"cleared_at\":\"2026-08-20 11:14:27\"},{\"id\":76,\"name\":\"Updated Resume\",\"status\":\"Missing\",\"file_name\":null,\"file_path\":null,\"remarks\":null,\"cleared_at\":\"2026-08-20 11:14:32\"},{\"id\":77,\"name\":\"Personal Evaluation\",\"status\":\"Missing\",\"file_name\":null,\"file_path\":null,\"remarks\":null,\"cleared_at\":\"2026-08-20 11:14:32\"},{\"id\":78,\"name\":\"Summary Evaluation\",\"status\":\"Missing\",\"file_name\":null,\"file_path\":null,\"remarks\":null,\"cleared_at\":\"2026-08-20 11:14:32\"}]', '2026-08-20 11:10:18', '2026-08-20 11:14:32', '2026-08-20 03:10:40', NULL, NULL, NULL, NULL),
+(2, 21, NULL, 3, 1, 35, 'FAC-2026-0005', 'Jean', 'Claude', 'Espejo', '', 'qwerty@gmail.com', '09318298352', 'BSIT', 'Faculty Professor', NULL, NULL, 'Regular', '2030-08-05', '2026-2027', '1st Semester', 'regularization', 'Cleared', '[{\"id\":1,\"name\":\"Letter of Intent\",\"status\":\"Cleared\",\"file_name\":\"1-ff0c3002f79536928efad93d.pdf\",\"file_path\":\"faculty-clearance/35/1-ff0c3002f79536928efad93d.pdf\",\"remarks\":\"Requirement approved.\",\"cleared_at\":\"2026-08-20 11:14:27\"},{\"id\":76,\"name\":\"Updated Resume\",\"status\":\"Missing\",\"file_name\":null,\"file_path\":null,\"remarks\":null,\"cleared_at\":\"2026-08-20 11:19:22\"},{\"id\":77,\"name\":\"Personal Evaluation\",\"status\":\"Missing\",\"file_name\":null,\"file_path\":null,\"remarks\":null,\"cleared_at\":\"2026-08-20 11:19:22\"},{\"id\":78,\"name\":\"Summary Evaluation\",\"status\":\"Missing\",\"file_name\":null,\"file_path\":null,\"remarks\":null,\"cleared_at\":\"2026-08-20 11:19:22\"}]', '2026-08-20 11:10:18', '2026-08-20 11:19:22', '2026-08-20 03:19:22', NULL, NULL, NULL, NULL),
+(3, 21, NULL, 3, 1, 35, 'FAC-2026-0005', 'Jean', 'Claude', 'Espejo', '', 'qwerty@gmail.com', '09318298352', 'BSIT', 'Faculty Professor', NULL, NULL, 'Regular', '2031-08-04', '2026-2027', '1st Semester', 'regularization', 'Cleared', '[{\"id\":1,\"name\":\"Letter of Intent\",\"status\":\"Cleared\",\"file_name\":\"1-82190735fe747cd3c0879659.pdf\",\"file_path\":\"faculty-clearance/35/1-82190735fe747cd3c0879659.pdf\",\"remarks\":\"Requirement approved.\",\"cleared_at\":\"2026-08-20 11:26:43\"},{\"id\":76,\"name\":\"Updated Resume\",\"status\":\"Hold\",\"file_name\":\"194-625672e16edc18238dae7f22.pdf\",\"file_path\":\"faculty-clearance/35/194-625672e16edc18238dae7f22.pdf\",\"remarks\":\"[Denied] we\",\"cleared_at\":\"2026-08-20 11:26:48\"},{\"id\":77,\"name\":\"Personal Evaluation\",\"status\":\"Hold\",\"file_name\":\"195-8054e332b2ef3b83aea41553.pdf\",\"file_path\":\"faculty-clearance/35/195-8054e332b2ef3b83aea41553.pdf\",\"remarks\":\"[Denied] w\",\"cleared_at\":\"2026-08-20 11:26:51\"},{\"id\":78,\"name\":\"Summary Evaluation\",\"status\":\"Hold\",\"file_name\":\"196-ed334fa77d71f8a93ae02082.pdf\",\"file_path\":\"faculty-clearance/35/196-ed334fa77d71f8a93ae02082.pdf\",\"remarks\":\"[On Hold] qwes\",\"cleared_at\":\"2026-08-20 11:26:55\"}]', '2026-08-20 11:26:08', '2026-08-20 11:27:02', '2026-08-20 03:27:02', NULL, NULL, NULL, NULL),
+(4, 21, NULL, 3, 1, 35, 'FAC-2026-0005', 'Jean', 'Claude', 'Espejo', '', 'qwerty@gmail.com', '09318298352', 'BSIT', 'Faculty Professor', NULL, NULL, 'Regular', '2031-08-04', '2026-2027', '1st Semester', 'regularization', 'Cleared', '[{\"id\":1,\"name\":\"Letter of Intent\",\"status\":\"Cleared\",\"file_name\":\"1-82190735fe747cd3c0879659.pdf\",\"file_path\":\"faculty-clearance/35/1-82190735fe747cd3c0879659.pdf\",\"remarks\":\"Requirement approved.\",\"cleared_at\":\"2026-08-20 11:26:43\"},{\"id\":76,\"name\":\"Updated Resume\",\"status\":\"Hold\",\"file_name\":\"194-625672e16edc18238dae7f22.pdf\",\"file_path\":\"faculty-clearance/35/194-625672e16edc18238dae7f22.pdf\",\"remarks\":\"[Denied] we\",\"cleared_at\":\"2026-08-20 11:26:48\"},{\"id\":77,\"name\":\"Personal Evaluation\",\"status\":\"Hold\",\"file_name\":\"195-8054e332b2ef3b83aea41553.pdf\",\"file_path\":\"faculty-clearance/35/195-8054e332b2ef3b83aea41553.pdf\",\"remarks\":\"[Denied] w\",\"cleared_at\":\"2026-08-20 11:26:51\"},{\"id\":78,\"name\":\"Summary Evaluation\",\"status\":\"Hold\",\"file_name\":\"196-ed334fa77d71f8a93ae02082.pdf\",\"file_path\":\"faculty-clearance/35/196-ed334fa77d71f8a93ae02082.pdf\",\"remarks\":\"[On Hold] qwes\",\"cleared_at\":\"2026-08-20 11:26:55\"}]', '2026-08-20 11:26:08', '2026-08-20 11:31:15', '2026-08-20 03:31:15', NULL, NULL, NULL, NULL),
+(5, 21, NULL, 3, 1, 35, 'FAC-2026-0005', 'Jean', 'Claude', 'Espejo', '', 'qwerty@gmail.com', '09318298352', 'BSIT', 'Faculty Professor', NULL, NULL, 'Regular', '2032-08-03', '2026-2027', '1st Semester', 'regularization', 'Cleared', '[{\"id\":1,\"name\":\"Letter of Intent\",\"status\":\"Missing\",\"file_name\":null,\"file_path\":null,\"remarks\":null,\"cleared_at\":\"2026-08-20 11:32:05\"},{\"id\":76,\"name\":\"Updated Resume\",\"status\":\"Cleared\",\"file_name\":\"194-a5e817f33c879cc74cca9cb9.pdf\",\"file_path\":\"faculty-clearance/35/194-a5e817f33c879cc74cca9cb9.pdf\",\"remarks\":\"Requirement approved.\",\"cleared_at\":\"2026-08-20 11:31:40\"},{\"id\":77,\"name\":\"Personal Evaluation\",\"status\":\"Hold\",\"file_name\":\"195-a5a2b9422cd1a81aef6246ca.pdf\",\"file_path\":\"faculty-clearance/35/195-a5a2b9422cd1a81aef6246ca.pdf\",\"remarks\":\"[On Hold] s\",\"cleared_at\":\"2026-08-20 11:31:47\"},{\"id\":78,\"name\":\"Summary Evaluation\",\"status\":\"Hold\",\"file_name\":\"196-6291fe9bccdc65bb88ad5ca7.pdf\",\"file_path\":\"faculty-clearance/35/196-6291fe9bccdc65bb88ad5ca7.pdf\",\"remarks\":\"[Denied] w\",\"cleared_at\":\"2026-08-20 11:31:50\"}]', '2026-08-20 11:31:24', '2026-08-20 11:32:05', '2026-08-20 03:32:05', NULL, NULL, NULL, NULL),
+(6, 21, NULL, 3, 1, 35, 'FAC-2026-0005', 'Jean', 'Claude', 'Espejo', '', 'qwerty@gmail.com', '09318298352', 'BSIT', 'Faculty Professor', NULL, NULL, 'Regular', '2032-08-03', '2026-2027', '1st Semester', 'regularization', 'Cleared', '[{\"id\":1,\"name\":\"Letter of Intent\",\"status\":\"Missing\",\"file_name\":null,\"file_path\":null,\"remarks\":null,\"cleared_at\":\"2026-08-20 11:34:16\"},{\"id\":76,\"name\":\"Updated Resume\",\"status\":\"Cleared\",\"file_name\":\"194-a5e817f33c879cc74cca9cb9.pdf\",\"file_path\":\"faculty-clearance/35/194-a5e817f33c879cc74cca9cb9.pdf\",\"remarks\":\"Requirement approved.\",\"cleared_at\":\"2026-08-20 11:31:40\"},{\"id\":77,\"name\":\"Personal Evaluation\",\"status\":\"Hold\",\"file_name\":\"195-a5a2b9422cd1a81aef6246ca.pdf\",\"file_path\":\"faculty-clearance/35/195-a5a2b9422cd1a81aef6246ca.pdf\",\"remarks\":\"[On Hold] s\",\"cleared_at\":\"2026-08-20 11:31:47\"},{\"id\":78,\"name\":\"Summary Evaluation\",\"status\":\"Hold\",\"file_name\":\"196-6291fe9bccdc65bb88ad5ca7.pdf\",\"file_path\":\"faculty-clearance/35/196-6291fe9bccdc65bb88ad5ca7.pdf\",\"remarks\":\"[Denied] w\",\"cleared_at\":\"2026-08-20 11:31:50\"}]', '2026-08-20 11:31:24', '2026-08-20 11:34:16', '2026-08-20 03:34:16', NULL, NULL, NULL, NULL),
+(7, 21, NULL, 3, 1, 35, 'FAC-2026-0005', 'Jean', 'Claude', 'Espejo', '', 'qwerty@gmail.com', '09318298352', 'BSIT', 'Faculty Professor', NULL, NULL, 'Regular', '2033-08-02', '2026-2027', '1st Semester', 'regularization', 'Cleared', '[{\"id\":1,\"name\":\"Letter of Intent\",\"status\":\"Missing\",\"file_name\":null,\"file_path\":null,\"remarks\":null,\"cleared_at\":\"2026-08-20 11:34:54\"},{\"id\":76,\"name\":\"Updated Resume\",\"status\":\"Cleared\",\"file_name\":\"194-3cb85145df8b977cd5a80e10.pdf\",\"file_path\":\"faculty-clearance/35/194-3cb85145df8b977cd5a80e10.pdf\",\"remarks\":\"1\",\"cleared_at\":\"2026-08-20 11:34:44\"},{\"id\":77,\"name\":\"Personal Evaluation\",\"status\":\"\",\"file_name\":\"195-1d97bc682865eef852631bc3.pdf\",\"file_path\":\"faculty-clearance/35/195-1d97bc682865eef852631bc3.pdf\",\"remarks\":\"[On Hold] 2\",\"cleared_at\":\"2026-08-20 11:34:40\"},{\"id\":78,\"name\":\"Summary Evaluation\",\"status\":\"Hold\",\"file_name\":\"196-e80811a93c67990b035ac837.pdf\",\"file_path\":\"faculty-clearance/35/196-e80811a93c67990b035ac837.pdf\",\"remarks\":\"[Denied] 1\",\"cleared_at\":\"2026-08-20 11:34:51\"}]', '2026-08-20 11:34:24', '2026-08-20 11:34:54', '2026-08-20 03:34:54', NULL, NULL, NULL, NULL),
+(8, 21, NULL, 3, 1, 35, 'FAC-2026-0005', 'Jean', 'Claude', 'Espejo', '', 'qwerty@gmail.com', '09318298352', 'BSIT', 'Faculty Professor', NULL, NULL, 'Regular', '2033-08-02', '2026-2027', '1st Semester', 'regularization', 'Cleared', '[{\"id\":1,\"name\":\"Letter of Intent\",\"status\":\"Missing\",\"file_name\":null,\"file_path\":null,\"remarks\":null,\"cleared_at\":\"2026-08-20 11:40:55\"},{\"id\":76,\"name\":\"Updated Resume\",\"status\":\"Cleared\",\"file_name\":\"194-3cb85145df8b977cd5a80e10.pdf\",\"file_path\":\"faculty-clearance/35/194-3cb85145df8b977cd5a80e10.pdf\",\"remarks\":\"1\",\"cleared_at\":\"2026-08-20 11:34:44\"},{\"id\":77,\"name\":\"Personal Evaluation\",\"status\":\"\",\"file_name\":\"195-1d97bc682865eef852631bc3.pdf\",\"file_path\":\"faculty-clearance/35/195-1d97bc682865eef852631bc3.pdf\",\"remarks\":\"[On Hold] 2\",\"cleared_at\":\"2026-08-20 11:34:40\"},{\"id\":78,\"name\":\"Summary Evaluation\",\"status\":\"Hold\",\"file_name\":\"196-e80811a93c67990b035ac837.pdf\",\"file_path\":\"faculty-clearance/35/196-e80811a93c67990b035ac837.pdf\",\"remarks\":\"[Denied] 1\",\"cleared_at\":\"2026-08-20 11:34:51\"}]', '2026-08-20 11:34:24', '2026-08-20 11:40:55', '2026-08-20 03:40:55', NULL, NULL, NULL, NULL),
+(9, 21, NULL, 3, 1, 35, 'FAC-2026-0005', 'Jean', 'Claude', 'Espejo', '', 'qwerty@gmail.com', '09318298352', 'BSIT', 'Faculty Professor', NULL, NULL, 'Regular', '2034-08-01', '2026-2027', '1st Semester', 'regularization', 'Cleared', '[{\"id\":1,\"name\":\"Letter of Intent\",\"status\":\"Missing\",\"file_name\":null,\"file_path\":null,\"remarks\":null,\"cleared_at\":\"2026-08-20 11:41:27\"},{\"id\":76,\"name\":\"Updated Resume\",\"status\":\"On Hold\",\"file_name\":\"194-8a9f0f8c01ac839fc9b57426.pdf\",\"file_path\":\"faculty-clearance/35/194-8a9f0f8c01ac839fc9b57426.pdf\",\"remarks\":\"[On Hold] \",\"cleared_at\":\"2026-08-20 11:41:21\"},{\"id\":77,\"name\":\"Personal Evaluation\",\"status\":\"Cleared\",\"file_name\":\"195-c81a8802d4a9864148d79bed.pdf\",\"file_path\":\"faculty-clearance/35/195-c81a8802d4a9864148d79bed.pdf\",\"remarks\":null,\"cleared_at\":\"2026-08-20 11:41:23\"},{\"id\":78,\"name\":\"Summary Evaluation\",\"status\":\"Denied\",\"file_name\":\"196-e3f09a19224a649aade12f67.pdf\",\"file_path\":\"faculty-clearance/35/196-e3f09a19224a649aade12f67.pdf\",\"remarks\":\"[Denied] \",\"cleared_at\":\"2026-08-20 11:41:25\"}]', '2026-08-20 11:41:03', '2026-08-20 11:41:27', '2026-08-20 03:41:27', NULL, NULL, NULL, NULL),
+(10, 21, NULL, 3, 1, 35, 'FAC-2026-0005', 'Jean', 'Claude', 'Espejo', '', 'qwerty@gmail.com', '09318298352', 'BSIT', 'Faculty Professor', NULL, NULL, 'Regular', '2035-07-31', '2026-2027', '1st Semester', 'renewal', 'Cleared', '[{\"id\":1,\"name\":\"Letter of Intent\",\"status\":\"Cleared\",\"file_name\":\"1-1d6aa69af77e6eae3bff2d08.pdf\",\"file_path\":\"faculty-clearance/35/1-1d6aa69af77e6eae3bff2d08.pdf\",\"remarks\":null,\"cleared_at\":\"2026-08-20 11:45:48\"},{\"id\":76,\"name\":\"Updated Resume\",\"status\":\"On Hold\",\"file_name\":\"194-8a9f0f8c01ac839fc9b57426.pdf\",\"file_path\":\"faculty-clearance/35/194-8a9f0f8c01ac839fc9b57426.pdf\",\"remarks\":\"[On Hold] \",\"cleared_at\":\"2026-08-20 11:41:21\"},{\"id\":77,\"name\":\"Personal Evaluation\",\"status\":\"Cleared\",\"file_name\":\"195-c81a8802d4a9864148d79bed.pdf\",\"file_path\":\"faculty-clearance/35/195-c81a8802d4a9864148d79bed.pdf\",\"remarks\":null,\"cleared_at\":\"2026-08-20 11:41:23\"},{\"id\":78,\"name\":\"Summary Evaluation\",\"status\":\"Denied\",\"file_name\":\"196-e3f09a19224a649aade12f67.pdf\",\"file_path\":\"faculty-clearance/35/196-e3f09a19224a649aade12f67.pdf\",\"remarks\":\"[Denied] \",\"cleared_at\":\"2026-08-20 11:41:25\"}]', '2026-08-20 11:41:03', '2026-08-20 11:45:51', '2026-08-20 03:45:51', NULL, NULL, NULL, NULL),
+(11, 21, NULL, 3, 1, 35, 'FAC-2026-0005', 'Jean', 'Claude', 'Espejo', '', 'qwerty@gmail.com', '09318298352', 'BSIT', 'Faculty Professor', NULL, NULL, 'Regular', '2036-07-30', '2026-2027', '1st Semester', 'renewal', 'Cleared', '[{\"id\":1,\"name\":\"Letter of Intent\",\"status\":\"Cleared\",\"file_name\":\"1-1d6aa69af77e6eae3bff2d08.pdf\",\"file_path\":\"faculty-clearance/35/1-1d6aa69af77e6eae3bff2d08.pdf\",\"remarks\":\"Requirement approved.\",\"cleared_at\":\"2026-08-20 11:47:25\"},{\"id\":76,\"name\":\"Updated Resume\",\"status\":\"On Hold\",\"file_name\":\"194-8a9f0f8c01ac839fc9b57426.pdf\",\"file_path\":\"faculty-clearance/35/194-8a9f0f8c01ac839fc9b57426.pdf\",\"remarks\":\"[On Hold] \",\"cleared_at\":\"2026-08-20 11:41:21\"},{\"id\":77,\"name\":\"Personal Evaluation\",\"status\":\"Cleared\",\"file_name\":\"195-c81a8802d4a9864148d79bed.pdf\",\"file_path\":\"faculty-clearance/35/195-c81a8802d4a9864148d79bed.pdf\",\"remarks\":null,\"cleared_at\":\"2026-08-20 11:41:23\"},{\"id\":78,\"name\":\"Summary Evaluation\",\"status\":\"Denied\",\"file_name\":\"196-e3f09a19224a649aade12f67.pdf\",\"file_path\":\"faculty-clearance/35/196-e3f09a19224a649aade12f67.pdf\",\"remarks\":\"[Denied] \",\"cleared_at\":\"2026-08-20 11:41:25\"}]', '2026-08-20 11:41:03', '2026-08-20 11:47:31', '2026-08-20 03:47:31', NULL, NULL, NULL, NULL),
+(12, 21, NULL, 3, 1, 35, 'FAC-2026-0005', 'Jean', 'Claude', 'Espejo', '', 'qwerty@gmail.com', '09318298352', 'BSIT', 'Faculty Professor', NULL, NULL, 'Regular', '2036-07-30', '2026-2027', '1st Semester', 'renewal', 'Cleared', '[{\"id\":1,\"name\":\"Letter of Intent\",\"status\":\"Cleared\",\"file_name\":\"1-1d6aa69af77e6eae3bff2d08.pdf\",\"file_path\":\"faculty-clearance/35/1-1d6aa69af77e6eae3bff2d08.pdf\",\"remarks\":\"Requirement approved.\",\"cleared_at\":\"2026-08-20 11:47:25\"},{\"id\":76,\"name\":\"Updated Resume\",\"status\":\"On Hold\",\"file_name\":\"194-8a9f0f8c01ac839fc9b57426.pdf\",\"file_path\":\"faculty-clearance/35/194-8a9f0f8c01ac839fc9b57426.pdf\",\"remarks\":\"[On Hold] \",\"cleared_at\":\"2026-08-20 11:41:21\"},{\"id\":77,\"name\":\"Personal Evaluation\",\"status\":\"Cleared\",\"file_name\":\"195-c81a8802d4a9864148d79bed.pdf\",\"file_path\":\"faculty-clearance/35/195-c81a8802d4a9864148d79bed.pdf\",\"remarks\":null,\"cleared_at\":\"2026-08-20 11:41:23\"},{\"id\":78,\"name\":\"Summary Evaluation\",\"status\":\"Denied\",\"file_name\":\"196-e3f09a19224a649aade12f67.pdf\",\"file_path\":\"faculty-clearance/35/196-e3f09a19224a649aade12f67.pdf\",\"remarks\":\"[Denied] \",\"cleared_at\":\"2026-08-20 11:41:25\"}]', '2026-08-20 11:41:03', '2026-08-20 11:47:52', '2026-08-20 03:47:52', NULL, NULL, NULL, NULL),
+(13, 21, NULL, 3, 1, 35, 'FAC-2026-0005', 'Jean', 'Claude', 'Espejo', '', 'qwerty@gmail.com', '09318298352', 'BSIT', 'Faculty Professor', NULL, NULL, 'Probationary', '2037-07-29', '2026-2027', '1st Semester', 'renewal', 'Cleared', '[{\"id\":1,\"name\":\"Letter of Intent\",\"status\":\"Missing\",\"file_name\":null,\"file_path\":null,\"remarks\":null,\"cleared_at\":\"2026-08-20 11:49:46\"},{\"id\":76,\"name\":\"Updated Resume\",\"status\":\"Missing\",\"file_name\":null,\"file_path\":null,\"remarks\":null,\"cleared_at\":\"2026-08-20 11:49:46\"},{\"id\":77,\"name\":\"Personal Evaluation\",\"status\":\"Missing\",\"file_name\":null,\"file_path\":null,\"remarks\":null,\"cleared_at\":\"2026-08-20 11:49:46\"},{\"id\":78,\"name\":\"Summary Evaluation\",\"status\":\"Missing\",\"file_name\":null,\"file_path\":null,\"remarks\":null,\"cleared_at\":\"2026-08-20 11:49:46\"}]', '2026-08-20 11:41:03', '2026-08-20 11:49:46', '2026-08-20 03:49:46', NULL, NULL, NULL, NULL),
+(14, 1, NULL, 52, 1, 35, 'FAC-2026-0005', 'Jean', 'Claude', 'Espejo', '', 'qwerty@gmail.com', '09318298352', 'BSIT', 'Faculty Professor', NULL, NULL, 'Probationary', '2032-06-09', '2026-2027', '1st Semester', 'renewal', 'Cleared', '[{\"id\":1,\"name\":\"Letter of Intent\",\"status\":\"Cleared\",\"file_name\":\"1-1b609d0a8206083863697011.docx\",\"file_path\":\"faculty-clearance/35/1-1b609d0a8206083863697011.docx\",\"remarks\":\"Requirement approved.\",\"cleared_at\":\"2026-08-25 15:02:47\"},{\"id\":3,\"name\":\"Updated Resume\",\"status\":\"\",\"file_name\":\"2-4ebc88e39794d5ee75b3f6c6.docx\",\"file_path\":\"faculty-clearance/35/2-4ebc88e39794d5ee75b3f6c6.docx\",\"remarks\":\"[Denied] 3\",\"cleared_at\":\"2026-08-25 15:02:52\"},{\"id\":4,\"name\":\"Personal Evaluation\",\"status\":\"Cleared\",\"file_name\":\"3-8ee67aca09c6afaefd7bd184.docx\",\"file_path\":\"faculty-clearance/35/3-8ee67aca09c6afaefd7bd184.docx\",\"remarks\":\"Requirement approved.\",\"cleared_at\":\"2026-08-25 15:02:57\"},{\"id\":5,\"name\":\"Summary Evaluation\",\"status\":\"\",\"file_name\":\"4-2a4c009b0482ff473746579b.docx\",\"file_path\":\"faculty-clearance/35/4-2a4c009b0482ff473746579b.docx\",\"remarks\":\"[On Hold] 3\",\"cleared_at\":\"2026-08-25 15:03:03\"}]', '2026-08-25 15:01:01', '2026-08-25 15:03:25', '2026-08-25 07:03:25', NULL, NULL, NULL, NULL);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `faculty_clearance_archives_academic`
+--
+
+CREATE TABLE `faculty_clearance_archives_academic` (
+  `archive_id` int(10) UNSIGNED NOT NULL,
+  `clearance_id` int(10) UNSIGNED NOT NULL,
+  `clearance_item_id` int(10) UNSIGNED NOT NULL,
+  `faculty_id` int(10) UNSIGNED NOT NULL,
+  `term_id` int(10) UNSIGNED NOT NULL,
+  `profile_id` int(10) UNSIGNED DEFAULT NULL,
+  `faculty_no` varchar(50) DEFAULT NULL,
+  `first_name` varchar(100) DEFAULT NULL,
+  `middle_name` varchar(100) DEFAULT NULL,
+  `last_name` varchar(100) DEFAULT NULL,
+  `suffix` varchar(20) DEFAULT NULL,
+  `email` varchar(150) DEFAULT NULL,
+  `phone` varchar(50) DEFAULT NULL,
+  `designated_department` varchar(100) DEFAULT NULL,
+  `position` varchar(100) DEFAULT NULL,
+  `academic_rank` varchar(100) DEFAULT NULL,
+  `tier` varchar(50) DEFAULT NULL,
+  `employment_status` varchar(50) DEFAULT NULL,
+  `contractual_end` date DEFAULT NULL,
+  `academic_year` varchar(20) DEFAULT NULL,
+  `semester` varchar(50) DEFAULT NULL,
+  `intent_type` varchar(50) DEFAULT 'renewal',
+  `requirement_name` varchar(100) NOT NULL,
+  `requirement_status` varchar(50) NOT NULL,
+  `file_name` varchar(255) DEFAULT NULL,
+  `file_path` varchar(500) DEFAULT NULL,
+  `original_name` varchar(255) DEFAULT NULL,
+  `remarks` text DEFAULT NULL,
+  `cleared_at` datetime DEFAULT NULL,
+  `submitted_at` datetime DEFAULT NULL,
+  `reviewed_by` int(10) UNSIGNED DEFAULT NULL,
+  `reviewed_by_name` varchar(100) DEFAULT NULL,
+  `reviewed_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `faculty_clearance_archives_department`
+--
+
+CREATE TABLE `faculty_clearance_archives_department` (
+  `archive_id` int(10) UNSIGNED NOT NULL,
+  `clearance_id` int(10) UNSIGNED NOT NULL,
+  `clearance_item_id` int(10) UNSIGNED NOT NULL,
+  `faculty_id` int(10) UNSIGNED NOT NULL,
+  `term_id` int(10) UNSIGNED NOT NULL,
+  `profile_id` int(10) UNSIGNED DEFAULT NULL,
+  `faculty_no` varchar(50) DEFAULT NULL,
+  `first_name` varchar(100) DEFAULT NULL,
+  `middle_name` varchar(100) DEFAULT NULL,
+  `last_name` varchar(100) DEFAULT NULL,
+  `suffix` varchar(20) DEFAULT NULL,
+  `email` varchar(150) DEFAULT NULL,
+  `phone` varchar(50) DEFAULT NULL,
+  `designated_department` varchar(100) DEFAULT NULL,
+  `position` varchar(100) DEFAULT NULL,
+  `academic_rank` varchar(100) DEFAULT NULL,
+  `tier` varchar(50) DEFAULT NULL,
+  `employment_status` varchar(50) DEFAULT NULL,
+  `contractual_end` date DEFAULT NULL,
+  `academic_year` varchar(20) DEFAULT NULL,
+  `semester` varchar(50) DEFAULT NULL,
+  `intent_type` varchar(50) DEFAULT 'renewal',
+  `requirement_name` varchar(100) NOT NULL,
+  `requirement_status` varchar(50) NOT NULL,
+  `file_name` varchar(255) DEFAULT NULL,
+  `file_path` varchar(500) DEFAULT NULL,
+  `original_name` varchar(255) DEFAULT NULL,
+  `remarks` text DEFAULT NULL,
+  `cleared_at` datetime DEFAULT NULL,
+  `submitted_at` datetime DEFAULT NULL,
+  `reviewed_by` int(10) UNSIGNED DEFAULT NULL,
+  `reviewed_by_name` varchar(100) DEFAULT NULL,
+  `reviewed_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `faculty_clearance_archives_financial`
+--
+
+CREATE TABLE `faculty_clearance_archives_financial` (
+  `archive_id` int(10) UNSIGNED NOT NULL,
+  `clearance_id` int(10) UNSIGNED NOT NULL,
+  `clearance_item_id` int(10) UNSIGNED NOT NULL,
+  `faculty_id` int(10) UNSIGNED NOT NULL,
+  `term_id` int(10) UNSIGNED NOT NULL,
+  `profile_id` int(10) UNSIGNED DEFAULT NULL,
+  `faculty_no` varchar(50) DEFAULT NULL,
+  `first_name` varchar(100) DEFAULT NULL,
+  `middle_name` varchar(100) DEFAULT NULL,
+  `last_name` varchar(100) DEFAULT NULL,
+  `suffix` varchar(20) DEFAULT NULL,
+  `email` varchar(150) DEFAULT NULL,
+  `phone` varchar(50) DEFAULT NULL,
+  `designated_department` varchar(100) DEFAULT NULL,
+  `position` varchar(100) DEFAULT NULL,
+  `academic_rank` varchar(100) DEFAULT NULL,
+  `tier` varchar(50) DEFAULT NULL,
+  `employment_status` varchar(50) DEFAULT NULL,
+  `contractual_end` date DEFAULT NULL,
+  `academic_year` varchar(20) DEFAULT NULL,
+  `semester` varchar(50) DEFAULT NULL,
+  `intent_type` varchar(50) DEFAULT 'renewal',
+  `requirement_name` varchar(100) NOT NULL,
+  `requirement_status` varchar(50) NOT NULL,
+  `file_name` varchar(255) DEFAULT NULL,
+  `file_path` varchar(500) DEFAULT NULL,
+  `original_name` varchar(255) DEFAULT NULL,
+  `remarks` text DEFAULT NULL,
+  `cleared_at` datetime DEFAULT NULL,
+  `submitted_at` datetime DEFAULT NULL,
+  `reviewed_by` int(10) UNSIGNED DEFAULT NULL,
+  `reviewed_by_name` varchar(100) DEFAULT NULL,
+  `reviewed_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `faculty_clearance_archives_hr`
+--
+
+CREATE TABLE `faculty_clearance_archives_hr` (
+  `archive_id` int(10) UNSIGNED NOT NULL,
+  `clearance_id` int(10) UNSIGNED NOT NULL,
+  `clearance_item_id` int(10) UNSIGNED NOT NULL,
+  `faculty_id` int(10) UNSIGNED NOT NULL,
+  `term_id` int(10) UNSIGNED NOT NULL,
+  `profile_id` int(10) UNSIGNED DEFAULT NULL,
+  `faculty_no` varchar(50) DEFAULT NULL,
+  `first_name` varchar(100) DEFAULT NULL,
+  `middle_name` varchar(100) DEFAULT NULL,
+  `last_name` varchar(100) DEFAULT NULL,
+  `suffix` varchar(20) DEFAULT NULL,
+  `email` varchar(150) DEFAULT NULL,
+  `phone` varchar(50) DEFAULT NULL,
+  `designated_department` varchar(100) DEFAULT NULL,
+  `position` varchar(100) DEFAULT NULL,
+  `academic_rank` varchar(100) DEFAULT NULL,
+  `tier` varchar(50) DEFAULT NULL,
+  `employment_status` varchar(50) DEFAULT NULL,
+  `contractual_end` date DEFAULT NULL,
+  `academic_year` varchar(20) DEFAULT NULL,
+  `semester` varchar(50) DEFAULT NULL,
+  `intent_type` varchar(50) DEFAULT 'renewal',
+  `requirement_name` varchar(100) NOT NULL,
+  `requirement_status` varchar(50) NOT NULL,
+  `file_name` varchar(255) DEFAULT NULL,
+  `file_path` varchar(500) DEFAULT NULL,
+  `original_name` varchar(255) DEFAULT NULL,
+  `remarks` text DEFAULT NULL,
+  `cleared_at` datetime DEFAULT NULL,
+  `submitted_at` datetime DEFAULT NULL,
+  `reviewed_by` int(10) UNSIGNED DEFAULT NULL,
+  `reviewed_by_name` varchar(100) DEFAULT NULL,
+  `reviewed_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `faculty_clearance_archives_library`
+--
+
+CREATE TABLE `faculty_clearance_archives_library` (
+  `archive_id` int(10) UNSIGNED NOT NULL,
+  `clearance_id` int(10) UNSIGNED NOT NULL,
+  `clearance_item_id` int(10) UNSIGNED NOT NULL,
+  `faculty_id` int(10) UNSIGNED NOT NULL,
+  `term_id` int(10) UNSIGNED NOT NULL,
+  `profile_id` int(10) UNSIGNED DEFAULT NULL,
+  `faculty_no` varchar(50) DEFAULT NULL,
+  `first_name` varchar(100) DEFAULT NULL,
+  `middle_name` varchar(100) DEFAULT NULL,
+  `last_name` varchar(100) DEFAULT NULL,
+  `suffix` varchar(20) DEFAULT NULL,
+  `email` varchar(150) DEFAULT NULL,
+  `phone` varchar(50) DEFAULT NULL,
+  `designated_department` varchar(100) DEFAULT NULL,
+  `position` varchar(100) DEFAULT NULL,
+  `academic_rank` varchar(100) DEFAULT NULL,
+  `tier` varchar(50) DEFAULT NULL,
+  `employment_status` varchar(50) DEFAULT NULL,
+  `contractual_end` date DEFAULT NULL,
+  `academic_year` varchar(20) DEFAULT NULL,
+  `semester` varchar(50) DEFAULT NULL,
+  `intent_type` varchar(50) DEFAULT 'renewal',
+  `requirement_name` varchar(100) NOT NULL,
+  `requirement_status` varchar(50) NOT NULL,
+  `file_name` varchar(255) DEFAULT NULL,
+  `file_path` varchar(500) DEFAULT NULL,
+  `original_name` varchar(255) DEFAULT NULL,
+  `remarks` text DEFAULT NULL,
+  `cleared_at` datetime DEFAULT NULL,
+  `submitted_at` datetime DEFAULT NULL,
+  `reviewed_by` int(10) UNSIGNED DEFAULT NULL,
+  `reviewed_by_name` varchar(100) DEFAULT NULL,
+  `reviewed_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `faculty_clearance_archives_property`
+--
+
+CREATE TABLE `faculty_clearance_archives_property` (
+  `archive_id` int(10) UNSIGNED NOT NULL,
+  `clearance_id` int(10) UNSIGNED NOT NULL,
+  `clearance_item_id` int(10) UNSIGNED NOT NULL,
+  `faculty_id` int(10) UNSIGNED NOT NULL,
+  `term_id` int(10) UNSIGNED NOT NULL,
+  `profile_id` int(10) UNSIGNED DEFAULT NULL,
+  `faculty_no` varchar(50) DEFAULT NULL,
+  `first_name` varchar(100) DEFAULT NULL,
+  `middle_name` varchar(100) DEFAULT NULL,
+  `last_name` varchar(100) DEFAULT NULL,
+  `suffix` varchar(20) DEFAULT NULL,
+  `email` varchar(150) DEFAULT NULL,
+  `phone` varchar(50) DEFAULT NULL,
+  `designated_department` varchar(100) DEFAULT NULL,
+  `position` varchar(100) DEFAULT NULL,
+  `academic_rank` varchar(100) DEFAULT NULL,
+  `tier` varchar(50) DEFAULT NULL,
+  `employment_status` varchar(50) DEFAULT NULL,
+  `contractual_end` date DEFAULT NULL,
+  `academic_year` varchar(20) DEFAULT NULL,
+  `semester` varchar(50) DEFAULT NULL,
+  `intent_type` varchar(50) DEFAULT 'renewal',
+  `requirement_name` varchar(100) NOT NULL,
+  `requirement_status` varchar(50) NOT NULL,
+  `file_name` varchar(255) DEFAULT NULL,
+  `file_path` varchar(500) DEFAULT NULL,
+  `original_name` varchar(255) DEFAULT NULL,
+  `remarks` text DEFAULT NULL,
+  `cleared_at` datetime DEFAULT NULL,
+  `submitted_at` datetime DEFAULT NULL,
+  `reviewed_by` int(10) UNSIGNED DEFAULT NULL,
+  `reviewed_by_name` varchar(100) DEFAULT NULL,
+  `reviewed_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `faculty_committee_assignments`
+--
+
+CREATE TABLE `faculty_committee_assignments` (
+  `assignment_id` int(10) UNSIGNED NOT NULL,
+  `committee_id` int(10) UNSIGNED NOT NULL,
+  `faculty_id` int(10) UNSIGNED NOT NULL,
+  `role` enum('Chair','Co-Chair','Secretary','Member') NOT NULL DEFAULT 'Member',
+  `status` enum('Active','Completed','Replaced') NOT NULL DEFAULT 'Active',
+  `appointed_at` date NOT NULL,
+  `ended_at` date DEFAULT NULL,
+  `notes` varchar(255) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `faculty_deadlines`
+--
+
+CREATE TABLE `faculty_deadlines` (
+  `deadline_id` int(10) UNSIGNED NOT NULL,
+  `campus_id` int(10) UNSIGNED DEFAULT NULL,
+  `faculty_id` int(10) UNSIGNED DEFAULT NULL,
+  `title` varchar(150) NOT NULL,
+  `description` text DEFAULT NULL,
+  `due_date` date NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `faculty_department_assignments`
+--
+
+CREATE TABLE `faculty_department_assignments` (
+  `assignment_id` int(10) UNSIGNED NOT NULL,
+  `faculty_id` int(10) UNSIGNED NOT NULL,
+  `department_id` int(10) UNSIGNED NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `faculty_profiles`
+--
+
+CREATE TABLE `faculty_profiles` (
+  `id` int(10) UNSIGNED NOT NULL,
+  `faculty_id` varchar(255) DEFAULT NULL,
+  `first_name` varchar(100) NOT NULL,
+  `middle_name` varchar(100) DEFAULT NULL,
+  `last_name` varchar(100) NOT NULL,
+  `suffix` varchar(50) DEFAULT NULL,
+  `birthdate` date DEFAULT NULL,
+  `age` int(11) DEFAULT NULL,
+  `sex` enum('MALE','FEMALE') DEFAULT NULL,
+  `phone` varchar(50) DEFAULT NULL,
+  `email` varchar(255) DEFAULT NULL,
+  `signature` varchar(255) DEFAULT NULL,
+  `designated_department` varchar(100) DEFAULT NULL,
+  `position` varchar(100) DEFAULT NULL,
+  `specialization_assignment` varchar(255) DEFAULT NULL,
+  `is_coordinator` tinyint(1) NOT NULL DEFAULT 0,
+  `is_solo_parent` tinyint(1) NOT NULL DEFAULT 0,
+  `coordinator_type` varchar(100) DEFAULT NULL,
+  `tier` varchar(100) DEFAULT NULL,
+  `hired_date` date DEFAULT NULL,
+  `contractual_end` date DEFAULT NULL,
+  `contractual_end_date` date DEFAULT NULL,
+  `employment_status` varchar(50) DEFAULT NULL,
+  `profile_status` varchar(50) DEFAULT NULL,
+  `request_status` varchar(50) DEFAULT 'pending',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `academic_rank` varchar(100) DEFAULT NULL,
+  `education_attainment` varchar(255) DEFAULT NULL,
+  `address` varchar(255) DEFAULT NULL,
+  `emergency_contact_name` varchar(150) DEFAULT NULL,
+  `emergency_contact_phone` varchar(50) DEFAULT NULL,
+  `emergency_relationship` varchar(100) DEFAULT NULL,
+  `user_id` int(10) UNSIGNED DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `faculty_profiles`
+--
+
+INSERT INTO `faculty_profiles` (`id`, `faculty_id`, `first_name`, `middle_name`, `last_name`, `suffix`, `birthdate`, `age`, `sex`, `phone`, `email`, `signature`, `designated_department`, `position`, `specialization_assignment`, `is_coordinator`, `is_solo_parent`, `coordinator_type`, `tier`, `hired_date`, `contractual_end`, `contractual_end_date`, `employment_status`, `profile_status`, `request_status`, `created_at`, `updated_at`, `academic_rank`, `education_attainment`, `address`, `emergency_contact_name`, `emergency_contact_phone`, `emergency_relationship`, `user_id`) VALUES
+(34, 'FAC-2026-0004', 'Jean', 'Claude', 'Espejo', '', '2000-05-17', 26, 'MALE', '09318298353', 'claudeespejo@gmail.com', 'uploads/signatures/sig_149_1790064541.png', 'BSIT', 'Department Head', NULL, 0, 0, NULL, NULL, '2023-01-30', '0000-00-00', NULL, 'regular', 'Active', 'approved', '2026-08-14 03:58:31', '2026-10-30 15:31:10', NULL, NULL, '', '', '', '', 149),
+(101, 'FAC-2026-0069', 'Light', 'A', 'Yagami', '', '2000-02-01', 26, 'MALE', '09318298352', 'whitybrix@gmail.com', NULL, 'BSIT', 'Faculty Professor', NULL, 0, 0, NULL, NULL, '2026-02-12', '2027-06-11', NULL, 'probationary', 'Active', 'approved', '2026-09-10 18:12:42', '2026-09-19 11:11:07', NULL, NULL, NULL, NULL, NULL, NULL, 250),
+(106, 'FAC-2026-0106', 'Earl', 'M', 'Salvame', '', '2004-10-08', 21, 'MALE', '09318298352', 'bardpanget2025@gmail.com', NULL, 'BSIT', 'Faculty Secretary', NULL, 0, 0, NULL, NULL, '2026-02-26', NULL, NULL, 'regular', 'Active', 'approved', '2026-09-24 00:34:28', '2026-09-26 07:01:44', NULL, NULL, NULL, NULL, NULL, NULL, 255),
+(107, 'FAC-2026-0107', 'Alfred Joseph', 'A', 'Alcantara', '', '2002-05-22', 24, 'MALE', '09318298352', 'mingthecat002@gmail.com', NULL, 'BSIT', 'Attendance Monitoring Officer', NULL, 0, 0, NULL, NULL, '2026-03-12', NULL, NULL, 'regular', 'Active', 'approved', '2026-09-24 00:45:01', '2026-09-24 00:51:19', NULL, NULL, NULL, NULL, NULL, NULL, 256),
+(111, 'FAC-2026-0111', 'Sofia', 'A', 'Reyes', '', '2002-03-23', 24, 'FEMALE', '09318278392', 'idkwhoistonio@gmail.com', NULL, 'BSIT', 'Faculty Professor', NULL, 0, 0, NULL, 'Professor III', '2025-07-09', NULL, NULL, 'regular', 'Active', 'approved', '2026-09-26 14:49:46', '2026-09-26 14:52:45', 'Professor', NULL, NULL, NULL, NULL, NULL, 261),
+(112, 'FAC-2026-0112', 'Jorge', 'V', 'Lucero', '', '1990-03-23', 36, 'MALE', '09318278392', 'jcespejo002@gmail.com', NULL, 'BSIT', 'Dean', NULL, 0, 0, NULL, 'Professor VI', '2022-09-23', NULL, NULL, 'regular', 'Active', 'approved', '2026-09-26 15:21:19', '2026-10-28 16:42:41', 'Professor', NULL, 'quezon city', '', '', '', 262),
+(113, 'FAC-2026-0113', 'Ivan', 'F', 'Camachi', '', '2004-02-23', 22, 'MALE', '09318278392', 'leriqwe27@gmail.com', NULL, 'BSBA', 'Department Head', NULL, 0, 0, NULL, NULL, '2022-06-23', NULL, NULL, 'regular', 'Pending Approval', 'pending', '2026-09-26 20:24:13', '2026-11-03 10:07:15', NULL, NULL, NULL, NULL, NULL, NULL, 263);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `faculty_profile_department_assignments`
+--
+
+CREATE TABLE `faculty_profile_department_assignments` (
+  `assignment_id` int(10) UNSIGNED NOT NULL,
+  `faculty_profile_id` int(10) UNSIGNED NOT NULL,
+  `department_id` int(10) UNSIGNED NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `faculty_profile_department_assignments`
+--
+
+INSERT INTO `faculty_profile_department_assignments` (`assignment_id`, `faculty_profile_id`, `department_id`, `created_at`) VALUES
+(12, 112, 1, '2026-11-03 10:07:25');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `faculty_profile_details`
+--
+
+CREATE TABLE `faculty_profile_details` (
+  `id` int(10) UNSIGNED NOT NULL,
+  `faculty_profile_id` int(10) UNSIGNED NOT NULL,
+  `address` varchar(555) NOT NULL,
+  `emergency_contact_name` varchar(150) DEFAULT NULL,
+  `emergency_contact_relationship` varchar(100) DEFAULT NULL,
+  `emergency_contact_phone` varchar(50) DEFAULT NULL,
+  `highest_education` varchar(255) DEFAULT NULL,
+  `specialization_assignment` varchar(255) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `generated_reports`
+--
+
+CREATE TABLE `generated_reports` (
+  `report_id` int(10) UNSIGNED NOT NULL,
+  `report_name` varchar(200) NOT NULL,
+  `report_type` enum('Daily','Attendance','Document','Clearance') NOT NULL,
+  `file_format` enum('PDF','Excel','CSV') NOT NULL,
+  `file_path` varchar(500) DEFAULT NULL,
+  `filters_json` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`filters_json`)),
+  `generated_by_external_id` varchar(64) DEFAULT NULL,
+  `generated_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `generated_reports`
+--
+
+INSERT INTO `generated_reports` (`report_id`, `report_name`, `report_type`, `file_format`, `file_path`, `filters_json`, `generated_by_external_id`, `generated_at`, `created_at`) VALUES
+(1, 'Daily Activity Log', 'Daily', 'PDF', NULL, NULL, NULL, '2026-09-02 23:52:46', '2026-09-02 15:52:46');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `leave_approval_history`
+--
+
+CREATE TABLE `leave_approval_history` (
+  `history_id` int(10) UNSIGNED NOT NULL,
+  `request_id` int(10) UNSIGNED NOT NULL,
+  `approved_by` int(10) UNSIGNED NOT NULL,
+  `action` enum('Submitted','Approved','Rejected','Modified','Returned') NOT NULL,
+  `comments` text DEFAULT NULL,
+  `signature` longblob DEFAULT NULL,
+  `action_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `leave_balances`
+--
+
+CREATE TABLE `leave_balances` (
+  `balance_id` int(11) NOT NULL,
+  `faculty_id` int(10) UNSIGNED NOT NULL,
+  `academic_year` varchar(9) NOT NULL,
+  `sick_leave_total` int(11) NOT NULL DEFAULT 15,
+  `sick_leave_used` int(11) NOT NULL DEFAULT 0,
+  `vacation_leave_total` int(11) NOT NULL DEFAULT 0,
+  `vacation_leave_used` int(11) NOT NULL DEFAULT 0,
+  `maternity_total` int(11) NOT NULL DEFAULT 105,
+  `maternity_used` int(11) NOT NULL DEFAULT 0,
+  `paternity_total` int(11) NOT NULL DEFAULT 7,
+  `solo_parent_total` int(11) NOT NULL DEFAULT 0,
+  `solo_parent_used` int(11) NOT NULL DEFAULT 0,
+  `paternity_used` int(11) NOT NULL DEFAULT 0,
+  `emergency_total` int(11) NOT NULL DEFAULT 0,
+  `emergency_used` int(11) NOT NULL DEFAULT 0,
+  `magna_carta_total` int(11) NOT NULL DEFAULT 60,
+  `magna_carta_used` int(11) NOT NULL DEFAULT 0,
+  `vawc_total` int(11) NOT NULL DEFAULT 10,
+  `vawc_used` int(11) NOT NULL DEFAULT 0,
+  `sabbatical_total` int(11) NOT NULL DEFAULT 0,
+  `sabbatical_used` int(11) NOT NULL DEFAULT 0,
+  `admin_vacation_total` int(11) NOT NULL DEFAULT 0,
+  `admin_vacation_used` int(11) NOT NULL DEFAULT 0,
+  `admin_special_total` int(11) NOT NULL DEFAULT 3,
+  `admin_special_used` int(11) NOT NULL DEFAULT 0,
+  `study_leave_total` int(11) NOT NULL DEFAULT 0,
+  `study_leave_used` int(11) NOT NULL DEFAULT 0,
+  `pvp_used` int(11) NOT NULL DEFAULT 0,
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `leave_balances`
+--
+
+INSERT INTO `leave_balances` (`balance_id`, `faculty_id`, `academic_year`, `sick_leave_total`, `sick_leave_used`, `vacation_leave_total`, `vacation_leave_used`, `maternity_total`, `maternity_used`, `paternity_total`, `solo_parent_total`, `solo_parent_used`, `paternity_used`, `emergency_total`, `emergency_used`, `magna_carta_total`, `magna_carta_used`, `vawc_total`, `vawc_used`, `sabbatical_total`, `sabbatical_used`, `admin_vacation_total`, `admin_vacation_used`, `admin_special_total`, `admin_special_used`, `study_leave_total`, `study_leave_used`, `pvp_used`, `updated_at`) VALUES
+(1, 101, '2026-2027', 15, 0, 7, 0, 0, 0, 7, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, '2026-09-26 18:40:35');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `leave_entitlements`
+--
+
+CREATE TABLE `leave_entitlements` (
+  `entitlement_id` int(10) UNSIGNED NOT NULL,
+  `faculty_id` int(10) UNSIGNED NOT NULL,
+  `academic_year` varchar(9) NOT NULL,
+  `vacation_leave_total` int(10) UNSIGNED NOT NULL DEFAULT 10,
+  `vacation_leave_used` int(10) UNSIGNED NOT NULL DEFAULT 0,
+  `sick_leave_total` int(10) UNSIGNED NOT NULL DEFAULT 5,
+  `sick_leave_used` int(10) UNSIGNED NOT NULL DEFAULT 0,
+  `emergency_leave_total` int(10) UNSIGNED NOT NULL DEFAULT 3,
+  `emergency_leave_used` int(10) UNSIGNED NOT NULL DEFAULT 0,
+  `study_leave_total` int(10) UNSIGNED NOT NULL DEFAULT 0,
+  `study_leave_used` int(10) UNSIGNED NOT NULL DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `leave_requests`
+--
+
+CREATE TABLE `leave_requests` (
+  `id` int(10) UNSIGNED NOT NULL,
+  `request_ref` varchar(20) NOT NULL,
+  `faculty_id` int(10) UNSIGNED NOT NULL,
+  `leave_type` varchar(100) NOT NULL,
+  `start_date` date NOT NULL,
+  `end_date` date NOT NULL,
+  `total_days` int(10) UNSIGNED NOT NULL,
+  `reason` text DEFAULT NULL,
+  `documents_status` enum('Complete','Incomplete') NOT NULL DEFAULT 'Incomplete',
+  `screening_status` enum('Pending','Screened','Returned') NOT NULL DEFAULT 'Pending',
+  `screened_by_external_id` varchar(64) DEFAULT NULL,
+  `screened_at` datetime DEFAULT NULL,
+  `screening_signature` longtext DEFAULT NULL,
+  `approval_status` enum('Pending','Approved','Rejected','Cancelled') NOT NULL DEFAULT 'Pending',
+  `status` varchar(30) NOT NULL DEFAULT 'Pending',
+  `approver_id` int(11) DEFAULT NULL,
+  `approver_at` datetime DEFAULT NULL,
+  `approver_comment` text DEFAULT NULL,
+  `documents` varchar(255) DEFAULT NULL,
+  `notification` tinyint(1) NOT NULL DEFAULT 0,
+  `updated_at` datetime DEFAULT NULL ON UPDATE current_timestamp(),
+  `approved_by_external_id` varchar(64) DEFAULT NULL,
+  `approved_at` datetime DEFAULT NULL,
+  `comments` text DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `faculty_id_backup` int(10) UNSIGNED DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `leave_requests`
+--
+
+INSERT INTO `leave_requests` (`id`, `request_ref`, `faculty_id`, `leave_type`, `start_date`, `end_date`, `total_days`, `reason`, `documents_status`, `screening_status`, `screened_by_external_id`, `screened_at`, `screening_signature`, `approval_status`, `status`, `approver_id`, `approver_at`, `approver_comment`, `documents`, `notification`, `updated_at`, `approved_by_external_id`, `approved_at`, `comments`, `created_at`, `faculty_id_backup`) VALUES
+(36, 'LR-20260927024035-11', 101, 'Paternity Leave', '2026-09-28', '2026-09-28', 1, 'test', 'Incomplete', 'Pending', NULL, NULL, NULL, 'Pending', 'Pending', NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL, '2026-09-27 02:40:35', NULL);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `notifications`
+--
+
+CREATE TABLE `notifications` (
+  `notification_id` int(10) UNSIGNED NOT NULL,
+  `faculty_id` int(10) UNSIGNED NOT NULL,
+  `title` varchar(150) NOT NULL,
+  `message` varchar(500) NOT NULL,
+  `priority` enum('Low','Medium','High Priority') NOT NULL DEFAULT 'Low',
+  `notification_type` varchar(50) DEFAULT NULL,
+  `is_read` tinyint(1) NOT NULL DEFAULT 0,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `rooms`
+--
+
+CREATE TABLE `rooms` (
+  `room_id` int(10) UNSIGNED NOT NULL,
+  `campus_id` int(10) UNSIGNED NOT NULL,
+  `room_code` varchar(30) NOT NULL,
+  `building` varchar(100) DEFAULT NULL,
+  `capacity` int(10) UNSIGNED DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `rooms`
+--
+
+INSERT INTO `rooms` (`room_id`, `campus_id`, `room_code`, `building`, `capacity`, `created_at`) VALUES
+(4, 1, '321', NULL, NULL, '2026-08-22 05:36:29'),
+(5, 1, '405', NULL, NULL, '2026-08-22 05:47:57'),
+(6, 1, '319', NULL, NULL, '2026-08-22 05:56:36'),
+(7, 1, '302', NULL, NULL, '2026-09-04 05:16:14');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `subjects`
+--
+
+CREATE TABLE `subjects` (
+  `subject_id` int(10) UNSIGNED NOT NULL,
+  `department_id` int(10) UNSIGNED DEFAULT NULL,
+  `code` varchar(20) NOT NULL,
+  `title` varchar(200) NOT NULL,
+  `default_units` decimal(4,1) NOT NULL DEFAULT 3.0,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `subjects`
+--
+
+INSERT INTO `subjects` (`subject_id`, `department_id`, `code`, `title`, `default_units`, `created_at`) VALUES
+(1, 1, 'DSA', 'DSA', 3.0, '2026-08-22 05:28:06'),
+(2, 1, 'ITE 4', 'ITE 4', 3.0, '2026-08-22 05:47:57'),
+(3, 1, 'dasdaw', 'dasdaw', 3.0, '2026-09-22 06:06:35');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `teaching_load_final_records`
+--
+
+CREATE TABLE `teaching_load_final_records` (
+  `final_record_id` int(10) UNSIGNED NOT NULL,
+  `load_request_id` int(10) UNSIGNED NOT NULL,
+  `faculty_id` int(10) UNSIGNED NOT NULL,
+  `term_id` int(10) UNSIGNED NOT NULL,
+  `total_units` decimal(5,1) NOT NULL DEFAULT 0.0,
+  `subject_count` int(10) UNSIGNED NOT NULL DEFAULT 0,
+  `assignments_json` longtext NOT NULL,
+  `acknowledged_by_external_id` varchar(64) NOT NULL,
+  `finalized_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `teaching_load_history`
+--
+
+CREATE TABLE `teaching_load_history` (
+  `history_id` int(10) UNSIGNED NOT NULL,
+  `faculty_id` int(10) UNSIGNED NOT NULL,
+  `term_id` int(10) UNSIGNED NOT NULL,
+  `subject_count` int(10) UNSIGNED NOT NULL DEFAULT 0,
+  `total_units` decimal(5,1) NOT NULL DEFAULT 0.0,
+  `total_students` int(10) UNSIGNED NOT NULL DEFAULT 0,
+  `status` enum('Current','Completed') NOT NULL DEFAULT 'Completed'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `teaching_load_requests`
+--
+
+CREATE TABLE `teaching_load_requests` (
+  `load_request_id` int(10) UNSIGNED NOT NULL,
+  `faculty_id` int(10) UNSIGNED NOT NULL,
+  `term_id` int(10) UNSIGNED NOT NULL,
+  `total_units` decimal(5,1) NOT NULL DEFAULT 0.0,
+  `status` enum('Pending','Approved','Rejected') NOT NULL DEFAULT 'Pending',
+  `submitted_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `reviewed_by_external_id` varchar(64) DEFAULT NULL,
+  `reviewed_at` datetime DEFAULT NULL,
+  `comments` text DEFAULT NULL,
+  `workflow_stage` varchar(40) NOT NULL DEFAULT 'dean_review',
+  `faculty_user_id` int(10) UNSIGNED DEFAULT NULL,
+  `submitted_by_external_id` varchar(64) DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `teaching_load_request_items`
+--
+
+CREATE TABLE `teaching_load_request_items` (
+  `load_request_item_id` int(10) UNSIGNED NOT NULL,
+  `load_request_id` int(10) UNSIGNED NOT NULL,
+  `class_schedule_id` int(10) UNSIGNED NOT NULL,
+  `created_for_request` tinyint(1) NOT NULL DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `teaching_load_workflow_history`
+--
+
+CREATE TABLE `teaching_load_workflow_history` (
+  `history_id` int(10) UNSIGNED NOT NULL,
+  `load_request_id` int(10) UNSIGNED NOT NULL,
+  `stage` varchar(40) NOT NULL,
+  `action` varchar(40) NOT NULL,
+  `performed_by_external_id` varchar(64) DEFAULT NULL,
+  `performed_by_role` varchar(80) NOT NULL,
+  `performed_by_name` varchar(150) NOT NULL,
+  `remarks` text DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `user_pins`
+--
+
+CREATE TABLE `user_pins` (
+  `pin_id` int(10) UNSIGNED NOT NULL,
+  `external_user_id` varchar(64) NOT NULL,
+  `pin_hash` varchar(255) NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Indexes for dumped tables
+--
+
+--
+-- Indexes for table `academic_terms`
+--
+ALTER TABLE `academic_terms`
+  ADD PRIMARY KEY (`term_id`),
+  ADD UNIQUE KEY `uq_terms_year_sem` (`academic_year`,`semester`);
+
+--
+-- Indexes for table `attendance_records`
+--
+ALTER TABLE `attendance_records`
+  ADD PRIMARY KEY (`attendance_id`),
+  ADD UNIQUE KEY `uq_attendance_faculty_date` (`faculty_id`,`attendance_date`),
+  ADD KEY `fk_attendance_campus` (`campus_id`);
+
+--
+-- Indexes for table `campuses`
+--
+ALTER TABLE `campuses`
+  ADD PRIMARY KEY (`campus_id`),
+  ADD UNIQUE KEY `uq_campuses_code` (`code`),
+  ADD UNIQUE KEY `uq_campuses_name` (`name`);
+
+--
+-- Indexes for table `class_attendance_sessions`
+--
+ALTER TABLE `class_attendance_sessions`
+  ADD PRIMARY KEY (`session_id`),
+  ADD KEY `fk_sessions_class_schedule` (`class_schedule_id`),
+  ADD KEY `fk_sessions_department` (`department_id`),
+  ADD KEY `fk_sessions_campus` (`campus_id`),
+  ADD KEY `fk_sessions_faculty` (`faculty_id`),
+  ADD KEY `fk_sessions_room` (`room_id`),
+  ADD KEY `fk_sessions_subject` (`subject_id`),
+  ADD KEY `idx_sessions_date_dept` (`session_date`,`department_id`);
+
+--
+-- Indexes for table `class_schedules`
+--
+ALTER TABLE `class_schedules`
+  ADD PRIMARY KEY (`class_schedule_id`),
+  ADD KEY `fk_class_schedules_term` (`term_id`),
+  ADD KEY `fk_class_schedules_subject` (`subject_id`),
+  ADD KEY `fk_class_schedules_room` (`room_id`),
+  ADD KEY `idx_class_schedules_faculty_term` (`faculty_id`,`term_id`);
+
+--
+-- Indexes for table `clearance_approval_history`
+--
+ALTER TABLE `clearance_approval_history`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_hist_clearance` (`clearance_id`),
+  ADD KEY `idx_hist_office` (`office`),
+  ADD KEY `idx_hist_created` (`created_at`);
+
+--
+-- Indexes for table `clearance_items`
+--
+ALTER TABLE `clearance_items`
+  ADD PRIMARY KEY (`clearance_item_id`),
+  ADD UNIQUE KEY `uq_clearance_items` (`clearance_id`,`clearance_office_id`),
+  ADD KEY `fk_clearance_items_office` (`clearance_office_id`);
+
+--
+-- Indexes for table `clearance_offices`
+--
+ALTER TABLE `clearance_offices`
+  ADD PRIMARY KEY (`clearance_office_id`),
+  ADD UNIQUE KEY `uq_clearance_offices_name` (`name`);
+
+--
+-- Indexes for table `clearance_office_approvals`
+--
+ALTER TABLE `clearance_office_approvals`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uk_clearance_office` (`clearance_id`,`office`),
+  ADD KEY `idx_approval_faculty` (`faculty_id`),
+  ADD KEY `idx_approval_ref` (`approval_ref`);
+
+--
+-- Indexes for table `clearance_requests`
+--
+ALTER TABLE `clearance_requests`
+  ADD PRIMARY KEY (`clearance_id`),
+  ADD UNIQUE KEY `uq_clearance_faculty_term` (`faculty_id`,`term_id`),
+  ADD UNIQUE KEY `uk_clearance_no` (`clearance_no`),
+  ADD KEY `fk_clearance_term` (`term_id`);
+
+--
+-- Indexes for table `clearance_signatures`
+--
+ALTER TABLE `clearance_signatures`
+  ADD PRIMARY KEY (`signature_id`),
+  ADD UNIQUE KEY `uk_clearance_office_sig` (`clearance_id`,`office_key`),
+  ADD KEY `idx_sig_faculty` (`faculty_id`),
+  ADD KEY `idx_sig_clearance` (`clearance_id`),
+  ADD KEY `idx_sig_signer` (`signer_user_id`),
+  ADD KEY `idx_sig_ref` (`approval_ref`),
+  ADD KEY `idx_sig_date` (`signed_at`);
+
+--
+-- Indexes for table `committees`
+--
+ALTER TABLE `committees`
+  ADD PRIMARY KEY (`committee_id`),
+  ADD KEY `idx_committees_dept_term` (`department_id`,`term_id`);
+
+--
+-- Indexes for table `departments`
+--
+ALTER TABLE `departments`
+  ADD PRIMARY KEY (`department_id`),
+  ADD UNIQUE KEY `uq_departments_code` (`code`),
+  ADD KEY `fk_departments_campus` (`campus_id`);
+
+--
+-- Indexes for table `documents`
+--
+ALTER TABLE `documents`
+  ADD PRIMARY KEY (`document_id`),
+  ADD UNIQUE KEY `uq_document_no` (`document_no`),
+  ADD KEY `fk_documents_faculty` (`faculty_id`),
+  ADD KEY `idx_documents_expiry` (`expiry_date`);
+
+--
+-- Indexes for table `evaluations`
+--
+ALTER TABLE `evaluations`
+  ADD PRIMARY KEY (`evaluation_id`),
+  ADD KEY `fk_evaluations_peer` (`evaluator_id`),
+  ADD KEY `fk_evaluations_term` (`term_id`),
+  ADD KEY `idx_evaluations_faculty_term_source` (`faculty_id`,`term_id`,`source_type`);
+
+--
+-- Indexes for table `evaluation_categories`
+--
+ALTER TABLE `evaluation_categories`
+  ADD PRIMARY KEY (`evaluation_category_id`),
+  ADD KEY `fk_eval_categories_evaluation` (`evaluation_id`);
+
+--
+-- Indexes for table `evaluation_feedback`
+--
+ALTER TABLE `evaluation_feedback`
+  ADD PRIMARY KEY (`evaluation_feedback_id`),
+  ADD KEY `fk_eval_feedback_evaluation` (`evaluation_id`);
+
+--
+-- Indexes for table `faculty`
+--
+ALTER TABLE `faculty`
+  ADD PRIMARY KEY (`faculty_id`),
+  ADD UNIQUE KEY `uq_faculty_no` (`faculty_no`),
+  ADD UNIQUE KEY `uq_faculty_external_user` (`external_user_id`),
+  ADD KEY `fk_faculty_department` (`department_id`),
+  ADD KEY `fk_faculty_campus` (`campus_id`);
+
+--
+-- Indexes for table `faculty_class_assignments`
+--
+ALTER TABLE `faculty_class_assignments`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `unique_class_assignment` (`class_id`);
+
+--
+-- Indexes for table `faculty_clearance_archives`
+--
+ALTER TABLE `faculty_clearance_archives`
+  ADD PRIMARY KEY (`archive_id`),
+  ADD KEY `idx_fca_faculty` (`faculty_id`),
+  ADD KEY `idx_fca_term` (`term_id`),
+  ADD KEY `idx_fca_clearance` (`clearance_id`);
+
+--
+-- Indexes for table `faculty_clearance_archives_academic`
+--
+ALTER TABLE `faculty_clearance_archives_academic`
+  ADD PRIMARY KEY (`archive_id`),
+  ADD KEY `idx_archive_clearance` (`clearance_id`),
+  ADD KEY `idx_archive_faculty` (`faculty_id`),
+  ADD KEY `idx_archive_term` (`term_id`),
+  ADD KEY `idx_archive_item` (`clearance_item_id`),
+  ADD KEY `idx_archive_status` (`requirement_status`);
+
+--
+-- Indexes for table `faculty_clearance_archives_department`
+--
+ALTER TABLE `faculty_clearance_archives_department`
+  ADD PRIMARY KEY (`archive_id`),
+  ADD KEY `idx_archive_clearance` (`clearance_id`),
+  ADD KEY `idx_archive_faculty` (`faculty_id`),
+  ADD KEY `idx_archive_term` (`term_id`),
+  ADD KEY `idx_archive_item` (`clearance_item_id`),
+  ADD KEY `idx_archive_status` (`requirement_status`);
+
+--
+-- Indexes for table `faculty_clearance_archives_financial`
+--
+ALTER TABLE `faculty_clearance_archives_financial`
+  ADD PRIMARY KEY (`archive_id`),
+  ADD KEY `idx_archive_clearance` (`clearance_id`),
+  ADD KEY `idx_archive_faculty` (`faculty_id`),
+  ADD KEY `idx_archive_term` (`term_id`),
+  ADD KEY `idx_archive_item` (`clearance_item_id`),
+  ADD KEY `idx_archive_status` (`requirement_status`);
+
+--
+-- Indexes for table `faculty_clearance_archives_hr`
+--
+ALTER TABLE `faculty_clearance_archives_hr`
+  ADD PRIMARY KEY (`archive_id`),
+  ADD KEY `idx_archive_clearance` (`clearance_id`),
+  ADD KEY `idx_archive_faculty` (`faculty_id`),
+  ADD KEY `idx_archive_term` (`term_id`),
+  ADD KEY `idx_archive_item` (`clearance_item_id`),
+  ADD KEY `idx_archive_status` (`requirement_status`);
+
+--
+-- Indexes for table `faculty_clearance_archives_library`
+--
+ALTER TABLE `faculty_clearance_archives_library`
+  ADD PRIMARY KEY (`archive_id`),
+  ADD KEY `idx_archive_clearance` (`clearance_id`),
+  ADD KEY `idx_archive_faculty` (`faculty_id`),
+  ADD KEY `idx_archive_term` (`term_id`),
+  ADD KEY `idx_archive_item` (`clearance_item_id`),
+  ADD KEY `idx_archive_status` (`requirement_status`);
+
+--
+-- Indexes for table `faculty_clearance_archives_property`
+--
+ALTER TABLE `faculty_clearance_archives_property`
+  ADD PRIMARY KEY (`archive_id`),
+  ADD KEY `idx_archive_clearance` (`clearance_id`),
+  ADD KEY `idx_archive_faculty` (`faculty_id`),
+  ADD KEY `idx_archive_term` (`term_id`),
+  ADD KEY `idx_archive_item` (`clearance_item_id`),
+  ADD KEY `idx_archive_status` (`requirement_status`);
+
+--
+-- Indexes for table `faculty_committee_assignments`
+--
+ALTER TABLE `faculty_committee_assignments`
+  ADD PRIMARY KEY (`assignment_id`),
+  ADD UNIQUE KEY `uq_committee_faculty` (`committee_id`,`faculty_id`,`appointed_at`),
+  ADD KEY `idx_assignment_faculty` (`faculty_id`);
+
+--
+-- Indexes for table `faculty_deadlines`
+--
+ALTER TABLE `faculty_deadlines`
+  ADD PRIMARY KEY (`deadline_id`),
+  ADD KEY `fk_deadlines_campus` (`campus_id`),
+  ADD KEY `fk_deadlines_faculty` (`faculty_id`);
+
+--
+-- Indexes for table `faculty_department_assignments`
+--
+ALTER TABLE `faculty_department_assignments`
+  ADD PRIMARY KEY (`assignment_id`),
+  ADD UNIQUE KEY `uq_faculty_department` (`faculty_id`,`department_id`),
+  ADD KEY `fk_fda_department` (`department_id`);
+
+--
+-- Indexes for table `faculty_profiles`
+--
+ALTER TABLE `faculty_profiles`
+  ADD PRIMARY KEY (`id`);
+
+--
+-- Indexes for table `faculty_profile_department_assignments`
+--
+ALTER TABLE `faculty_profile_department_assignments`
+  ADD PRIMARY KEY (`assignment_id`),
+  ADD UNIQUE KEY `uq_profile_department` (`faculty_profile_id`,`department_id`),
+  ADD KEY `fk_fpda_department` (`department_id`);
+
+--
+-- Indexes for table `faculty_profile_details`
+--
+ALTER TABLE `faculty_profile_details`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `fk_profile_details_profile` (`faculty_profile_id`);
+
+--
+-- Indexes for table `generated_reports`
+--
+ALTER TABLE `generated_reports`
+  ADD PRIMARY KEY (`report_id`),
+  ADD KEY `idx_reports_type_date` (`report_type`,`generated_at`);
+
+--
+-- Indexes for table `leave_approval_history`
+--
+ALTER TABLE `leave_approval_history`
+  ADD PRIMARY KEY (`history_id`),
+  ADD KEY `request_id` (`request_id`);
+
+--
+-- Indexes for table `leave_balances`
+--
+ALTER TABLE `leave_balances`
+  ADD PRIMARY KEY (`balance_id`),
+  ADD UNIQUE KEY `uq_faculty_year` (`faculty_id`,`academic_year`);
+
+--
+-- Indexes for table `leave_entitlements`
+--
+ALTER TABLE `leave_entitlements`
+  ADD PRIMARY KEY (`entitlement_id`),
+  ADD UNIQUE KEY `uq_faculty_year_entitlement` (`faculty_id`,`academic_year`);
+
+--
+-- Indexes for table `leave_requests`
+--
+ALTER TABLE `leave_requests`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_leave_no` (`request_ref`),
+  ADD KEY `fk_leave_faculty` (`faculty_id`),
+  ADD KEY `idx_leave_status` (`screening_status`,`approval_status`);
+
+--
+-- Indexes for table `notifications`
+--
+ALTER TABLE `notifications`
+  ADD PRIMARY KEY (`notification_id`),
+  ADD KEY `idx_notifications_faculty_read` (`faculty_id`,`is_read`);
+
+--
+-- Indexes for table `rooms`
+--
+ALTER TABLE `rooms`
+  ADD PRIMARY KEY (`room_id`),
+  ADD UNIQUE KEY `uq_rooms_campus_code` (`campus_id`,`room_code`);
+
+--
+-- Indexes for table `subjects`
+--
+ALTER TABLE `subjects`
+  ADD PRIMARY KEY (`subject_id`),
+  ADD UNIQUE KEY `uq_subjects_code` (`code`),
+  ADD KEY `fk_subjects_department` (`department_id`);
+
+--
+-- Indexes for table `teaching_load_final_records`
+--
+ALTER TABLE `teaching_load_final_records`
+  ADD PRIMARY KEY (`final_record_id`),
+  ADD UNIQUE KEY `uq_final_record_request` (`load_request_id`),
+  ADD KEY `idx_final_record_faculty_term` (`faculty_id`,`term_id`);
+
+--
+-- Indexes for table `teaching_load_history`
+--
+ALTER TABLE `teaching_load_history`
+  ADD PRIMARY KEY (`history_id`),
+  ADD UNIQUE KEY `uq_load_history` (`faculty_id`,`term_id`),
+  ADD KEY `fk_load_history_term` (`term_id`);
+
+--
+-- Indexes for table `teaching_load_requests`
+--
+ALTER TABLE `teaching_load_requests`
+  ADD PRIMARY KEY (`load_request_id`),
+  ADD KEY `fk_load_requests_faculty` (`faculty_id`),
+  ADD KEY `fk_load_requests_term` (`term_id`),
+  ADD KEY `idx_load_requests_status` (`status`);
+
+--
+-- Indexes for table `teaching_load_request_items`
+--
+ALTER TABLE `teaching_load_request_items`
+  ADD PRIMARY KEY (`load_request_item_id`),
+  ADD UNIQUE KEY `uq_load_items` (`load_request_id`,`class_schedule_id`),
+  ADD KEY `fk_load_items_schedule` (`class_schedule_id`);
+
+--
+-- Indexes for table `teaching_load_workflow_history`
+--
+ALTER TABLE `teaching_load_workflow_history`
+  ADD PRIMARY KEY (`history_id`),
+  ADD KEY `idx_load_workflow_request` (`load_request_id`),
+  ADD KEY `idx_load_workflow_stage` (`stage`);
+
+--
+-- Indexes for table `user_pins`
+--
+ALTER TABLE `user_pins`
+  ADD PRIMARY KEY (`pin_id`),
+  ADD UNIQUE KEY `uq_user_pins_external` (`external_user_id`);
+
+--
+-- AUTO_INCREMENT for dumped tables
+--
+
+--
+-- AUTO_INCREMENT for table `academic_terms`
+--
+ALTER TABLE `academic_terms`
+  MODIFY `term_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+
+--
+-- AUTO_INCREMENT for table `attendance_records`
+--
+ALTER TABLE `attendance_records`
+  MODIFY `attendance_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=15;
+
+--
+-- AUTO_INCREMENT for table `campuses`
+--
+ALTER TABLE `campuses`
+  MODIFY `campus_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+
+--
+-- AUTO_INCREMENT for table `class_attendance_sessions`
+--
+ALTER TABLE `class_attendance_sessions`
+  MODIFY `session_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=15;
+
+--
+-- AUTO_INCREMENT for table `class_schedules`
+--
+ALTER TABLE `class_schedules`
+  MODIFY `class_schedule_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `clearance_approval_history`
+--
+ALTER TABLE `clearance_approval_history`
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `clearance_items`
+--
+ALTER TABLE `clearance_items`
+  MODIFY `clearance_item_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7683;
+
+--
+-- AUTO_INCREMENT for table `clearance_offices`
+--
+ALTER TABLE `clearance_offices`
+  MODIFY `clearance_office_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=22027;
+
+--
+-- AUTO_INCREMENT for table `clearance_office_approvals`
+--
+ALTER TABLE `clearance_office_approvals`
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `clearance_requests`
+--
+ALTER TABLE `clearance_requests`
+  MODIFY `clearance_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+
+--
+-- AUTO_INCREMENT for table `clearance_signatures`
+--
+ALTER TABLE `clearance_signatures`
+  MODIFY `signature_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `committees`
+--
+ALTER TABLE `committees`
+  MODIFY `committee_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `departments`
+--
+ALTER TABLE `departments`
+  MODIFY `department_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+
+--
+-- AUTO_INCREMENT for table `documents`
+--
+ALTER TABLE `documents`
+  MODIFY `document_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `evaluations`
+--
+ALTER TABLE `evaluations`
+  MODIFY `evaluation_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=13;
+
+--
+-- AUTO_INCREMENT for table `evaluation_categories`
+--
+ALTER TABLE `evaluation_categories`
+  MODIFY `evaluation_category_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `evaluation_feedback`
+--
+ALTER TABLE `evaluation_feedback`
+  MODIFY `evaluation_feedback_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+
+--
+-- AUTO_INCREMENT for table `faculty`
+--
+ALTER TABLE `faculty`
+  MODIFY `faculty_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=111;
+
+--
+-- AUTO_INCREMENT for table `faculty_class_assignments`
+--
+ALTER TABLE `faculty_class_assignments`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+
+--
+-- AUTO_INCREMENT for table `faculty_clearance_archives`
+--
+ALTER TABLE `faculty_clearance_archives`
+  MODIFY `archive_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=15;
+
+--
+-- AUTO_INCREMENT for table `faculty_clearance_archives_academic`
+--
+ALTER TABLE `faculty_clearance_archives_academic`
+  MODIFY `archive_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `faculty_clearance_archives_department`
+--
+ALTER TABLE `faculty_clearance_archives_department`
+  MODIFY `archive_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `faculty_clearance_archives_financial`
+--
+ALTER TABLE `faculty_clearance_archives_financial`
+  MODIFY `archive_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `faculty_clearance_archives_hr`
+--
+ALTER TABLE `faculty_clearance_archives_hr`
+  MODIFY `archive_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `faculty_clearance_archives_library`
+--
+ALTER TABLE `faculty_clearance_archives_library`
+  MODIFY `archive_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `faculty_clearance_archives_property`
+--
+ALTER TABLE `faculty_clearance_archives_property`
+  MODIFY `archive_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `faculty_committee_assignments`
+--
+ALTER TABLE `faculty_committee_assignments`
+  MODIFY `assignment_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `faculty_deadlines`
+--
+ALTER TABLE `faculty_deadlines`
+  MODIFY `deadline_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `faculty_department_assignments`
+--
+ALTER TABLE `faculty_department_assignments`
+  MODIFY `assignment_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+
+--
+-- AUTO_INCREMENT for table `faculty_profiles`
+--
+ALTER TABLE `faculty_profiles`
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=114;
+
+--
+-- AUTO_INCREMENT for table `faculty_profile_department_assignments`
+--
+ALTER TABLE `faculty_profile_department_assignments`
+  MODIFY `assignment_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=13;
+
+--
+-- AUTO_INCREMENT for table `faculty_profile_details`
+--
+ALTER TABLE `faculty_profile_details`
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+
+--
+-- AUTO_INCREMENT for table `generated_reports`
+--
+ALTER TABLE `generated_reports`
+  MODIFY `report_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+
+--
+-- AUTO_INCREMENT for table `leave_approval_history`
+--
+ALTER TABLE `leave_approval_history`
+  MODIFY `history_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `leave_balances`
+--
+ALTER TABLE `leave_balances`
+  MODIFY `balance_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+
+--
+-- AUTO_INCREMENT for table `leave_entitlements`
+--
+ALTER TABLE `leave_entitlements`
+  MODIFY `entitlement_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `leave_requests`
+--
+ALTER TABLE `leave_requests`
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=37;
+
+--
+-- AUTO_INCREMENT for table `notifications`
+--
+ALTER TABLE `notifications`
+  MODIFY `notification_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=36;
+
+--
+-- AUTO_INCREMENT for table `rooms`
+--
+ALTER TABLE `rooms`
+  MODIFY `room_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
+
+--
+-- AUTO_INCREMENT for table `subjects`
+--
+ALTER TABLE `subjects`
+  MODIFY `subject_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+
+--
+-- AUTO_INCREMENT for table `teaching_load_final_records`
+--
+ALTER TABLE `teaching_load_final_records`
+  MODIFY `final_record_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `teaching_load_history`
+--
+ALTER TABLE `teaching_load_history`
+  MODIFY `history_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `teaching_load_requests`
+--
+ALTER TABLE `teaching_load_requests`
+  MODIFY `load_request_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `teaching_load_request_items`
+--
+ALTER TABLE `teaching_load_request_items`
+  MODIFY `load_request_item_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `teaching_load_workflow_history`
+--
+ALTER TABLE `teaching_load_workflow_history`
+  MODIFY `history_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `user_pins`
+--
+ALTER TABLE `user_pins`
+  MODIFY `pin_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- Constraints for dumped tables
+--
+
+--
+-- Constraints for table `attendance_records`
+--
+ALTER TABLE `attendance_records`
+  ADD CONSTRAINT `fk_attendance_campus` FOREIGN KEY (`campus_id`) REFERENCES `campuses` (`campus_id`) ON DELETE SET NULL,
+  ADD CONSTRAINT `fk_attendance_faculty` FOREIGN KEY (`faculty_id`) REFERENCES `faculty` (`faculty_id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `class_attendance_sessions`
+--
+ALTER TABLE `class_attendance_sessions`
+  ADD CONSTRAINT `fk_sessions_campus` FOREIGN KEY (`campus_id`) REFERENCES `campuses` (`campus_id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_sessions_class_schedule` FOREIGN KEY (`class_schedule_id`) REFERENCES `class_schedules` (`class_schedule_id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_sessions_department` FOREIGN KEY (`department_id`) REFERENCES `departments` (`department_id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_sessions_faculty` FOREIGN KEY (`faculty_id`) REFERENCES `faculty` (`faculty_id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_sessions_room` FOREIGN KEY (`room_id`) REFERENCES `rooms` (`room_id`) ON DELETE SET NULL,
+  ADD CONSTRAINT `fk_sessions_subject` FOREIGN KEY (`subject_id`) REFERENCES `subjects` (`subject_id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `class_schedules`
+--
+ALTER TABLE `class_schedules`
+  ADD CONSTRAINT `fk_class_schedules_faculty` FOREIGN KEY (`faculty_id`) REFERENCES `faculty` (`faculty_id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_class_schedules_room` FOREIGN KEY (`room_id`) REFERENCES `rooms` (`room_id`) ON DELETE SET NULL,
+  ADD CONSTRAINT `fk_class_schedules_subject` FOREIGN KEY (`subject_id`) REFERENCES `subjects` (`subject_id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_class_schedules_term` FOREIGN KEY (`term_id`) REFERENCES `academic_terms` (`term_id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `clearance_items`
+--
+ALTER TABLE `clearance_items`
+  ADD CONSTRAINT `fk_clearance_items_office` FOREIGN KEY (`clearance_office_id`) REFERENCES `clearance_offices` (`clearance_office_id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_clearance_items_request` FOREIGN KEY (`clearance_id`) REFERENCES `clearance_requests` (`clearance_id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `clearance_requests`
+--
+ALTER TABLE `clearance_requests`
+  ADD CONSTRAINT `fk_clearance_faculty` FOREIGN KEY (`faculty_id`) REFERENCES `faculty` (`faculty_id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_clearance_term` FOREIGN KEY (`term_id`) REFERENCES `academic_terms` (`term_id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `departments`
+--
+ALTER TABLE `departments`
+  ADD CONSTRAINT `fk_departments_campus` FOREIGN KEY (`campus_id`) REFERENCES `campuses` (`campus_id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `documents`
+--
+ALTER TABLE `documents`
+  ADD CONSTRAINT `fk_documents_faculty` FOREIGN KEY (`faculty_id`) REFERENCES `faculty` (`faculty_id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `evaluations`
+--
+ALTER TABLE `evaluations`
+  ADD CONSTRAINT `fk_evaluations_faculty` FOREIGN KEY (`faculty_id`) REFERENCES `faculty` (`faculty_id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_evaluations_peer` FOREIGN KEY (`evaluator_id`) REFERENCES `faculty` (`faculty_id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_evaluations_term` FOREIGN KEY (`term_id`) REFERENCES `academic_terms` (`term_id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `evaluation_categories`
+--
+ALTER TABLE `evaluation_categories`
+  ADD CONSTRAINT `fk_eval_categories_evaluation` FOREIGN KEY (`evaluation_id`) REFERENCES `evaluations` (`evaluation_id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `evaluation_feedback`
+--
+ALTER TABLE `evaluation_feedback`
+  ADD CONSTRAINT `fk_eval_feedback_evaluation` FOREIGN KEY (`evaluation_id`) REFERENCES `evaluations` (`evaluation_id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `faculty`
+--
+ALTER TABLE `faculty`
+  ADD CONSTRAINT `fk_faculty_campus` FOREIGN KEY (`campus_id`) REFERENCES `campuses` (`campus_id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_faculty_department` FOREIGN KEY (`department_id`) REFERENCES `departments` (`department_id`) ON DELETE SET NULL;
+
+--
+-- Constraints for table `faculty_committee_assignments`
+--
+ALTER TABLE `faculty_committee_assignments`
+  ADD CONSTRAINT `fk_assignment_committee` FOREIGN KEY (`committee_id`) REFERENCES `committees` (`committee_id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_assignment_faculty` FOREIGN KEY (`faculty_id`) REFERENCES `faculty` (`faculty_id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `faculty_deadlines`
+--
+ALTER TABLE `faculty_deadlines`
+  ADD CONSTRAINT `fk_deadlines_campus` FOREIGN KEY (`campus_id`) REFERENCES `campuses` (`campus_id`) ON DELETE SET NULL,
+  ADD CONSTRAINT `fk_deadlines_faculty` FOREIGN KEY (`faculty_id`) REFERENCES `faculty` (`faculty_id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `faculty_department_assignments`
+--
+ALTER TABLE `faculty_department_assignments`
+  ADD CONSTRAINT `fk_fda_department` FOREIGN KEY (`department_id`) REFERENCES `departments` (`department_id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_fda_faculty` FOREIGN KEY (`faculty_id`) REFERENCES `faculty` (`faculty_id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `faculty_profile_department_assignments`
+--
+ALTER TABLE `faculty_profile_department_assignments`
+  ADD CONSTRAINT `fk_fpda_department` FOREIGN KEY (`department_id`) REFERENCES `departments` (`department_id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_fpda_profile` FOREIGN KEY (`faculty_profile_id`) REFERENCES `faculty_profiles` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `faculty_profile_details`
+--
+ALTER TABLE `faculty_profile_details`
+  ADD CONSTRAINT `fk_profile_details_profile` FOREIGN KEY (`faculty_profile_id`) REFERENCES `faculty_profiles` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `leave_approval_history`
+--
+ALTER TABLE `leave_approval_history`
+  ADD CONSTRAINT `fk_leave_approval_request` FOREIGN KEY (`request_id`) REFERENCES `leave_requests` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `leave_balances`
+--
+ALTER TABLE `leave_balances`
+  ADD CONSTRAINT `leave_balances_ibfk_1` FOREIGN KEY (`faculty_id`) REFERENCES `faculty` (`faculty_id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `leave_entitlements`
+--
+ALTER TABLE `leave_entitlements`
+  ADD CONSTRAINT `fk_entitlements_faculty` FOREIGN KEY (`faculty_id`) REFERENCES `faculty` (`faculty_id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `leave_requests`
+--
+ALTER TABLE `leave_requests`
+  ADD CONSTRAINT `fk_leave_faculty` FOREIGN KEY (`faculty_id`) REFERENCES `faculty` (`faculty_id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `notifications`
+--
+ALTER TABLE `notifications`
+  ADD CONSTRAINT `fk_notifications_faculty` FOREIGN KEY (`faculty_id`) REFERENCES `faculty` (`faculty_id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `rooms`
+--
+ALTER TABLE `rooms`
+  ADD CONSTRAINT `fk_rooms_campus` FOREIGN KEY (`campus_id`) REFERENCES `campuses` (`campus_id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `subjects`
+--
+ALTER TABLE `subjects`
+  ADD CONSTRAINT `fk_subjects_department` FOREIGN KEY (`department_id`) REFERENCES `departments` (`department_id`) ON DELETE SET NULL;
+
+--
+-- Constraints for table `teaching_load_history`
+--
+ALTER TABLE `teaching_load_history`
+  ADD CONSTRAINT `fk_load_history_faculty` FOREIGN KEY (`faculty_id`) REFERENCES `faculty` (`faculty_id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_load_history_term` FOREIGN KEY (`term_id`) REFERENCES `academic_terms` (`term_id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `teaching_load_requests`
+--
+ALTER TABLE `teaching_load_requests`
+  ADD CONSTRAINT `fk_load_requests_faculty` FOREIGN KEY (`faculty_id`) REFERENCES `faculty` (`faculty_id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_load_requests_term` FOREIGN KEY (`term_id`) REFERENCES `academic_terms` (`term_id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `teaching_load_request_items`
+--
+ALTER TABLE `teaching_load_request_items`
+  ADD CONSTRAINT `fk_load_items_request` FOREIGN KEY (`load_request_id`) REFERENCES `teaching_load_requests` (`load_request_id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_load_items_schedule` FOREIGN KEY (`class_schedule_id`) REFERENCES `class_schedules` (`class_schedule_id`) ON DELETE CASCADE;
+COMMIT;
+
+/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
+/*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
+/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
+SQL;
+
+mysqli_report(MYSQLI_REPORT_OFF);
+$ok = $conn->multi_query($sql);
+while (true) {
+    if ($result = $conn->store_result()) { $result->free(); }
+    if (!$conn->more_results()) { break; }
+    if (!$conn->next_result()) { break; }
+}
+if (!$ok || $conn->errno) {
+    echo "Import failed: " . $conn->error . "\n";
+} else {
+    echo "Database imported successfully!\n";
+}
+$conn->close();
