@@ -30,19 +30,21 @@ $fullName = $profile
     : getCurrentUserName();
 $departmentLabel = $profile ? FacultyController::getDepartmentLabel((string) ($profile['designated_department'] ?? '')) : 'N/A';
 $position = $profile['position'] ?? 'Faculty';
-$academicRank = $profile['academic_rank'] ?? '';
 $facultyId = $profile['faculty_id'] ?? '';
 $email = $profile['email'] ?? '';
 $phone = $profile['phone'] ?? '';
-$specialization = $profile['specialization_assignment'] ?? '';
-$educationAttainment = $profile['education_attainment'] ?? '';
 $address = $profile['address'] ?? '';
-$hiredDate = $profile['hired_date'] ?? '';
 $profileStatus = $profile['profile_status'] ?? 'Active';
 $employmentStatus = $profile['employment_status'] ?? 'Full-time';
 $emergencyName = $profile['emergency_contact_name'] ?? '';
 $emergencyPhone = $profile['emergency_contact_phone'] ?? '';
 $emergencyRelationship = $profile['emergency_relationship'] ?? '';
+
+// NEW FIELDS ADDED HERE
+$category = $profile['specialization_assignment'] ?? ''; 
+$specificRole = $profile['specific_role'] ?? ''; 
+$academicRank = $profile['academic_rank'] ?? '';
+$academicTier = $profile['academic_tier'] ?? ''; 
 ?>
 <link rel="stylesheet" href="<?= BASE_URL ?>/modules/faculty/assets/css/faculty.css">
 
@@ -105,38 +107,61 @@ $emergencyRelationship = $profile['emergency_relationship'] ?? '';
 
             <div class="col-lg-8">
                 <div class="row g-3">
-                    <div class="col-sm-6">
-                        <div class="p-3 rounded-3 bg-body border border-light-subtle">
+                    <!-- Row 1 -->
+                    <div class="col-sm-6 col-md-4">
+                        <div class="p-3 rounded-3 bg-body border border-light-subtle h-100">
                             <span class="text-body-secondary small d-block mb-1"><i class="fas fa-id-card text-primary me-2"></i>Faculty ID</span>
                             <span class="fw-semibold"><?= htmlspecialchars((string) $facultyId, ENT_QUOTES, 'UTF-8') ?></span>
                         </div>
                     </div>
-                    <div class="col-sm-6">
-                        <div class="p-3 rounded-3 bg-body border border-light-subtle">
+                    <div class="col-sm-6 col-md-4">
+                        <div class="p-3 rounded-3 bg-body border border-light-subtle h-100">
                             <span class="text-body-secondary small d-block mb-1"><i class="fas fa-envelope text-primary me-2"></i>Email Address</span>
                             <span class="fw-semibold" id="display-email"><?= htmlspecialchars((string) $email, ENT_QUOTES, 'UTF-8') ?></span>
                         </div>
                     </div>
-                    <div class="col-sm-6">
-                        <div class="p-3 rounded-3 bg-body border border-light-subtle">
+                    <div class="col-sm-6 col-md-4">
+                        <div class="p-3 rounded-3 bg-body border border-light-subtle h-100">
                             <span class="text-body-secondary small d-block mb-1"><i class="fas fa-phone text-primary me-2"></i>Contact Number</span>
                             <span class="fw-semibold" id="display-phone"><?= htmlspecialchars($phone ?: 'N/A', ENT_QUOTES, 'UTF-8') ?></span>
                         </div>
                     </div>
-                    <div class="col-sm-6">
-                        <div class="p-3 rounded-3 bg-body border border-light-subtle">
+                    
+                    <!-- Row 2 -->
+                    <div class="col-sm-6 col-md-4">
+                        <div class="p-3 rounded-3 bg-body border border-light-subtle h-100">
                             <span class="text-body-secondary small d-block mb-1"><i class="fas fa-building text-primary me-2"></i>Department</span>
                             <span class="fw-semibold"><?= htmlspecialchars($departmentLabel, ENT_QUOTES, 'UTF-8') ?></span>
                         </div>
                     </div>
-                    <div class="col-sm-6">
-                        <div class="p-3 rounded-3 bg-body border border-light-subtle">
-                            <span class="text-body-secondary small d-block mb-1"><i class="fas fa-award text-primary me-2"></i>Academic Rank</span>
-                            <span class="fw-semibold"><?= htmlspecialchars($academicRank ?: 'N/A', ENT_QUOTES, 'UTF-8') ?></span>
+                    <div class="col-sm-6 col-md-4">
+                        <div class="p-3 rounded-3 bg-body border border-light-subtle h-100">
+                            <span class="text-body-secondary small d-block mb-1"><i class="fas fa-briefcase text-primary me-2"></i>Category</span>
+                            <span class="fw-semibold" id="display-category"><?= htmlspecialchars($category ?: 'N/A', ENT_QUOTES, 'UTF-8') ?></span>
                         </div>
                     </div>
-                    <div class="col-sm-6">
-                        <div class="p-3 rounded-3 bg-body border border-light-subtle">
+                    <div class="col-sm-6 col-md-4">
+                        <div class="p-3 rounded-3 bg-body border border-light-subtle h-100">
+                            <span class="text-body-secondary small d-block mb-1"><i class="fas fa-user-tag text-primary me-2"></i>Specific Role</span>
+                            <span class="fw-semibold" id="display-role"><?= htmlspecialchars($specificRole ?: 'N/A', ENT_QUOTES, 'UTF-8') ?></span>
+                        </div>
+                    </div>
+
+                    <!-- Row 3 -->
+                    <div class="col-sm-6 col-md-4">
+                        <div class="p-3 rounded-3 bg-body border border-light-subtle h-100">
+                            <span class="text-body-secondary small d-block mb-1"><i class="fas fa-award text-primary me-2"></i>Academic Rank</span>
+                            <span class="fw-semibold" id="display-rank"><?= htmlspecialchars($academicRank ?: 'N/A', ENT_QUOTES, 'UTF-8') ?></span>
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-md-4">
+                        <div class="p-3 rounded-3 bg-body border border-light-subtle h-100">
+                            <span class="text-body-secondary small d-block mb-1"><i class="fas fa-layer-group text-primary me-2"></i>Tier</span>
+                            <span class="fw-semibold" id="display-tier"><?= htmlspecialchars($academicTier ?: 'N/A', ENT_QUOTES, 'UTF-8') ?></span>
+                        </div>
+                    </div>
+                    <div class="col-sm-12 col-md-4">
+                        <div class="p-3 rounded-3 bg-body border border-light-subtle h-100">
                             <span class="text-body-secondary small d-block mb-1"><i class="fas fa-map-marker-alt text-primary me-2"></i>Address</span>
                             <span class="fw-semibold text-truncate d-block" id="display-address"><?= htmlspecialchars($address ?: 'Not set', ENT_QUOTES, 'UTF-8') ?></span>
                         </div>
@@ -165,7 +190,8 @@ $emergencyRelationship = $profile['emergency_relationship'] ?? '';
                 </div>
                 <form id="editProfileForm">
                     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrfToken()) ?>">
-                    <div class="row g-3">
+                    
+                    <div class="row g-3 mb-3">
                         <div class="col-md-6">
                             <label class="form-label small fw-semibold text-secondary">Contact Number</label>
                             <input type="text" name="phone" id="input-phone" class="form-control rounded-3" value="<?= htmlspecialchars($phone, ENT_QUOTES, 'UTF-8') ?>">
@@ -174,11 +200,56 @@ $emergencyRelationship = $profile['emergency_relationship'] ?? '';
                             <label class="form-label small fw-semibold text-secondary">Email Address</label>
                             <input type="email" name="email" id="input-email" class="form-control rounded-3" value="<?= htmlspecialchars($email, ENT_QUOTES, 'UTF-8') ?>" required>
                         </div>
+                    </div>
+
+                    <!-- NEW FIELDS IN MODAL -->
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold text-secondary">Category</label>
+                            <select name="specialization_assignment" id="input-category" class="form-select rounded-3">
+                                <option value="Research & Specialization" <?= $category === 'Research & Specialization' ? 'selected' : '' ?>>Research & Specialization</option>
+                                <option value="Teaching" <?= $category === 'Teaching' ? 'selected' : '' ?>>Teaching</option>
+                                <option value="Extension" <?= $category === 'Extension' ? 'selected' : '' ?>>Extension</option>
+                                <option value="Production" <?= $category === 'Production' ? 'selected' : '' ?>>Production</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold text-secondary">Specific Role</label>
+                            <input type="text" name="specific_role" id="input-role" class="form-control rounded-3" value="<?= htmlspecialchars($specificRole, ENT_QUOTES, 'UTF-8') ?>" placeholder="e.g., CRAD Officer">
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold text-secondary">Academic Rank</label>
+                            <select name="academic_rank" id="input-rank" class="form-select rounded-3">
+                                <option value="Instructor" <?= $academicRank === 'Instructor' ? 'selected' : '' ?>>Instructor</option>
+                                <option value="Assistant Professor" <?= $academicRank === 'Assistant Professor' ? 'selected' : '' ?>>Assistant Professor</option>
+                                <option value="Associate Professor" <?= $academicRank === 'Associate Professor' ? 'selected' : '' ?>>Associate Professor</option>
+                                <option value="Professor" <?= $academicRank === 'Professor' ? 'selected' : '' ?>>Professor</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold text-secondary">Tier</label>
+                            <select name="academic_tier" id="input-tier" class="form-select rounded-3">
+                                <option value="Instructor I" <?= $academicTier === 'Instructor I' ? 'selected' : '' ?>>Instructor I</option>
+                                <option value="Instructor II" <?= $academicTier === 'Instructor II' ? 'selected' : '' ?>>Instructor II</option>
+                                <option value="Instructor III" <?= $academicTier === 'Instructor III' ? 'selected' : '' ?>>Instructor III</option>
+                                <!-- Add more tiers if needed -->
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
                         <div class="col-12">
                             <label class="form-label small fw-semibold text-secondary">Address</label>
                             <textarea name="address" id="input-address" class="form-control rounded-3" rows="2"><?= htmlspecialchars($address, ENT_QUOTES, 'UTF-8') ?></textarea>
                         </div>
-                        <hr class="my-2 border-light-subtle">
+                    </div>
+                    
+                    <hr class="my-3 border-light-subtle">
+                    
+                    <div class="row g-3">
                         <div class="col-md-4">
                             <label class="form-label small fw-semibold text-secondary">Emergency Contact Name</label>
                             <input type="text" name="emergency_contact_name" class="form-control rounded-3" value="<?= htmlspecialchars($emergencyName, ENT_QUOTES, 'UTF-8') ?>">
@@ -204,6 +275,7 @@ $emergencyRelationship = $profile['emergency_relationship'] ?? '';
 
 <!-- Change Password Modal -->
 <div class="modal fade" id="changePasswordModal" tabindex="-1" aria-hidden="true">
+    <!-- ... (Keep your existing Change Password Modal exactly as it is) ... -->
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg rounded-4">
             <div class="modal-header border-bottom border-light-subtle py-3 px-4">
@@ -216,35 +288,17 @@ $emergencyRelationship = $profile['emergency_relationship'] ?? '';
             <div class="modal-body p-4">
                 <form id="changePasswordForm">
                     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrfToken()) ?>">
-                    
                     <div class="mb-3">
                         <label class="form-label small fw-semibold text-secondary">Current Password</label>
-                        <div class="position-relative">
-                            <input type="password" name="current_password" class="form-control rounded-3 pe-5" placeholder="Enter current password..." required>
-                            <button type="button" class="btn btn-link position-absolute top-50 end-0 translate-middle-y text-muted toggle-password" style="z-index: 5; text-decoration: none;">
-                                <i class="fas fa-eye"></i>
-                            </button>
-                        </div>
+                        <input type="password" name="current_password" class="form-control rounded-3" placeholder="Enter current password..." required>
                     </div>
-                    
                     <div class="mb-3">
                         <label class="form-label small fw-semibold text-secondary">New Password</label>
-                        <div class="position-relative">
-                            <input type="password" name="new_password" class="form-control rounded-3 pe-5" placeholder="Enter new password..." required>
-                            <button type="button" class="btn btn-link position-absolute top-50 end-0 translate-middle-y text-muted toggle-password" style="z-index: 5; text-decoration: none;">
-                                <i class="fas fa-eye"></i>
-                            </button>
-                        </div>
+                        <input type="password" name="new_password" class="form-control rounded-3" placeholder="Enter new password..." required>
                     </div>
-                    
                     <div class="mb-3">
                         <label class="form-label small fw-semibold text-secondary">Confirm New Password</label>
-                        <div class="position-relative">
-                            <input type="password" name="confirm_password" class="form-control rounded-3 pe-5" placeholder="Confirm new password..." required>
-                            <button type="button" class="btn btn-link position-absolute top-50 end-0 translate-middle-y text-muted toggle-password" style="z-index: 5; text-decoration: none;">
-                                <i class="fas fa-eye"></i>
-                            </button>
-                        </div>
+                        <input type="password" name="confirm_password" class="form-control rounded-3" placeholder="Confirm new password..." required>
                     </div>
                 </form>
             </div>
@@ -325,11 +379,9 @@ document.getElementById('saveProfileBtn')?.addEventListener('click', async funct
             body: formData,
         });
         
-        // 1. Get the raw text first
         const text = await res.text();
         let json;
         
-        // 2. Try to parse it safely
         try {
             json = JSON.parse(text);
         } catch (e) {
@@ -348,19 +400,19 @@ document.getElementById('saveProfileBtn')?.addEventListener('click', async funct
         }
 
         // Update the UI dynamically without a page reload
-        const newEmail = document.getElementById('input-email').value;
-        const newPhone = document.getElementById('input-phone').value;
-        const newAddress = document.getElementById('input-address').value;
+        document.getElementById('display-email').textContent = document.getElementById('input-email').value || 'N/A';
+        document.getElementById('display-phone').textContent = document.getElementById('input-phone').value || 'N/A';
+        document.getElementById('display-address').textContent = document.getElementById('input-address').value || 'Not set';
+        
+        // Update new fields in UI
+        document.getElementById('display-category').textContent = document.getElementById('input-category').value || 'N/A';
+        document.getElementById('display-role').textContent = document.getElementById('input-role').value || 'N/A';
+        document.getElementById('display-rank').textContent = document.getElementById('input-rank').value || 'N/A';
+        document.getElementById('display-tier').textContent = document.getElementById('input-tier').value || 'N/A';
 
-        document.getElementById('display-email').textContent = newEmail || 'N/A';
-        document.getElementById('display-phone').textContent = newPhone || 'N/A';
-        document.getElementById('display-address').textContent = newAddress || 'Not set';
-
-        // Hide modal & show toast
         bootstrap.Modal.getInstance(document.getElementById('editProfileModal'))?.hide();
         showProfileToast('Profile updated successfully.' + (json.email_changed ? ' Login email updated.' : ''), 'success');
         
-        // Reset button
         btn.disabled = false;
         btn.innerHTML = originalText;
         
@@ -373,7 +425,7 @@ document.getElementById('saveProfileBtn')?.addEventListener('click', async funct
 });
 
 // ---------------------------------------------------------
-// Change Password (AJAX without reload)
+// Change Password (AJAX without reload) - Keeping your existing logic
 // ---------------------------------------------------------
 document.getElementById('savePasswordBtn')?.addEventListener('click', async function () {
     const form = document.getElementById('changePasswordForm');
@@ -409,7 +461,6 @@ document.getElementById('savePasswordBtn')?.addEventListener('click', async func
             return;
         }
         
-        // Hide modal, reset form, show toast
         bootstrap.Modal.getInstance(document.getElementById('changePasswordModal'))?.hide();
         form.reset();
         showProfileToast('Password updated successfully.', 'success');

@@ -21,7 +21,7 @@ if (!$profile) {
     exit;
 }
 
-// 2. Get inputs
+// 2. Get inputs (Existing)
 $email     = filter_var(trim($_POST['email'] ?? ''), FILTER_VALIDATE_EMAIL);
 $phone     = trim($_POST['phone'] ?? '');
 $address   = trim($_POST['address'] ?? '');
@@ -29,39 +29,60 @@ $emName    = trim($_POST['emergency_contact_name'] ?? '');
 $emPhone   = trim($_POST['emergency_contact_phone'] ?? '');
 $emRel     = trim($_POST['emergency_relationship'] ?? '');
 
+// 3. Get inputs (NEW FIELDS ADDED)
+$category     = trim($_POST['specialization_assignment'] ?? '');
+$specificRole = trim($_POST['specific_role'] ?? '');
+$academicRank = trim($_POST['academic_rank'] ?? '');
+$academicTier = trim($_POST['academic_tier'] ?? '');
+
 if (!$email) {
     echo json_encode(['ok' => false, 'error' => 'Please enter a valid email address.']);
     exit;
 }
 
-// Get the faculty database connection
-$db = function_exists('facultyDb') ? facultyDb() : null;
-if (!$db) {
-    echo json_encode(['ok' => false, 'error' => 'Faculty database connection failed.']);
+// ==========================================
+// HostForge-safe database connection
+// ==========================================
+$host = getenv('DB_HOST') ?: 'localhost';
+$user = getenv('DB_USERNAME') ?: 'root';
+$pass = getenv('DB_PASSWORD') ?: '';
+$name = getenv('DB_DATABASE') ?: 'faculty_db';
+$port = (int)(getenv('DB_PORT') ?: 3306);
+
+try {
+    $db = new PDO("mysql:host=$host;port=$port;dbname=$name;charset=utf8mb4", $user, $pass, [
+        PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+    ]);
+} catch (PDOException $e) {
+    echo json_encode(['ok' => false, 'error' => 'Database connection failed: ' . $e->getMessage()]);
     exit;
 }
 
 try {
     $db->beginTransaction();
 
-    // 3. Update faculty_profiles
+    // 4. Update faculty_profiles (Includes new fields)
     $stmt = $db->prepare("
         UPDATE faculty_profiles 
         SET email = ?, phone = ?, address = ?, 
-            emergency_contact_name = ?, emergency_contact_phone = ?, emergency_relationship = ?
+            emergency_contact_name = ?, emergency_contact_phone = ?, emergency_relationship = ?,
+            specialization_assignment = ?, specific_role = ?, academic_rank = ?, academic_tier = ?
         WHERE id = ?
     ");
+    
     $stmt->execute([
         $email, $phone, $address, 
         $emName, $emPhone, $emRel, 
+        $category, $specificRole, $academicRank, $academicTier,
         $profile['id'] // The profile ID
     ]);
 
-    // 4. If email changed, update the CORE user table
+    // 5. If email changed, update the CORE user table (users table)
     $emailChanged = ($email !== $profile['email']);
     if ($emailChanged) {
         if (function_exists('db')) {
-            $coreDb = db(); 
+            $coreDb = db(); // Using the main DB helper if it exists
             if ($coreDb && !empty($profile['user_id'])) {
                 $stmtUser = $coreDb->prepare("UPDATE users SET username = ?, email = ? WHERE id = ?");
                 $stmtUser->execute([$email, $email, $profile['user_id']]);
