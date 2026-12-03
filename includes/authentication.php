@@ -1473,6 +1473,10 @@ function smsLoginAttempt(string $username, string $password): array
     smsRegisterSuccessfulLogin($user);
     smsClearLoginThrottle($username);
 
+    // Direct login — skip mandatory 2FA / OTP screens (OTP disabled for now)
+    return smsCompleteLoginSession($user, $username);
+
+    /*
     // Store 2FA pending state
     $_SESSION['pending_2fa'] = [
         'user_id' => (int) $user['id'],
@@ -1513,6 +1517,7 @@ function smsLoginAttempt(string $username, string $password): array
         'locked' => false,
         'locked_until' => null,
     ];
+    */
 }
 
 /**
