@@ -276,6 +276,31 @@ require_once __DIR__ . '/../../../../includes/breadcrumbs.php';
 require_once __DIR__ . '/../../../../includes/layout-start.php';
 ?>
 
+<style>
+    /* Custom Thin Scrollbar for the Modal */
+    #addFacultyModal .modal-body {
+        scrollbar-width: thin;
+        scrollbar-color: rgba(156, 163, 175, 0.5) transparent;
+    }
+    #addFacultyModal .modal-body::-webkit-scrollbar {
+        width: 6px;
+    }
+    #addFacultyModal .modal-body::-webkit-scrollbar-track {
+        background: transparent;
+    }
+    #addFacultyModal .modal-body::-webkit-scrollbar-thumb {
+        background-color: rgba(156, 163, 175, 0.5);
+        border-radius: 10px;
+    }
+    /* Dark Mode Overrides */
+    [data-bs-theme="dark"] #addFacultyModal .modal-body::-webkit-scrollbar-thumb {
+        background-color: rgba(255, 255, 255, 0.2);
+    }
+    [data-bs-theme="dark"] #addFacultyModal .modal-body {
+        scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+    }
+</style>
+
 <?php renderBreadcrumbs($breadcrumbs); ?>
 
 <div class="page-header d-flex justify-content-between align-items-start flex-wrap gap-2 mb-4">
@@ -426,7 +451,7 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
 
 <!-- Add Faculty Account Modal -->
 <div class="modal fade" id="addFacultyModal" tabindex="-1">
-    <div class="modal-dialog modal-lg modal-dialog-centered" style="max-width: 860px;">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable" style="max-width: 860px;">
         <div class="modal-content bg-body text-body border-secondary-subtle shadow">
             <div class="modal-header bg-body-tertiary border-bottom py-3">
                 <h5 class="modal-title fw-bold text-body" id="addFacultyModalLabel"><i class="fas fa-user-plus text-primary me-2"></i>Create Department Account</h5>
@@ -491,26 +516,44 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
                                 <option value="Faculty Professor" selected>Faculty Professor</option>
                             </select>
                         </div>
-                        <div class="col-12 col-sm-6">
-                            <label for="assignmentLabel" class="form-label text-muted small fw-bold">Specialization Assignment</label>
-                            <select id="assignmentLabel" name="specialization_assignment" class="form-select bg-body border-secondary-subtle text-body">
-                                <option value="" selected>-- No Special Assignment --</option>
-                                <optgroup label="Technical Support Track (Advisors)">
-                                    <option value="Capstone Advisor / Panelist">Capstone Advisor</option>
-                                    <option value="OJT Academic Advisor">Practicum / OJT Academic Advisor</option>
-                                    <option value="Systems Advisor">Systems Advisor</option>
-                                    <option value="Technical Advisor">Technical Advisor</option>
-                                </optgroup>
-                            </select>
-                        </div>
-                        <div class="col-12 col-sm-6">
-                            <label for="coordinatorType" class="form-label text-muted small fw-bold">Coordinator Type</label>
-                            <select id="coordinatorType" name="coordinator_type" class="form-select bg-body border-secondary-subtle text-body">
-                                <option value="" selected>-- No Coordinator Type --</option>
-                                <option value="NSTP">NSTP</option><option value="OJT">OJT</option><option value="RESEARCH">RESEARCH & CAPSTONE</option>
-                            </select>
-                        </div>
                     </div>
+
+                    <!-- NEW CONDITIONAL ROLE/Specialization SECTION -->
+                    <div class="row g-3 mb-3">
+                        <div class="col-12">
+                            <div class="form-check form-switch p-3 bg-body-tertiary rounded-3 border border-secondary-subtle d-flex align-items-center gap-2">
+                                <input class="form-check-input mt-0 fs-5 ms-0" type="checkbox" id="hasSpecialRole" name="has_special_role" value="1" onchange="toggleSpecialRole()">
+                                <label class="form-check-label text-muted small fw-bold mb-0 ms-2" for="hasSpecialRole" style="cursor: pointer;">
+                                    Assign Special Role / Coordinator Position
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="col-12 d-none" id="specialRoleContainer">
+                            <div class="row g-3 border-start border-3 border-primary ps-3 py-2">
+                                <div class="col-md-6">
+                                    <label for="roleCategory" class="form-label text-muted small fw-bold">Category</label>
+                                    <select id="roleCategory" class="form-select bg-body border-secondary-subtle text-body" onchange="updateSpecificRoles()">
+                                        <option value="" disabled selected>-- Select Category --</option>
+                                        <option value="RESEARCH">Research & Specialization</option>
+                                        <option value="NSTP">NSTP</option>
+                                        <option value="OJT">OJT / Practicum</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="specificRole" class="form-label text-muted small fw-bold">Specific Role</label>
+                                    <select id="specificRole" class="form-select bg-body border-secondary-subtle text-body">
+                                        <option value="" selected disabled>-- Select Category first --</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Hidden fields to preserve the original backend structure -->
+                        <input type="hidden" name="specialization_assignment" id="hidden_spec_assignment" value="">
+                        <input type="hidden" name="coordinator_type" id="hidden_coord_type" value="">
+                    </div>
+                    <!-- END CONDITIONAL SECTION -->
 
                     <div class="row g-3 mb-3">
                         <div class="col-6">
@@ -648,7 +691,77 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // ==========================================
-    // 3. SEARCH & PAGINATION LOGIC
+    // 4. CONDITIONAL SPECIAL ROLE LOGIC
+    // ==========================================
+    const roleOptions = {
+        'RESEARCH': [
+            'CRAD Officer',
+            'Research Coordinator',
+            'Capstone Advisor / Panelist',
+            'Systems Advisor',
+            'Technical Advisor'
+        ],
+        'NSTP': [
+            'NSTP Coordinator',
+            'NSTP Officer',
+            'NSTP Facilitator'
+        ],
+        'OJT': [
+            'OJT Academic Advisor',
+            'OJT Coordinator',
+            'Practicum Supervisor'
+        ]
+    };
+
+    window.toggleSpecialRole = function() {
+        const isChecked = document.getElementById('hasSpecialRole').checked;
+        const container = document.getElementById('specialRoleContainer');
+        const hiddenSpec = document.getElementById('hidden_spec_assignment');
+        const hiddenCoord = document.getElementById('hidden_coord_type');
+        const categorySelect = document.getElementById('roleCategory');
+        const specificSelect = document.getElementById('specificRole');
+
+        if (isChecked) {
+            container.classList.remove('d-none');
+        } else {
+            container.classList.add('d-none');
+            categorySelect.value = '';
+            specificSelect.innerHTML = '<option value="" selected disabled>-- Select Category first --</option>';
+            hiddenSpec.value = '';
+            hiddenCoord.value = '';
+        }
+    };
+
+    window.updateSpecificRoles = function() {
+        const category = document.getElementById('roleCategory').value;
+        const specificSelect = document.getElementById('specificRole');
+        const hiddenCoord = document.getElementById('hidden_coord_type');
+        
+        // Set the hidden coordinator type based on category
+        hiddenCoord.value = category;
+
+        // Populate specific roles
+        specificSelect.innerHTML = '<option value="" selected disabled>-- Select Role --</option>';
+        if (roleOptions[category]) {
+            roleOptions[category].forEach(role => {
+                const opt = document.createElement('option');
+                opt.value = role;
+                opt.textContent = role;
+                specificSelect.appendChild(opt);
+            });
+        }
+
+        // Clear hidden spec assignment until a specific role is chosen
+        document.getElementById('hidden_spec_assignment').value = '';
+    };
+
+    // Add listener for specific role change to update the hidden field
+    document.getElementById('specificRole')?.addEventListener('change', function() {
+        document.getElementById('hidden_spec_assignment').value = this.value;
+    });
+
+    // ==========================================
+    // 5. SEARCH & PAGINATION LOGIC
     // ==========================================
     const facultyGrid = document.getElementById('facultyGrid');
     const searchInput = document.getElementById('directorySearch');

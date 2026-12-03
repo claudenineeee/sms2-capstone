@@ -4,6 +4,7 @@
  */
 $isDeanView = in_array($roleKey, $deanRoles, true);
 $isRegistrarView = in_array($roleKey, $registrarRoles, true);
+$isChairView = in_array($roleKey, $chairRoles, true);
 
 // Render Toast Notifications (Success & Error)
 if (!empty($successMessage)) {
@@ -16,6 +17,7 @@ if (!empty($errorMessage)) {
 $pendingRequests = [];
 $deanApprovedRequests = [];
 $registrarValidatedRequests = [];
+$chairApprovedRequests = []; // NEW
 
 if ($isDeanView || $isRegistrarView) {
     foreach ($requests as $request) {
@@ -32,6 +34,11 @@ if ($isDeanView || $isRegistrarView) {
             if ($isRegistrarView) {
                 $historySql = "SELECT r.load_request_id, r.faculty_id, r.term_id, r.total_units, r.status, r.workflow_stage, r.submitted_at, f.first_name, f.last_name, f.faculty_no, t.academic_year, t.semester FROM teaching_load_requests r JOIN faculty f ON f.faculty_id = r.faculty_id JOIN academic_terms t ON t.term_id = r.term_id JOIN teaching_load_workflow_history h ON h.load_request_id = r.load_request_id WHERE h.action = 'registrar_validated' ORDER BY h.created_at DESC";
                 $registrarValidatedRequests = $pdo->query($historySql)->fetchAll(PDO::FETCH_ASSOC);
+            }
+            // NEW: Chair History
+            if ($isChairView) {
+                $historySql = "SELECT r.load_request_id, r.faculty_id, r.term_id, r.total_units, r.status, r.workflow_stage, r.submitted_at, f.first_name, f.last_name, f.faculty_no, t.academic_year, t.semester FROM teaching_load_requests r JOIN faculty f ON f.faculty_id = r.faculty_id JOIN academic_terms t ON t.term_id = r.term_id JOIN teaching_load_workflow_history h ON h.load_request_id = r.load_request_id WHERE h.action = 'chair_approved' ORDER BY h.created_at DESC LIMIT 20";
+                $chairApprovedRequests = $pdo->query($historySql)->fetchAll(PDO::FETCH_ASSOC);
             }
         } catch (Throwable $e) { error_log("Role history query failed: " . $e->getMessage()); }
     }
@@ -85,7 +92,7 @@ function renderHistoryCard($pdo, $request, $stageLabels, $modalPrefix) {
                             <strong style="font-size: .9rem; color: var(--sms-heading);"><?= e($submittedLabel) ?></strong>
                         </div>
                     </div>
-                    <h6 class="fw-bold mb-3 mt-4" style="color: var(--sms-text-muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px;">Assigned Subjects</h6>
+                    <h6 class="fw-bold mb-3 mt-4" style="color: var(--sms-text-muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px;">Requested Subjects / Load</h6>
                     <div class="table-responsive">
                         <table class="table table-sm table-bordered mb-0" style="border-color: var(--sms-border);">
                             <thead style="background: var(--sms-surface-muted); color: var(--sms-text-muted);">
@@ -115,7 +122,22 @@ function renderHistoryCard($pdo, $request, $stageLabels, $modalPrefix) {
 
 <section class="teaching-load-section" aria-labelledby="teachingLoadQueueTitle">
     <div class="teaching-load-section__head">
-        <div><h2 class="h6 mb-0" id="teachingLoadQueueTitle"><i class="fas fa-list-check text-sms-primary me-2" aria-hidden="true"></i><?php if (in_array($roleKey, $chairRoles, true)): ?>My submitted loads<?php elseif ($isDeanView): ?>Awaiting Dean review<?php elseif ($isRegistrarView): ?>Awaiting Registrar validation<?php elseif ($roleKey === 'vpaa'): ?>Awaiting VPAA approval<?php else: ?>My teaching loads<?php endif; ?></h2></div>
+        <div>
+            <h2 class="h6 mb-0" id="teachingLoadQueueTitle">
+                <i class="fas fa-list-check text-sms-primary me-2" aria-hidden="true"></i>
+                <?php if ($isChairView): ?>
+                    Faculty Requests (Awaiting your review)
+                <?php elseif ($isDeanView): ?>
+                    Awaiting Dean review
+                <?php elseif ($isRegistrarView): ?>
+                    Awaiting Registrar validation
+                <?php elseif ($roleKey === 'vpaa'): ?>
+                    Awaiting VPAA approval
+                <?php else: ?>
+                    My teaching loads
+                <?php endif; ?>
+            </h2>
+        </div>
         <span class="badge rounded-pill text-bg-secondary"><?= count($pendingRequests) ?> request<?= count($pendingRequests) === 1 ? '' : 's' ?></span>
     </div>
 
@@ -134,8 +156,8 @@ function renderHistoryCard($pdo, $request, $stageLabels, $modalPrefix) {
                 $facultyInitials = strtoupper(substr(trim((string) $request['first_name']), 0, 1) . substr(trim((string) $request['last_name']), 0, 1));
                 ?>
 
-                <?php if ($isDeanView || $isRegistrarView): ?>
-                    <!-- DEAN / REGISTRAR CARD -->
+                <?php if ($isDeanView || $isRegistrarView || $isChairView): ?>
+                    <!-- CHAIR / DEAN / REGISTRAR CARD -->
                     <article class="dean-clean-card mb-4" style="background: var(--sms-surface); border: 1px solid var(--sms-border);">
                         <div class="dean-clean-card__grid" style="grid-template-columns: 250px 1fr 320px;">
                             <div class="dean-clean-card__col dean-clean-card__col--faculty">
@@ -144,7 +166,6 @@ function renderHistoryCard($pdo, $request, $stageLabels, $modalPrefix) {
                                     <h3 class="dean-clean-card__title" style="color: var(--sms-heading);"><?= e(trim($request['first_name'] . ' ' . $request['last_name'])) ?></h3>
                                     <div class="dean-clean-card__subtitle" style="color: var(--sms-text-muted);"><?= e($request['faculty_no']) ?></div>
                                     <div class="dean-clean-card__subtitle text-sms-primary"><?= e($request['academic_year'] . ' · ' . $request['semester']) ?></div>
-                                    <div class="mt-1"><span class="badge text-bg-secondary" style="font-size:0.65rem;">Regular</span></div>
                                 </div>
                             </div>
                             <div class="dean-clean-card__col dean-clean-card__col--subjects" style="display:flex; flex-direction:column; justify-content:center; padding: 0 2rem; border-left: 1px solid var(--sms-border); border-right: 1px solid var(--sms-border);">
@@ -156,10 +177,6 @@ function renderHistoryCard($pdo, $request, $stageLabels, $modalPrefix) {
                                     <h2 class="mb-0 text-dark fw-bold" style="font-size: 1.75rem; color: var(--sms-heading) !important;"><?= e(number_format((float) $request['total_units'], 1)) ?></h2>
                                     <span class="text-muted mt-1" style="font-size: 0.85rem;">units</span>
                                 </div>
-                                <div class="d-flex flex-wrap gap-2 text-muted" style="font-size: 0.7rem;">
-                                    <span><i class="fas fa-check-circle text-success me-1"></i> Load Assignment</span>
-                                    <span><i class="fas fa-check-circle text-success me-1"></i> Unit Calculation</span>
-                                </div>
                             </div>
                             <div class="dean-clean-card__col dean-clean-card__col--actions">
                                 <div class="dean-clean-card__meta mb-1">
@@ -170,10 +187,16 @@ function renderHistoryCard($pdo, $request, $stageLabels, $modalPrefix) {
                                     <form method="post" class="dean-clean-card__form">
                                         <?= csrfField() ?>
                                         <input type="hidden" name="load_request_id" value="<?= $requestId ?>">
-                                        <textarea class="form-control form-control-sm" name="remarks" rows="1" style="font-size:0.75rem; padding:0.25rem; background: var(--sms-input-bg); color: var(--sms-text); border-color: var(--sms-border);" placeholder="Remarks..."></textarea>
+                                        <textarea class="form-control form-control-sm mb-2" name="remarks" rows="1" style="font-size:0.75rem; padding:0.25rem; background: var(--sms-input-bg); color: var(--sms-text); border-color: var(--sms-border);" placeholder="Remarks..."></textarea>
                                         <div class="d-flex gap-2">
-                                            <?php if ($isDeanView): ?><button class="btn btn-sm btn-success w-50" style="font-size:0.75rem; padding:0.25rem;" name="action" value="dean_approve" type="submit">Approve</button>
-                                            <?php else: ?><button class="btn btn-sm btn-primary w-50" style="font-size:0.75rem; padding:0.25rem;" name="action" value="registrar_validate" type="submit">Validate</button><?php endif; ?>
+                                            <?php if ($isChairView): ?>
+                                                <button class="btn btn-sm btn-success w-50" style="font-size:0.75rem; padding:0.25rem;" name="action" value="chair_approve" type="submit">Approve</button>
+                                            <?php elseif ($isDeanView): ?>
+                                                <button class="btn btn-sm btn-success w-50" style="font-size:0.75rem; padding:0.25rem;" name="action" value="dean_approve" type="submit">Approve</button>
+                                            <?php else: ?>
+                                                <button class="btn btn-sm btn-primary w-50" style="font-size:0.75rem; padding:0.25rem;" name="action" value="registrar_validate" type="submit">Validate</button>
+                                            <?php endif; ?>
+                                            
                                             <button class="btn btn-sm btn-outline-danger w-50" style="font-size:0.75rem; padding:0.25rem;" name="action" value="reject" type="submit" onclick="return confirm('Reject this load?');">Reject</button>
                                         </div>
                                     </form>
@@ -183,11 +206,9 @@ function renderHistoryCard($pdo, $request, $stageLabels, $modalPrefix) {
                     </article>
 
                 <?php else: ?>
-                    <!-- OTHER ROLES (Chair, Faculty, VPAA) -->
+                    <!-- FACULTY / VPAA -->
                     <article class="teaching-load-item teaching-load-item--<?= e($requestStage) ?>" style="background: var(--sms-surface); border: 1px solid var(--sms-border); border-left: 4px solid var(--sms-primary); border-radius: .5rem; padding: 1.25rem; margin-bottom: 1rem;">
                         <div class="row g-3 align-items-center">
-                            
-                            <!-- Col 1: Identity -->
                             <div class="col-12 col-lg-4">
                                 <div class="d-flex align-items-center gap-3">
                                     <div class="teaching-load-item__avatar" style="width: 48px; height: 48px; font-size: 1rem; background: var(--sms-primary-xlight); color: var(--sms-primary);" aria-hidden="true"><?= e($facultyInitials) ?></div>
@@ -198,18 +219,13 @@ function renderHistoryCard($pdo, $request, $stageLabels, $modalPrefix) {
                                     </div>
                                 </div>
                             </div>
-
-                            <!-- Col 2: Total Units -->
                             <div class="col-12 col-lg-3">
                                 <div class="p-2 px-3 rounded" style="background: var(--sms-surface-muted); border: 1px solid var(--sms-border);">
                                     <div class="text-muted mb-1" style="font-size: .7rem; text-transform: uppercase; letter-spacing: 0.5px;">Total Units</div>
                                     <div class="fw-bold" style="color: var(--sms-heading); font-size: 1.1rem;"><?= e(number_format((float) $request['total_units'], 1)) ?> <span style="font-size: 0.8rem; font-weight: normal; color: var(--sms-text-muted);">units</span></div>
                                 </div>
                             </div>
-
-                            <!-- Col 3: Details & Actions -->
                             <div class="col-12 col-lg-5">
-                                <!-- ADDED BORDER-LEFT FOR VISUAL SPACING -->
                                 <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 ps-lg-4" style="border-left: 1px solid var(--sms-border);">
                                     <div>
                                         <div class="text-muted mb-1" style="font-size: .7rem; text-transform: uppercase; letter-spacing: 0.5px;">Request Details</div>
@@ -229,14 +245,13 @@ function renderHistoryCard($pdo, $request, $stageLabels, $modalPrefix) {
                                                 <button class="btn btn-sm btn-success w-100" name="action" value="vpaa_approve" type="submit" style="font-size: .75rem;">Final Approval</button>
                                             <?php endif; ?>
                                             
-                                            <?php if ($roleStage !== null && !$isDeanView && !$isRegistrarView): ?>
+                                            <?php if ($roleStage !== null && !$isDeanView && !$isRegistrarView && !$isChairView): ?>
                                                 <button class="btn btn-sm btn-outline-danger w-100" name="action" value="reject" type="submit" style="font-size: .75rem;">Reject</button>
                                             <?php endif; ?>
                                         </form>
                                     <?php endif; ?>
                                 </div>
                             </div>
-                            
                         </div>
                     </article>
                 <?php endif; ?>
@@ -244,6 +259,22 @@ function renderHistoryCard($pdo, $request, $stageLabels, $modalPrefix) {
         </div>
     <?php endif; ?>
 </section>
+
+<?php if ($isChairView): ?>
+    <section class="teaching-load-section" aria-labelledby="historyTitle" style="margin-top: 3rem;">
+        <div class="teaching-load-section__head">
+            <div><h2 class="h6 mb-0"><i class="fas fa-check-double text-success me-2"></i>Recently Approved by You</h2></div>
+            <span class="badge rounded-pill text-bg-success"><?= count($chairApprovedRequests) ?> approved</span>
+        </div>
+        <?php if ($chairApprovedRequests === []): ?>
+            <div class="teaching-load-empty" style="background: var(--sms-surface); border: 1px dashed var(--sms-border);"><p class="mb-0">No approved loads found.</p></div>
+        <?php else: ?>
+            <div class="teaching-load-list">
+                <?php foreach ($chairApprovedRequests as $request) renderHistoryCard($pdo, $request, $stageLabels, 'chair'); ?>
+            </div>
+        <?php endif; ?>
+    </section>
+<?php endif; ?>
 
 <?php if ($isDeanView): ?>
     <section class="teaching-load-section" aria-labelledby="historyTitle" style="margin-top: 3rem;">

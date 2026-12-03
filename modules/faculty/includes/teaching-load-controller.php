@@ -7,7 +7,10 @@ declare(strict_types=1);
 require_once __DIR__ . '/../../../config/config.php';
 require_once __DIR__ . '/../../../includes/authentication.php';
 require_once __DIR__ . '/../../../includes/security.php';
-require_once __DIR__ . '/../config/database.php';
+// Load the API Service (assuming services is a sibling of includes)
+require_once __DIR__ . '/../services/SchedulingApiService.php';
+
+use Modules\Faculty\Services\SchedulingApiService;
 
 requireAuth();
 
@@ -31,16 +34,28 @@ $databaseError = '';
 $errorMessage = '';
 $successMessage = '';
 
+// ==========================================
+// HostForge-safe database connection
+// ==========================================
+$host = getenv('DB_HOST') ?: 'localhost';
+$user = getenv('DB_USERNAME') ?: 'root';
+$pass = getenv('DB_PASSWORD') ?: '';
+$name = getenv('DB_DATABASE') ?: 'faculty_db';
+$port = (int)(getenv('DB_PORT') ?: 3306);
+
+// ==========================================
+// Fetch Subjects from API
+// ==========================================
+$schedulingService = new SchedulingApiService();
+$availableSubjects = $schedulingService->getAvailableSubjects();
+
 function smsTeachingLoadEnsureSchema(PDO $pdo): void {
     try {
-        // Check if table exists before querying columns
         $tableExists = $pdo->query("SHOW TABLES LIKE 'teaching_load_requests'")->fetchColumn();
-        if (!$tableExists) {
-            return; // Table doesn't exist, skip schema check to prevent crash
-        }
+        if (!$tableExists) return;
 
         $columns = $pdo->query('SHOW COLUMNS FROM teaching_load_requests')->fetchAll(PDO::FETCH_COLUMN);
-        if (!in_array('workflow_stage', $columns, true)) $pdo->exec("ALTER TABLE teaching_load_requests ADD COLUMN workflow_stage VARCHAR(40) NOT NULL DEFAULT 'dean_review'");
+        if (!in_array('workflow_stage', $columns, true)) $pdo->exec("ALTER TABLE teaching_load_requests ADD COLUMN workflow_stage VARCHAR(40) NOT NULL DEFAULT 'chair_review'");
         if (!in_array('faculty_user_id', $columns, true)) $pdo->exec('ALTER TABLE teaching_load_requests ADD COLUMN faculty_user_id INT UNSIGNED NULL');
         if (!in_array('submitted_by_external_id', $columns, true)) $pdo->exec('ALTER TABLE teaching_load_requests ADD COLUMN submitted_by_external_id VARCHAR(64) NULL');
         
@@ -69,27 +84,27 @@ function smsTeachingLoadRedirect(string $notice): never {
 }
 
 try {
-    // Use the safe facultyDb() function
-    $pdo = function_exists('facultyDb') ? facultyDb() : null;
-    if (!$pdo) {
-        throw new RuntimeException('Database connection failed.');
-    }
-    
+    $pdo = new PDO("mysql:host=$host;port=$port;dbname=$name;charset=utf8mb4", $user, $pass, [
+        PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+    ]);
     smsTeachingLoadEnsureSchema($pdo);
 } catch (Throwable $exception) {
-    $databaseError = 'Teaching-load storage is unavailable. Check the faculty database connection and teaching-load tables.';
+    $pdo = null;
+    $databaseError = 'Teaching-load storage is unavailable. Check the database connection and teaching-load tables.';
     error_log('Teaching load workflow initialization failed: ' . $exception->getMessage());
 }
 
 $roleStage = null;
-if (in_array($roleKey, $deanRoles, true)) { $roleStage = 'dean_review'; }
+if (in_array($roleKey, $chairRoles, true)) { $roleStage = 'chair_review'; }
+elseif (in_array($roleKey, $deanRoles, true)) { $roleStage = 'dean_review'; }
 elseif (in_array($roleKey, $registrarRoles, true)) { $roleStage = 'registrar_validation'; }
 elseif ($roleKey === 'vpaa') { $roleStage = 'vpaa_approval'; }
 
 $chairDepartment = '';
 if (in_array($roleKey, $chairRoles, true) && $pdo instanceof PDO) {
     try {
-        $mainDb = db();
+        $mainDb = function_exists('db') ? db() : null;
         $emailStmt = $mainDb instanceof PDO ? $mainDb->prepare('SELECT email FROM users WHERE id = ? LIMIT 1') : null;
         $emailStmt?->execute([$userId]);
         $chairEmail = strtolower(trim((string) ($emailStmt?->fetchColumn() ?: '')));
@@ -105,47 +120,67 @@ if ($pdo instanceof PDO && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
     try {
         if ($action === 'submit_load') {
-            if (!in_array($roleKey, $chairRoles, true)) throw new RuntimeException('Only the Program Chair can submit a teaching load.');
-            if ($chairDepartment === '') throw new RuntimeException('Your Program Chair account must have a linked faculty profile with a designated department before submitting loads.');
+            if (!in_array($roleKey, array_merge($chairRoles, ['faculty']), true)) throw new RuntimeException('Only Faculty or the Program Chair can submit a teaching load.');
 
             $facultyId = (int) ($_POST['faculty_id'] ?? 0);
             $termId = (int) ($_POST['term_id'] ?? 0);
-            $requestedUnits = (float) ($_POST['requested_units'] ?? 0);
+            $selectedSubjectIds = $_POST['subject_ids'] ?? [];
+            
+            // If faculty is submitting their own, get their ID from session
+            if ($roleKey === 'faculty' && $facultyId <= 0) {
+                 // Resolve faculty_id from user session (assume your auth handles this, but we'll do a quick lookup if needed)
+                 $facLookup = $pdo->prepare("SELECT faculty_id FROM faculty WHERE email = (SELECT email FROM users WHERE id = ?) LIMIT 1");
+                 $facLookup->execute([$userId]);
+                 $facultyId = (int) $facLookup->fetchColumn();
+            }
 
-            if ($facultyId <= 0 || $termId <= 0 || $requestedUnits <= 0) throw new RuntimeException('Choose a faculty member, term, and requested units.');
+            if ($facultyId <= 0 || $termId <= 0 || empty($selectedSubjectIds)) {
+                throw new RuntimeException('Choose a faculty member, term, and at least one subject.');
+            }
 
             $facultyStmt = $pdo->prepare("SELECT f.faculty_id, fp.user_id FROM faculty f JOIN faculty_profiles fp ON fp.id = (SELECT fp2.id FROM faculty_profiles fp2 WHERE fp2.user_id IS NOT NULL AND LOWER(TRIM(fp2.request_status)) = 'approved' AND ((f.email IS NOT NULL AND f.email <> '' AND LOWER(fp2.email) = LOWER(f.email)) OR fp2.faculty_id = f.faculty_no) ORDER BY (f.email IS NOT NULL AND f.email <> '' AND LOWER(fp2.email) = LOWER(f.email)) DESC LIMIT 1) WHERE f.faculty_id = ? AND f.profile_status = 'Active' LIMIT 1");
             $facultyStmt->execute([$facultyId]);
             $faculty = $facultyStmt->fetch(PDO::FETCH_ASSOC);
-            if (!$faculty) throw new RuntimeException('This faculty member needs an approved, linked faculty account before a load can be submitted for acknowledgement.');
-
-            $departmentCheck = $pdo->prepare("SELECT f.department_id, COUNT(*) AS match_count FROM faculty f JOIN departments d ON d.department_id = f.department_id WHERE f.faculty_id = ? AND (LOWER(TRIM(d.code)) = LOWER(?) OR LOWER(TRIM(d.name)) = LOWER(?)) GROUP BY f.department_id");
-            $departmentCheck->execute([$facultyId, $chairDepartment, $chairDepartment]);
-            $facultyDepartmentId = $departmentCheck->fetch(PDO::FETCH_ASSOC);
-            if (!$facultyDepartmentId || (int) $facultyDepartmentId['match_count'] !== 1) throw new RuntimeException('You can only submit teaching loads for faculty in your designated department.');
+            if (!$faculty) throw new RuntimeException('This faculty member needs an approved, linked faculty account.');
 
             $pendingStmt = $pdo->prepare("SELECT load_request_id FROM teaching_load_requests WHERE faculty_id = ? AND term_id = ? AND status <> 'Rejected' LIMIT 1");
             $pendingStmt->execute([$facultyId, $termId]);
             if ($pendingStmt->fetchColumn()) throw new RuntimeException('A teaching-load request already exists for this faculty member and term.');
 
+            // Calculate total units for selected subjects
+            $inClause = implode(',', array_fill(0, count($selectedSubjectIds), '?'));
+            $subjectQuery = $pdo->prepare("SELECT subject_id, units FROM subjects WHERE subject_id IN ($inClause)");
+            $subjectQuery->execute($selectedSubjectIds);
+            $selectedSubjectsData = $subjectQuery->fetchAll(PDO::FETCH_ASSOC);
+            
+            $totalUnits = 0;
+            foreach ($selectedSubjectsData as $sub) {
+                $totalUnits += (float)$sub['units'];
+            }
+
             $pdo->beginTransaction();
-            $insert = $pdo->prepare("INSERT INTO teaching_load_requests (faculty_id, term_id, total_units, status, submitted_at, workflow_stage, faculty_user_id, submitted_by_external_id) VALUES (?, ?, ?, 'Pending', NOW(), 'dean_review', ?, ?)");
-            $insert->execute([$facultyId, $termId, $requestedUnits, (int) $faculty['user_id'], (string) $userId]);
+            
+            // 1. Create Request
+            $insert = $pdo->prepare("INSERT INTO teaching_load_requests (faculty_id, term_id, total_units, status, submitted_at, workflow_stage, faculty_user_id, submitted_by_external_id) VALUES (?, ?, ?, 'Pending', NOW(), 'chair_review', ?, ?)");
+            $insert->execute([$facultyId, $termId, $totalUnits, (int) $faculty['user_id'], (string) $userId]);
             $requestId = (int) $pdo->lastInsertId();
             
-            $scheduleInsert = $pdo->prepare("INSERT INTO class_schedules (term_id, subject_id, faculty_id, section, units, day_pattern, time_start, time_end, status, has_conflict) VALUES (?, 1, ?, 'TBA', ?, NULL, NULL, NULL, 'Proposed', 0)");
-            $scheduleInsert->execute([$termId, $facultyId, $requestedUnits]);
-            $scheduleId = (int) $pdo->lastInsertId();
-
+            // 2. Create Schedules and Link Items
+            $scheduleInsert = $pdo->prepare("INSERT INTO class_schedules (term_id, subject_id, faculty_id, section, units, day_pattern, time_start, time_end, status, has_conflict) VALUES (?, ?, ?, 'TBA', ?, NULL, NULL, NULL, 'Proposed', 0)");
             $itemInsert = $pdo->prepare('INSERT INTO teaching_load_request_items (load_request_id, class_schedule_id, created_for_request) VALUES (?, ?, 1)');
-            $itemInsert->execute([$requestId, $scheduleId]);
 
-            smsTeachingLoadHistory($pdo, $requestId, 'program_chair', 'submitted', 'Submitted ' . $requestedUnits . ' units to Dean for review.');
+            foreach ($selectedSubjectsData as $sub) {
+                $scheduleInsert->execute([$termId, $sub['subject_id'], $facultyId, $sub['units']]);
+                $scheduleId = (int) $pdo->lastInsertId();
+                $itemInsert->execute([$requestId, $scheduleId]);
+            }
+
+            smsTeachingLoadHistory($pdo, $requestId, 'faculty_submission', 'submitted', 'Submitted ' . count($selectedSubjectsData) . ' subjects (' . $totalUnits . ' units) for Department Head review.');
             $pdo->commit();
             smsTeachingLoadRedirect('submitted');
         }
 
-        if (in_array($action, ['dean_approve', 'registrar_validate', 'vpaa_approve', 'faculty_acknowledge', 'reject'], true)) {
+        if (in_array($action, ['chair_approve', 'dean_approve', 'registrar_validate', 'vpaa_approve', 'faculty_acknowledge', 'reject'], true)) {
             $requestId = (int) ($_POST['load_request_id'] ?? 0);
             $remarks = trim((string) ($_POST['remarks'] ?? ''));
             if ($requestId <= 0) throw new RuntimeException('The teaching-load request was not found.');
@@ -163,7 +198,8 @@ if ($pdo instanceof PDO && $_SERVER['REQUEST_METHOD'] === 'POST') {
             $finalStatus = 'Pending';
             $authorized = false;
 
-            if ($action === 'dean_approve' && in_array($roleKey, $deanRoles, true) && $stage === 'dean_review') { $nextStage = 'registrar_validation'; $historyAction = 'dean_approved'; $authorized = true; }
+            if ($action === 'chair_approve' && in_array($roleKey, $chairRoles, true) && $stage === 'chair_review') { $nextStage = 'dean_review'; $historyAction = 'chair_approved'; $authorized = true; }
+            elseif ($action === 'dean_approve' && in_array($roleKey, $deanRoles, true) && $stage === 'dean_review') { $nextStage = 'registrar_validation'; $historyAction = 'dean_approved'; $authorized = true; }
             elseif ($action === 'registrar_validate' && in_array($roleKey, $registrarRoles, true) && $stage === 'registrar_validation') { $nextStage = $vpaaRequired ? 'vpaa_approval' : 'faculty_acknowledgement'; $historyAction = 'registrar_validated'; $authorized = true; }
             elseif ($action === 'vpaa_approve' && $roleKey === 'vpaa' && $vpaaRequired && $stage === 'vpaa_approval') { $nextStage = 'faculty_acknowledgement'; $historyAction = 'vpaa_approved'; $authorized = true; }
             elseif ($action === 'faculty_acknowledge' && $roleKey === 'faculty' && $stage === 'faculty_acknowledgement' && (int) $request['faculty_user_id'] === $userId) { $nextStage = 'completed'; $historyAction = 'faculty_acknowledged'; $finalStatus = 'Approved'; $authorized = true; }
@@ -186,7 +222,7 @@ if ($pdo instanceof PDO && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 $approverStmt = $pdo->prepare("SELECT performed_by_external_id FROM teaching_load_workflow_history WHERE load_request_id = ? AND action IN ('registrar_validated', 'vpaa_approved') ORDER BY history_id DESC LIMIT 1");
                 $approverStmt->execute([$requestId]);
                 $approverId = (string) ($approverStmt->fetchColumn() ?: '');
-                if ($approverId === '') throw new RuntimeException('The required academic-office approval record is missing; this load cannot be finalized.');
+                if ($approverId === '') throw new RuntimeException('The required academic-office approval record is missing.');
                 $approveAssignments = $pdo->prepare("UPDATE class_schedules cs JOIN teaching_load_request_items i ON i.class_schedule_id = cs.class_schedule_id SET cs.status = 'Approved', cs.approved_by_external_id = ?, cs.approved_at = NOW(), cs.updated_at = NOW() WHERE i.load_request_id = ? AND cs.status = 'Proposed'");
                 $approveAssignments->execute([$approverId, $requestId]);
                 $finalRecord = $pdo->prepare('INSERT INTO teaching_load_final_records (load_request_id, faculty_id, term_id, total_units, subject_count, assignments_json, acknowledged_by_external_id) VALUES (?, ?, ?, ?, ?, ?, ?)');
@@ -209,7 +245,8 @@ if ($pdo instanceof PDO && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
 if (isset($_GET['notice'])) {
     $notices = [
-        'submitted' => 'Teaching load submitted to the Dean.',
+        'submitted' => 'Teaching load submitted successfully. Awaiting Department Head review.',
+        'chair_approved' => 'Department Head approval recorded. The request is now with the Dean.',
         'dean_approved' => 'Dean approval recorded. The request is with the Registrar.',
         'registrar_validated' => $vpaaRequired ? 'Registrar validation recorded. The request is with the VP for Academic Affairs.' : 'Registrar validation recorded. The request is ready for faculty acknowledgement.',
         'vpaa_approved' => 'Final approval recorded. The request is ready for faculty acknowledgement.',
@@ -242,11 +279,22 @@ if ($pdo instanceof PDO) {
 
         $requestSql = "SELECT r.load_request_id, r.faculty_id, r.term_id, r.total_units, r.status, r.workflow_stage, r.submitted_at, r.faculty_user_id, f.first_name, f.last_name, f.faculty_no, t.academic_year, t.semester FROM teaching_load_requests r JOIN faculty f ON f.faculty_id = r.faculty_id JOIN academic_terms t ON t.term_id = r.term_id";
         $params = [];
-        if (in_array($roleKey, $chairRoles, true)) { $requestSql .= ' WHERE r.submitted_by_external_id = ?'; $params[] = (string) $userId; }
+        
+        if (in_array($roleKey, $chairRoles, true)) {
+            $facultyIds = array_column($facultyOptions, 'faculty_id');
+            if (empty($facultyIds)) {
+                $requestSql .= ' WHERE 1=0';
+            } else {
+                $marks = implode(',', array_fill(0, count($facultyIds), '?'));
+                $requestSql .= " WHERE r.faculty_id IN ($marks)";
+                $params = array_merge($params, $facultyIds);
+            }
+        }
         elseif (in_array($roleKey, $deanRoles, true)) { $requestSql .= ' WHERE (r.workflow_stage = ? OR r.workflow_stage IN (\'registrar_validation\', \'vpaa_approval\', \'faculty_acknowledgement\', \'completed\', \'rejected\'))'; $params[] = $roleStage; }
         elseif (in_array($roleKey, $registrarRoles, true)) { $requestSql .= ' WHERE (r.workflow_stage = ? OR r.workflow_stage IN (\'vpaa_approval\', \'faculty_acknowledgement\', \'completed\', \'rejected\'))'; $params[] = $roleStage; }
         elseif ($roleKey === 'vpaa') { $requestSql .= ' WHERE r.workflow_stage = ?'; $params[] = $roleStage; }
         else { $requestSql .= ' WHERE r.faculty_user_id = ?'; $params[] = $userId; }
+        
         $requestSql .= ' ORDER BY r.submitted_at DESC, r.load_request_id DESC LIMIT 300';
         $requestStmt = $pdo->prepare($requestSql);
         $requestStmt->execute($params);
@@ -278,4 +326,4 @@ if ($pdo instanceof PDO) {
     }
 }
 
-$stageLabels = ['dean_review' => 'Dean review', 'registrar_validation' => 'Registrar validation', 'vpaa_approval' => 'VPAA final approval', 'faculty_acknowledgement' => 'Faculty acknowledgement', 'completed' => 'Final record', 'rejected' => 'Rejected'];
+$stageLabels = ['chair_review' => 'Department Head Review', 'dean_review' => 'Dean review', 'registrar_validation' => 'Registrar validation', 'vpaa_approval' => 'VPAA final approval', 'faculty_acknowledgement' => 'Faculty acknowledgement', 'completed' => 'Final record', 'rejected' => 'Rejected'];
