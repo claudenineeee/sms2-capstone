@@ -283,6 +283,155 @@ foreach ($signatoryOfficesDef as $sKey => $sDef) {
     .clr-conduct-list li { position: relative; padding-left: 1.6rem; margin-bottom: 0.65rem; font-size: 0.92rem; line-height: 1.55; color: var(--bs-body-color); }
     .clr-conduct-list li::before { content: ""; position: absolute; left: 0.5rem; top: -0.1rem; color: #0d6efd; font-size: 1.25rem; font-weight: bold; }
     .clr-conduct-ack-box { background: rgba(13, 110, 253, 0.04); border: 1px solid rgba(13, 110, 253, 0.25); border-radius: 0.65rem; padding: 1rem 1.25rem; }
+
+    /* ── Dark Mode Compatibility ── */
+    [data-theme="dark"] .clr-flow-stepper,
+    [data-theme="dark"] .clr-card,
+    [data-theme="dark"] .office-card,
+    [data-theme="dark"] .clr-conduct-doc {
+        background: var(--sms-surface, rgba(18, 28, 52, 0.78)) !important;
+        border: 1px solid var(--sms-border, rgba(148, 163, 184, 0.18)) !important;
+        color: var(--sms-text, #cbd5e1);
+    }
+    [data-theme="dark"] .clr-flow-circle {
+        background: var(--sms-surface-solid, #121c34);
+        border-color: var(--sms-border, rgba(148, 163, 184, 0.24));
+        color: var(--sms-text-muted, #94a3b8);
+    }
+    [data-theme="dark"] .clr-info-value,
+    [data-theme="dark"] .clr-conduct-title,
+    [data-theme="dark"] .clr-conduct-section-label,
+    [data-theme="dark"] .clr-conduct-label,
+    [data-theme="dark"] .clr-conduct-para,
+    [data-theme="dark"] .clr-conduct-list li,
+    [data-theme="dark"] .office-checklist li {
+        color: var(--sms-text, #e2e8f0);
+    }
+    [data-theme="dark"] .clr-info-label,
+    [data-theme="dark"] .upload-hint-text {
+        color: var(--sms-text-muted, #94a3b8);
+    }
+    [data-theme="dark"] .clr-progress-bar-wrap,
+    [data-theme="dark"] .upload-progress-wrap {
+        background: rgba(148, 163, 184, 0.18);
+    }
+    [data-theme="dark"] .office-card-header {
+        background: linear-gradient(135deg, #1e3a8a, #1d4ed8) !important;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+    }
+    [data-theme="dark"] .office-card-header .clr-chip,
+    [data-theme="dark"] .card-header .clr-chip {
+        background: rgba(15, 23, 42, 0.85) !important;
+        border: 1px solid rgba(148, 163, 184, 0.25) !important;
+    }
+    [data-theme="dark"] .office-card-header .clr-chip-cleared    { color: #6ee7b7 !important; }
+    [data-theme="dark"] .office-card-header .clr-chip-ready      { color: #93c5fd !important; }
+    [data-theme="dark"] .office-card-header .clr-chip-review     { color: #7dd3fc !important; }
+    [data-theme="dark"] .office-card-header .clr-chip-deficiency { color: #fca5a5 !important; }
+    [data-theme="dark"] .office-card-header .clr-chip-onhold     { color: #fde68a !important; }
+    [data-theme="dark"] .office-card-header .clr-chip-pending    { color: #cbd5e1 !important; }
+
+    /* Locked Office Cards in Dark Mode */
+    [data-theme="dark"] .office-card.office-card-locked {
+        opacity: 0.88;
+        background-color: rgba(15, 23, 42, 0.72) !important;
+        border: 1px solid rgba(148, 163, 184, 0.16) !important;
+    }
+    [data-theme="dark"] .office-card.office-card-locked .office-card-header {
+        background: rgba(30, 41, 59, 0.92) !important;
+        background-color: rgba(30, 41, 59, 0.92) !important;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+    }
+    [data-theme="dark"] .office-card.office-card-locked .office-card-header .rounded-circle {
+        background-color: rgba(148, 163, 184, 0.18) !important;
+        color: #cbd5e1 !important;
+    }
+    [data-theme="dark"] .office-card.office-card-locked .office-card-header .rounded-circle i {
+        color: #cbd5e1 !important;
+    }
+    [data-theme="dark"] .office-card.office-card-locked .office-card-header .clr-chip-locked {
+        background: rgba(148, 163, 184, 0.18) !important;
+        color: #e2e8f0 !important;
+        border: 1px solid rgba(148, 163, 184, 0.28) !important;
+    }
+    [data-theme="dark"] .office-card.office-card-locked .office-upload-zone {
+        background-color: rgba(15, 23, 42, 0.55) !important;
+        border-color: rgba(148, 163, 184, 0.20) !important;
+    }
+    [data-theme="dark"] .office-upload-zone {
+        background: rgba(15, 23, 42, 0.45);
+        border-color: rgba(148, 163, 184, 0.22);
+    }
+    [data-theme="dark"] .office-upload-zone:not(.upload-blocked):hover {
+        background: rgba(59, 130, 246, 0.10);
+        border-color: rgba(96, 165, 250, 0.55);
+    }
+    [data-theme="dark"] .btn-upload-choose {
+        background: rgba(59, 130, 246, 0.18);
+        color: #93c5fd;
+        border-color: rgba(96, 165, 250, 0.35);
+    }
+    [data-theme="dark"] .btn-upload-choose:hover {
+        background: rgba(59, 130, 246, 0.28);
+        color: #ffffff;
+    }
+    [data-theme="dark"] .upload-file-preview {
+        background: rgba(15, 23, 42, 0.65);
+        border-color: rgba(248, 113, 113, 0.28);
+        color: #f1f5f9;
+    }
+    [data-theme="dark"] .office-deficiency-box {
+        background: rgba(239, 68, 68, 0.14);
+        border-color: rgba(248, 113, 113, 0.30);
+        color: #fca5a5;
+    }
+    [data-theme="dark"] .office-onhold-box {
+        background: rgba(245, 158, 11, 0.14);
+        border-color: rgba(251, 191, 36, 0.30);
+        color: #fde68a;
+    }
+
+    /* Submit Attached Files Bar & Subtle Bootstrap Tokens in Dark Mode */
+    [data-theme="dark"] .clr-page .bg-primary-subtle,
+    [data-theme="dark"] #resubmitBar .bg-primary-subtle,
+    [data-theme="dark"] .upload-staged-box .bg-primary-subtle {
+        background-color: rgba(37, 99, 235, 0.16) !important;
+        border-color: rgba(96, 165, 250, 0.32) !important;
+        color: #e2e8f0 !important;
+    }
+    [data-theme="dark"] .clr-page .text-primary-emphasis {
+        color: #93c5fd !important;
+    }
+    [data-theme="dark"] .clr-page .bg-success-subtle {
+        background-color: rgba(16, 185, 129, 0.16) !important;
+        border-color: rgba(52, 211, 153, 0.30) !important;
+    }
+    [data-theme="dark"] .clr-page .bg-secondary-subtle {
+        background-color: rgba(148, 163, 184, 0.16) !important;
+        border-color: rgba(148, 163, 184, 0.25) !important;
+        color: #cbd5e1 !important;
+    }
+    [data-theme="dark"] .clr-page .bg-body-secondary,
+    [data-theme="dark"] .clr-page .bg-body-tertiary {
+        background-color: rgba(15, 23, 42, 0.55) !important;
+        color: var(--sms-text, #cbd5e1) !important;
+    }
+    [data-theme="dark"] .clr-page .bg-body {
+        background-color: var(--sms-surface, rgba(18, 28, 52, 0.78)) !important;
+    }
+    [data-theme="dark"] .clr-declaration {
+        background: rgba(15, 23, 42, 0.45);
+    }
+    [data-theme="dark"] .clr-form-footer {
+        background: rgba(15, 23, 42, 0.65);
+    }
+    /* Keep handwritten signature pads & signature previews white so black ink stays visible */
+    [data-theme="dark"] .signature-pad-container,
+    [data-theme="dark"] .signature-preview-img,
+    [data-theme="dark"] #officeSignaturesGrid .bg-white {
+        background-color: #ffffff !important;
+        color: #334155 !important;
+    }
 </style>
 
 <?php renderBreadcrumbs($breadcrumbs); ?>

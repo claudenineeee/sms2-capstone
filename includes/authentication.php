@@ -95,7 +95,7 @@ function requireAuth(): void
                 $stmt = $pdo->prepare('SELECT status FROM users WHERE id = ? LIMIT 1');
                 $stmt->execute([$userId]);
                 $status = strtolower(trim((string) ($stmt->fetchColumn() ?? '')));
-                
+
                 if ($status !== 'active') {
                     logout();
                     $_SESSION['flash_login_error'] = str_contains($status, 'pending')
@@ -128,14 +128,14 @@ function getCurrentUserName(): string
 
     // Map of roles that should display their Role Title instead of Personal Name
     $adminRoleTitles = [
-        'faculty_admin'      => 'Faculty Admin',
-        'admin'              => 'Faculty Admin',
-        'dean'               => 'Dean',
-        'program_chair'      => 'Program Chair',
-        'vpaa'               => 'VP for Academic Affairs',
-        'department_head'    => 'Department Head',
-        'dept_head'          => 'Department Head',
-        'secretary'          => 'Secretary',
+        'faculty_admin' => 'Faculty Admin',
+        'admin' => 'Faculty Admin',
+        'dean' => 'Dean',
+        'program_chair' => 'Program Chair',
+        'vpaa' => 'VP for Academic Affairs',
+        'department_head' => 'Department Head',
+        'dept_head' => 'Department Head',
+        'secretary' => 'Secretary',
         'monitoring_officer' => 'Monitoring Officer',
     ];
 
@@ -181,30 +181,30 @@ function smsDefaultModulesForRole(string $roleKey): array
 {
     $roleKey = smsNormalizeRoleKey($roleKey);
     $defaults = [
-        'superadmin'               => ['user-management', 'student_portal'],
-        'admin'                    => ['user-management'],
-        'admission'                => ['enrollment'],
-        'student'                  => ['student_portal'],
-        'registrar'                => ['registrar', 'curriculum', 'scheduling'],
-        'registrar_clearance'      => ['faculty'],  // Clearance-only: faculty module
-        'crad_officer'             => ['crad'],
-        'research_coordinator'     => ['crad'],
-        'hr_clearance'             => ['faculty'],  // HR clearance: faculty module
-        'finance_office'           => ['faculty'],  // Finance clearance: faculty module
-        'library_clearance'        => ['faculty'],  // Library clearance: faculty module
-        'property_custodian_office'=> ['faculty'],  // Property clearance: faculty module
-        'adviser'                  => ['faculty'],
-        'panel'                    => ['faculty'],
-        'it_office'                => ['lms'],
-        'osa'                      => ['cocurricular'],
-        'qa'                       => ['accreditation'],
+        'superadmin' => ['user-management', 'student_portal'],
+        'admin' => ['user-management'],
+        'admission' => ['enrollment'],
+        'student' => ['student_portal'],
+        'registrar' => ['registrar', 'curriculum', 'scheduling'],
+        'registrar_clearance' => ['faculty'],  // Clearance-only: faculty module
+        'crad_officer' => ['crad'],
+        'research_coordinator' => ['crad'],
+        'hr_clearance' => ['faculty'],  // HR clearance: faculty module
+        'finance_office' => ['faculty'],  // Finance clearance: faculty module
+        'library_clearance' => ['faculty'],  // Library clearance: faculty module
+        'property_custodian_office' => ['faculty'],  // Property clearance: faculty module
+        'adviser' => ['faculty'],
+        'panel' => ['faculty'],
+        'it_office' => ['lms'],
+        'osa' => ['cocurricular'],
+        'qa' => ['accreditation'],
         // Faculty module sub-roles
-        'dean'               => ['faculty'],
-        'department_head'    => ['faculty'],
-        'secretary'          => ['faculty'],
+        'dean' => ['faculty'],
+        'department_head' => ['faculty'],
+        'secretary' => ['faculty'],
         'monitoring_officer' => ['faculty'],
-        'faculty'            => ['faculty'],
-        'teacher'            => ['faculty'],
+        'faculty' => ['faculty'],
+        'teacher' => ['faculty'],
     ];
 
     return $defaults[$roleKey] ?? [];
@@ -344,7 +344,7 @@ function getVisibleModules(array $modules): array
     if (in_array('student_portal', $allowedModules, true) && !isset($visible['student_portal'])) {
         $visible['student_portal'] = [
             'label' => 'Student Portal',
-            'icon'  => 'fa-user-graduate',
+            'icon' => 'fa-user-graduate',
             'groups' => [
                 'Overview' => ['dashboard'],
                 'Student Information' => ['my-profile', 'student-id'],
@@ -373,7 +373,7 @@ function getVisibleModules(array $modules): array
         $roleReports = smsReportsForRole();
         $visible['reports-analytics']['pages'] = array_map(
             static fn(array $report): array => [
-                'slug'  => $report['slug'],
+                'slug' => $report['slug'],
                 'title' => $report['title'],
             ],
             $roleReports
@@ -387,7 +387,7 @@ function smsResearchCoordinatorCradModule(): array
 {
     return [
         'label' => 'Research Coordinator',
-        'icon'  => 'fa-microscope',
+        'icon' => 'fa-microscope',
         'groups' => [
             'Approved Research' => [
                 'approved-research',
@@ -427,14 +427,14 @@ function smsFacultySidebarPages(): array
 
     if (in_array($roleKey, ['dean'], true)) {
         return [
-            ['label' => 'Faculty Profile',        'url' => 'faculty-profile.php'],
-            ['label' => 'Faculty Directory',       'url' => 'faculty-directory.php'],
-            ['label' => 'Teaching History',        'url' => 'teaching-history.php'],
-            ['label' => 'Subject Load Tracker',    'url' => 'subject-load-tracker.php'],
-            ['label' => 'Attendance Monitoring',   'url' => 'attendance-monitoring.php'],
+            ['label' => 'Faculty Profile', 'url' => 'faculty-profile.php'],
+            ['label' => 'Faculty Directory', 'url' => 'faculty-directory.php'],
+            ['label' => 'Teaching History', 'url' => 'teaching-history.php'],
+            ['label' => 'Subject Load Tracker', 'url' => 'subject-load-tracker.php'],
+            ['label' => 'Attendance Monitoring', 'url' => 'attendance-monitoring.php'],
             ['label' => 'Leave Application & Approval', 'url' => 'leave-application-approval.php'],
-            ['label' => 'Evaluation Summary',      'url' => 'evaluation-summary.php'],
-            ['label' => 'Clearance System',        'url' => 'clearance-system.php'],
+            ['label' => 'Evaluation Summary', 'url' => 'evaluation-summary.php'],
+            ['label' => 'Clearance System', 'url' => 'clearance-system.php'],
         ];
     }
 
@@ -467,7 +467,7 @@ function smsPostLoginRedirectUrl(): string
     if (in_array($roleKey, ['monitoring_officer'], true)) {
         return BASE_URL . '/modules/faculty/views/monitoring-officer/dashboard.php';
     }
-    
+
     if (in_array($roleKey, ['faculty', 'teacher'], true)) {
         return BASE_URL . '/modules/faculty/views/faculty/dashboard.php';
     }
@@ -1301,14 +1301,7 @@ function smsLoginAttempt(string $username, string $password): array
 //     return smsCompleteLoginSession($user, $username);
 // }
 {
-    $pack = static function (
-        string $code,
-        string $message,
-        string $alert = 'danger',
-        bool $showReset = false,
-        bool $locked = false,
-        ?string $lockedUntil = null
-    ): array {
+    $pack = static function (string $code, string $message, string $alert = 'danger', bool $showReset = false, bool $locked = false, ?string $lockedUntil = null): array {
         return [
             'ok' => false,
             'code' => $code,
@@ -1473,6 +1466,8 @@ function smsLoginAttempt(string $username, string $password): array
     smsRegisterSuccessfulLogin($user);
     smsClearLoginThrottle($username);
 
+    return smsCompleteLoginSession($user, $username);
+
     // Store 2FA pending state
     $_SESSION['pending_2fa'] = [
         'user_id' => (int) $user['id'],
@@ -1539,12 +1534,12 @@ function smsCompleteLoginSession(array $user, string $username = ''): array
 
     // Admin role title lookup table
     $adminRoleTitles = [
-        'faculty_admin'      => 'Faculty Admin',
-        'admin'              => 'Faculty Admin',
-        'dean'               => 'Dean',
-        'department_head'    => 'Department Head',
-        'dept_head'          => 'Department Head',
-        'secretary'          => 'Secretary',
+        'faculty_admin' => 'Faculty Admin',
+        'admin' => 'Faculty Admin',
+        'dean' => 'Dean',
+        'department_head' => 'Department Head',
+        'dept_head' => 'Department Head',
+        'secretary' => 'Secretary',
         'monitoring_officer' => 'Monitoring Officer',
     ];
 
@@ -1564,7 +1559,7 @@ function smsCompleteLoginSession(array $user, string $username = ''): array
                     $profStmt = $facultyPdo->prepare("SELECT first_name, last_name FROM faculty_db.faculty_profiles WHERE user_id = ?");
                     $profStmt->execute([(int) $user['id']]);
                     $prof = $profStmt->fetch(PDO::FETCH_ASSOC);
-                    
+
                     if (!empty($prof['first_name']) || !empty($prof['last_name'])) {
                         $displayName = trim(($prof['first_name'] ?? '') . ' ' . ($prof['last_name'] ?? ''));
                     }
@@ -1576,7 +1571,7 @@ function smsCompleteLoginSession(array $user, string $username = ''): array
 
         // Guaranteed Fallback: If still an email or empty, strip email handle
         if ($displayName === '' || str_contains($displayName, '@')) {
-            $rawHandle   = str_contains($displayName, '@') ? explode('@', $displayName)[0] : ($user['username'] ?? 'User');
+            $rawHandle = str_contains($displayName, '@') ? explode('@', $displayName)[0] : ($user['username'] ?? 'User');
             $displayName = ucwords(str_replace(['.', '_', '-'], ' ', $rawHandle));
         }
     }
@@ -1584,14 +1579,14 @@ function smsCompleteLoginSession(array $user, string $username = ''): array
     // -------------------------------------------------------------
     // 2. Set Session Variables
     // -------------------------------------------------------------
-    $_SESSION['user_id']               = (int) $user['id'];
-    $_SESSION['user_name']             = $displayName;
-    $_SESSION['user_role']             = (string) ($user['role_label'] ?? $user['role_key']);
-    $_SESSION['user_role_key']         = (string) $user['role_key'];
-    $_SESSION['user_email']            = (string) $user['email'];
-    $_SESSION['must_change_password']  = (int) ($user['must_change_password'] ?? 0);
-    $_SESSION['last_activity']         = time();
-    $_SESSION['login_at']              = time();
+    $_SESSION['user_id'] = (int) $user['id'];
+    $_SESSION['user_name'] = $displayName;
+    $_SESSION['user_role'] = (string) ($user['role_label'] ?? $user['role_key']);
+    $_SESSION['user_role_key'] = (string) $user['role_key'];
+    $_SESSION['user_email'] = (string) $user['email'];
+    $_SESSION['must_change_password'] = (int) ($user['must_change_password'] ?? 0);
+    $_SESSION['last_activity'] = time();
+    $_SESSION['login_at'] = time();
 
     // changes
     try {
@@ -1609,19 +1604,19 @@ function smsCompleteLoginSession(array $user, string $username = ''): array
 
             if ($deptData) {
                 $resolvedDept = trim((string) ($deptData['designated_department'] ?? $deptData['department'] ?? ''));
-                $_SESSION['department_id']   = !empty($deptData['department_id']) ? (int) $deptData['department_id'] : null;
+                $_SESSION['department_id'] = !empty($deptData['department_id']) ? (int) $deptData['department_id'] : null;
                 $_SESSION['department_name'] = $resolvedDept !== '' ? $resolvedDept : null;
-                $_SESSION['department']      = $resolvedDept !== '' ? $resolvedDept : null;
+                $_SESSION['department'] = $resolvedDept !== '' ? $resolvedDept : null;
             } else {
-                $_SESSION['department_id']   = null;
+                $_SESSION['department_id'] = null;
                 $_SESSION['department_name'] = null;
-                $_SESSION['department']      = null;
+                $_SESSION['department'] = null;
             }
         }
     } catch (Throwable $e) {
-        $_SESSION['department_id']   = null;
+        $_SESSION['department_id'] = null;
         $_SESSION['department_name'] = null;
-        $_SESSION['department']      = null;
+        $_SESSION['department'] = null;
     }
 
     unset($_SESSION['presence_touched_at']);
@@ -1646,12 +1641,12 @@ function smsCompleteLoginSession(array $user, string $username = ''): array
     );
 
     return [
-        'ok'           => true,
-        'code'         => 'ok',
-        'message'      => '',
-        'alert'        => 'success',
-        'show_reset'   => false,
-        'locked'       => false,
+        'ok' => true,
+        'code' => 'ok',
+        'message' => '',
+        'alert' => 'success',
+        'show_reset' => false,
+        'locked' => false,
         'locked_until' => null,
     ];
 }
@@ -1753,10 +1748,10 @@ function smsSetUserPassword(int $userId, string $newPassword, bool $forceChange 
              failed_login_attempts = 0, locked_until = NULL
          WHERE id = ?'
     )->execute([
-        password_hash($newPassword, PASSWORD_DEFAULT),
-        $forceChange ? 1 : 0,
-        $userId,
-    ]);
+                password_hash($newPassword, PASSWORD_DEFAULT),
+                $forceChange ? 1 : 0,
+                $userId,
+            ]);
 
     return true;
 }

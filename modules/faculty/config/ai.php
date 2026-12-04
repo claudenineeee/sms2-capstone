@@ -1,11 +1,8 @@
 <?php
 /**
- * AI config — loads .env values for the AI service.
- * Never expose the key to the frontend.
+ * AI config — loads .env and environment values for the AI service.
+ * Never expose keys to the frontend.
  */
-if (file_exists(__DIR__ . '/ai.php')) {
-    require_once __DIR__ . '/ai.php';
-}
 if (!function_exists('ai_load_env')) {
     function ai_load_env(): array {
         static $env = null;
@@ -14,15 +11,26 @@ if (!function_exists('ai_load_env')) {
         $env = [];
         // ai.php lives at: modules/faculty/config/ai.php
         // dirname(__DIR__, 3) climbs: config -> faculty -> modules -> sms2-capstone
-        $envPath = dirname(__DIR__, 3) . '/.env';
+        $rootDir = dirname(__DIR__, 3);
+        $candidates = [
+            $rootDir . '/.env',
+            $rootDir . '/config/.env',
+            $rootDir . '/modules/faculty/hostforge_db/primary-db (2).env',
+        ];
 
-        if (is_file($envPath)) {
-            foreach (file($envPath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
+        foreach ($candidates as $envPath) {
+            if (!is_file($envPath) || !is_readable($envPath)) continue;
+            $lines = @file($envPath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+            if ($lines === false) continue;
+            foreach ($lines as $line) {
                 $line = trim($line);
                 if ($line === '' || $line[0] === '#') continue;
                 if (!str_contains($line, '=')) continue;
                 [$k, $v] = explode('=', $line, 2);
-                $env[trim($k)] = trim($v, " \t\n\r\0\x0B\"'");
+                $k = trim($k);
+                if (!array_key_exists($k, $env)) {
+                    $env[$k] = trim($v, " \t\n\r\0\x0B\"'");
+                }
             }
         }
 
@@ -32,7 +40,17 @@ if (!function_exists('ai_load_env')) {
 
 if (!function_exists('ai_config')) {
     function ai_config(string $key, ?string $default = null): ?string {
+        $val = getenv($key);
+        if ($val !== false && $val !== '') {
+            return (string) $val;
+        }
+        if (isset($_ENV[$key]) && $_ENV[$key] !== '') {
+            return (string) $_ENV[$key];
+        }
+        if (isset($_SERVER[$key]) && $_SERVER[$key] !== '') {
+            return (string) $_SERVER[$key];
+        }
         $env = ai_load_env();
-        return $env[$key] ?? $default;
+        return isset($env[$key]) && $env[$key] !== '' ? $env[$key] : $default;
     }
 }

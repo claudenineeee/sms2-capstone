@@ -78,8 +78,8 @@ if ($hasDeanDepartments && $pdo instanceof PDO) {
                 f.profile_status,
                 d.code AS dept_code,
                 d.name AS dept_name
-            FROM faculty_db.faculty f
-            LEFT JOIN faculty_db.departments d ON d.department_id = f.department_id
+            FROM faculty f
+            LEFT JOIN departments d ON d.department_id = f.department_id
             WHERE f.department_id IN ($deptList)
               AND f.profile_status = 'Active'
               AND f.position IN ($positionIn)
@@ -105,7 +105,7 @@ if ($hasDeanDepartments && $pdo instanceof PDO) {
                     e.rating_label,
                     e.eval_count,
                     e.submitted_at
-                FROM faculty_db.evaluations e
+                FROM evaluations e
                 WHERE e.faculty_id IN ($facultyIdList)
                   AND e.submitted_at >= DATE_SUB(CURDATE(), INTERVAL 12 MONTH)
                 ORDER BY e.submitted_at DESC
@@ -122,7 +122,7 @@ if ($hasDeanDepartments && $pdo instanceof PDO) {
                 $evalIdList = implode(',', $evalIds);
                 $fbStmt = $pdo->query("
                     SELECT evaluation_id, strength_comment, improvement_comment
-                    FROM faculty_db.evaluation_feedback
+                    FROM evaluation_feedback
                     WHERE evaluation_id IN ($evalIdList)
                 ");
                 foreach ($fbStmt->fetchAll(PDO::FETCH_ASSOC) as $r) {

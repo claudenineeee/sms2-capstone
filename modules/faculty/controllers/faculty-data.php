@@ -26,7 +26,7 @@ if (!function_exists('facultyDb')) {
         $host = getenv('DB_HOST') ?: (defined('DB_HOST') ? DB_HOST : 'localhost');
         $user = getenv('DB_USERNAME') ?: (defined('DB_USER') ? DB_USER : 'root');
         $pass = getenv('DB_PASSWORD') ?: (defined('DB_PASS') ? DB_PASS : '');
-        $name = getenv('DB_DATABASE') ?: (defined('FACULTY_DB_NAME') ? FACULTY_DB_NAME : 'faculty_db');
+        $name = getenv('DB_DATABASE') ?: (defined('DB_NAME') ? DB_NAME : 'sms2_db');
         $port = (int)(getenv('DB_PORT') ?: 3306);
 
         try {
