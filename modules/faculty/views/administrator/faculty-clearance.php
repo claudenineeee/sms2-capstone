@@ -206,12 +206,32 @@ require_once ROOT_PATH . '/includes/layout-start.php';
   :root {
     --fcm-bg: #f8fafc;
     --fcm-card-bg: #ffffff;
+    --fcm-card-subtle: #f8fafc;
     --fcm-border: #e2e8f0;
+    --fcm-border-soft: #f1f5f9;
     --fcm-text-main: #0f172a;
+    --fcm-text-body: #334155;
     --fcm-text-muted: #64748b;
+    --fcm-text-faint: #94a3b8;
     --fcm-primary: #1d4ed8;
     --fcm-primary-hover: #1e40af;
     --fcm-primary-light: #eff6ff;
+    --fcm-navy: #0f2d5e;
+  }
+
+  [data-theme="dark"] {
+    --fcm-bg: transparent;
+    --fcm-card-bg: var(--sms-surface-solid, #121c34);
+    --fcm-card-subtle: rgba(15, 23, 42, 0.65);
+    --fcm-border: rgba(148, 163, 184, 0.20);
+    --fcm-border-soft: rgba(148, 163, 184, 0.12);
+    --fcm-text-main: #f8fafc;
+    --fcm-text-body: #cbd5e1;
+    --fcm-text-muted: #94a3b8;
+    --fcm-text-faint: #64748b;
+    --fcm-primary: #60a5fa;
+    --fcm-primary-hover: #3b82f6;
+    --fcm-primary-light: rgba(59, 130, 246, 0.16);
     --fcm-navy: #0f2d5e;
   }
 
@@ -235,7 +255,7 @@ require_once ROOT_PATH . '/includes/layout-start.php';
   .fcm-header-title {
     font-size: 1.85rem;
     font-weight: 800;
-    color: #0f172a;
+    color: var(--fcm-text-main);
     letter-spacing: -0.02em;
     margin-bottom: 4px;
   }
@@ -246,9 +266,21 @@ require_once ROOT_PATH . '/includes/layout-start.php';
     margin-bottom: 0;
   }
 
+  .fcm-btn-outline {
+    background: var(--fcm-card-bg);
+    color: var(--fcm-text-body);
+    border-color: var(--fcm-border);
+  }
+
+  .fcm-btn-outline:hover {
+    background: var(--fcm-card-subtle);
+    color: var(--fcm-text-main);
+    border-color: var(--fcm-primary);
+  }
+
   /* Admin Workflow Bar */
   .fcm-workflow-bar {
-    background: #f1f5f9;
+    background: var(--fcm-card-subtle);
     border-radius: 50px;
     padding: 6px 14px;
     display: inline-flex;
@@ -308,8 +340,8 @@ require_once ROOT_PATH . '/includes/layout-start.php';
 
   /* KPI Cards */
   .fcm-kpi-card {
-    background: #ffffff;
-    border: 1px solid #e8edf2;
+    background: var(--fcm-card-bg);
+    border: 1px solid var(--fcm-border);
     border-left: 5px solid var(--kpi-accent, #2563eb);
     border-radius: 10px;
     padding: 14px 16px 14px 16px;
@@ -324,6 +356,10 @@ require_once ROOT_PATH . '/includes/layout-start.php';
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.07);
   }
 
+  [data-theme="dark"] .fcm-kpi-card:hover {
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+  }
+
   .fcm-kpi-card.active-kpi {
     box-shadow: 0 0 0 2px var(--kpi-accent, #2563eb);
   }
@@ -335,7 +371,7 @@ require_once ROOT_PATH . '/includes/layout-start.php';
     width: 22px;
     height: 22px;
     border-radius: 5px;
-    background: #f1f5f9;
+    background: var(--fcm-card-subtle);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -371,7 +407,7 @@ require_once ROOT_PATH . '/includes/layout-start.php';
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: #94a3b8;
+    color: var(--fcm-text-muted);
     margin-bottom: 2px;
     padding-right: 26px;
   }
@@ -379,7 +415,7 @@ require_once ROOT_PATH . '/includes/layout-start.php';
   .fcm-kpi-val {
     font-size: 2rem;
     font-weight: 800;
-    color: #0f172a;
+    color: var(--fcm-text-main);
     letter-spacing: -0.04em;
     line-height: 1.05;
     margin-bottom: 3px;
@@ -393,12 +429,16 @@ require_once ROOT_PATH . '/includes/layout-start.php';
 
   /* Sections */
   .fcm-panel {
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
+    background: var(--fcm-card-bg);
+    border: 1px solid var(--fcm-border);
     border-radius: 18px;
     padding: 24px;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
     margin-bottom: 24px;
+  }
+
+  [data-theme="dark"] .fcm-panel {
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.28);
   }
 
   .fcm-panel-header {
@@ -413,7 +453,7 @@ require_once ROOT_PATH . '/includes/layout-start.php';
   .fcm-panel-title {
     font-size: 1.12rem;
     font-weight: 700;
-    color: #0f172a;
+    color: var(--fcm-text-main);
     margin-bottom: 2px;
   }
 
@@ -471,29 +511,43 @@ require_once ROOT_PATH . '/includes/layout-start.php';
   .fcm-search-input {
     width: 100%;
     padding: 8px 14px 8px 38px;
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--fcm-border);
     border-radius: 10px;
     font-size: 0.84rem;
-    background: #ffffff;
-    color: #0f172a;
+    background: var(--fcm-card-subtle);
+    color: var(--fcm-text-main);
     transition: all 0.2s;
+  }
+
+  .fcm-search-input::placeholder {
+    color: var(--fcm-text-muted);
   }
 
   .fcm-search-input:focus {
     outline: none;
     border-color: #3b82f6;
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
   }
 
   .fcm-filter-select {
     padding: 8px 32px 8px 14px;
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--fcm-border);
     border-radius: 10px;
     font-size: 0.84rem;
-    background-color: #ffffff;
-    color: #334155;
+    background-color: var(--fcm-card-subtle);
+    color: var(--fcm-text-body);
     font-weight: 500;
     cursor: pointer;
+  }
+
+  [data-theme="dark"] .fcm-filter-select option {
+    background-color: #0f172a;
+    color: #f8fafc;
+  }
+
+  .fcm-more-filters-box {
+    background: var(--fcm-card-subtle);
+    border: 1px dashed var(--fcm-border);
   }
 
   /* Monitoring Table */
@@ -508,9 +562,9 @@ require_once ROOT_PATH . '/includes/layout-start.php';
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: #64748b;
+    color: var(--fcm-text-muted);
     padding: 12px 14px;
-    border-bottom: 1.5px solid #e2e8f0;
+    border-bottom: 1.5px solid var(--fcm-border);
     background: transparent;
   }
 
@@ -519,14 +573,24 @@ require_once ROOT_PATH . '/includes/layout-start.php';
   }
 
   .fcm-table tbody tr:hover {
-    background: #f8fafc;
+    background: var(--fcm-card-subtle);
   }
 
   .fcm-table tbody td {
     padding: 14px 14px;
     vertical-align: middle;
     font-size: 0.84rem;
-    border-bottom: 1px solid #f1f5f9;
+    color: var(--fcm-text-body);
+    border-bottom: 1px solid var(--fcm-border-soft);
+  }
+
+  .fcm-cell-text {
+    font-size: 0.83rem;
+    color: var(--fcm-text-body);
+  }
+
+  .fcm-progress-track {
+    background: var(--fcm-border);
   }
 
   /* Badges */
@@ -607,14 +671,14 @@ require_once ROOT_PATH . '/includes/layout-start.php';
     align-items: center;
     justify-content: space-between;
     padding: 14px 16px;
-    border: 1px solid #f1f5f9;
+    border: 1px solid var(--fcm-border-soft);
     border-radius: 12px;
     margin-bottom: 10px;
     transition: background 0.15s;
   }
 
   .fcm-attn-card:hover {
-    background: #f8fafc;
+    background: var(--fcm-card-subtle);
   }
 
   .fcm-attn-icon {
@@ -629,9 +693,9 @@ require_once ROOT_PATH . '/includes/layout-start.php';
   }
 
   .fcm-attn-btn {
-    border: 1px solid #cbd5e1;
-    background: #ffffff;
-    color: #334155;
+    border: 1px solid var(--fcm-border);
+    background: var(--fcm-card-bg);
+    color: var(--fcm-text-body);
     border-radius: 8px;
     padding: 5px 14px;
     font-size: 0.75rem;
@@ -641,9 +705,9 @@ require_once ROOT_PATH . '/includes/layout-start.php';
   }
 
   .fcm-attn-btn:hover {
-    border-color: #2563eb;
-    color: #2563eb;
-    background: #eff6ff;
+    border-color: var(--fcm-primary);
+    color: var(--fcm-primary);
+    background: var(--fcm-primary-light);
   }
 
   /* Activity item */
@@ -652,7 +716,7 @@ require_once ROOT_PATH . '/includes/layout-start.php';
     align-items: flex-start;
     justify-content: space-between;
     padding: 12px 0;
-    border-bottom: 1px solid #f1f5f9;
+    border-bottom: 1px solid var(--fcm-border-soft);
   }
 
   .fcm-act-item:last-child {
@@ -663,8 +727,8 @@ require_once ROOT_PATH . '/includes/layout-start.php';
     width: 32px;
     height: 32px;
     border-radius: 50%;
-    background: #eff6ff;
-    color: #2563eb;
+    background: var(--fcm-primary-light);
+    color: var(--fcm-primary);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -675,8 +739,8 @@ require_once ROOT_PATH . '/includes/layout-start.php';
 
   /* Report Selectable Cards */
   .fcm-report-box {
-    background: #ffffff;
-    border: 1.5px solid #e2e8f0;
+    background: var(--fcm-card-bg);
+    border: 1.5px solid var(--fcm-border);
     border-radius: 14px;
     padding: 16px 18px;
     display: flex;
@@ -688,22 +752,29 @@ require_once ROOT_PATH . '/includes/layout-start.php';
   }
 
   .fcm-report-box:hover {
-    border-color: #2563eb;
-    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.08);
+    border-color: var(--fcm-primary);
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.12);
   }
 
   .fcm-report-box.active-report {
-    border-color: #2563eb;
-    background: #f8fafc;
-    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
+    border-color: var(--fcm-primary);
+    background: var(--fcm-primary-light);
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.22);
   }
 
   /* Slide-over Drawer (Offcanvas) */
   .fcm-drawer {
     width: 740px !important;
     max-width: 95vw;
+    background: var(--fcm-card-bg);
+    color: var(--fcm-text-main);
     box-shadow: -10px 0 40px rgba(0, 0, 0, 0.15);
-    border-left: 1px solid #e2e8f0;
+    border-left: 1px solid var(--fcm-border);
+  }
+
+  .fcm-info-grid {
+    background: var(--fcm-card-subtle);
+    border: 1px solid var(--fcm-border);
   }
 
   .fcm-navy-banner {
@@ -715,23 +786,83 @@ require_once ROOT_PATH . '/includes/layout-start.php';
   }
 
   .fcm-req-card {
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--fcm-border);
     border-radius: 14px;
     padding: 16px 18px;
     margin-bottom: 12px;
-    background: #ffffff;
+    background: var(--fcm-card-bg);
     transition: all 0.18s;
   }
 
   .fcm-req-card:hover {
-    border-color: #cbd5e1;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+    border-color: var(--fcm-primary);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
   }
+
+  /* Requirement Cards in Drawer */
+  .fcm-req-item {
+    background: var(--fcm-card-bg);
+    border: 1px solid var(--fcm-border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    transition: box-shadow 0.18s, border-color 0.18s;
+  }
+  .fcm-req-item:hover {
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+  }
+  .fcm-req-item.is-approved { border-color: #bbf7d0; }
+  .fcm-req-item.is-denied   { border-color: #fecaca; }
+  .fcm-req-item.is-review   { border-color: #bfdbfe; }
+  .fcm-req-item.is-pending  { border-color: var(--fcm-border); }
+
+  .fcm-req-action-bar {
+    border-top: 1px solid var(--fcm-border-soft);
+  }
+
+  .fcm-req-icon-box {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+    flex-shrink: 0;
+  }
+  .fcm-req-icon-approved { background: #f0fdf4; color: #16a34a; }
+  .fcm-req-icon-denied   { background: #fef2f2; color: #dc2626; }
+  .fcm-req-icon-review   { background: #eff6ff; color: #2563eb; }
+  .fcm-req-icon-pending  { background: #fffbeb; color: #d97706; }
+
+  .fcm-req-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.73rem;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-weight: 600;
+  }
+  .fcm-req-pill-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .fcm-req-pill-approved { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+  .fcm-req-pill-approved .fcm-req-pill-dot { background: #10b981; }
+  .fcm-req-pill-denied   { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+  .fcm-req-pill-denied .fcm-req-pill-dot { background: #ef4444; }
+  .fcm-req-pill-review   { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+  .fcm-req-pill-review .fcm-req-pill-dot { background: #3b82f6; }
+  .fcm-req-pill-pending  { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+  .fcm-req-pill-pending .fcm-req-pill-dot { background: #f59e0b; }
 
   .fcm-req-action-btn {
     font-size: 0.74rem;
     font-weight: 600;
-    color: #2563eb;
+    color: var(--fcm-primary);
     background: transparent;
     border: none;
     display: inline-flex;
@@ -743,7 +874,7 @@ require_once ROOT_PATH . '/includes/layout-start.php';
   }
 
   .fcm-req-action-btn:hover {
-    background: #eff6ff;
+    background: var(--fcm-primary-light);
   }
 
   /* Admin Action Cards in Drawer */
@@ -752,21 +883,21 @@ require_once ROOT_PATH . '/includes/layout-start.php';
     align-items: center;
     justify-content: space-between;
     padding: 14px 16px;
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
+    background: var(--fcm-card-bg);
+    border: 1px solid var(--fcm-border);
     border-radius: 12px;
     font-size: 0.83rem;
     font-weight: 600;
-    color: #1e293b;
+    color: var(--fcm-text-main);
     cursor: pointer;
     transition: all 0.18s;
     width: 100%;
   }
 
   .fcm-grid-action-btn:hover {
-    border-color: #2563eb;
-    background: #eff6ff;
-    color: #1d4ed8;
+    border-color: var(--fcm-primary);
+    background: var(--fcm-primary-light);
+    color: var(--fcm-primary);
   }
 
   /* Yellow warning box */
@@ -781,17 +912,90 @@ require_once ROOT_PATH . '/includes/layout-start.php';
     margin-bottom: 24px;
   }
 
+  .fcm-scope-alert {
+    background: #fffbeb;
+    color: #92400e;
+  }
+
   /* History Card in Drawer */
+  .fcm-hist-box {
+    background: var(--fcm-card-bg);
+  }
+
   .fcm-hist-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
     padding: 14px 16px;
-    border-bottom: 1px solid #f1f5f9;
+    border-bottom: 1px solid var(--fcm-border-soft);
   }
 
   .fcm-hist-row:last-child {
     border-bottom: none;
+  }
+
+  /* Dark mode refinements for semantic badges & buttons */
+  [data-theme="dark"] .fcm-live-pill {
+    background: rgba(16, 185, 129, 0.14);
+    color: #34d399;
+    border-color: rgba(52, 211, 153, 0.30);
+  }
+  [data-theme="dark"] .fcm-badge-verify   { background: rgba(59, 130, 246, 0.18); color: #93c5fd; border-color: rgba(96, 165, 250, 0.32); }
+  [data-theme="dark"] .fcm-badge-pending  { background: rgba(245, 158, 11, 0.18); color: #fcd34d; border-color: rgba(251, 191, 36, 0.32); }
+  [data-theme="dark"] .fcm-badge-returned { background: rgba(249, 115, 22, 0.18); color: #fdba74; border-color: rgba(251, 146, 60, 0.32); }
+  [data-theme="dark"] .fcm-badge-ready    { background: rgba(168, 85, 247, 0.18); color: #d8b4fe; border-color: rgba(192, 132, 252, 0.32); }
+  [data-theme="dark"] .fcm-badge-cleared  { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border-color: rgba(52, 211, 153, 0.32); }
+  [data-theme="dark"] .fcm-btn-view {
+    background: rgba(59, 130, 246, 0.16);
+    color: #93c5fd;
+    border-color: rgba(96, 165, 250, 0.35);
+  }
+  [data-theme="dark"] .fcm-btn-view:hover {
+    background: #2563eb;
+    color: #ffffff;
+    border-color: #2563eb;
+  }
+  [data-theme="dark"] #fcm-page .btn-light,
+  [data-theme="dark"] .fcm-drawer .btn-light {
+    background: var(--fcm-card-subtle) !important;
+    color: var(--fcm-text-body) !important;
+    border-color: var(--fcm-border) !important;
+  }
+  [data-theme="dark"] #fcm-page .btn-light:hover,
+  [data-theme="dark"] .fcm-drawer .btn-light:hover {
+    background: rgba(59, 130, 246, 0.16) !important;
+    color: #f8fafc !important;
+  }
+  [data-theme="dark"] #dr-complete-badge {
+    background: rgba(59, 130, 246, 0.16) !important;
+    color: #93c5fd !important;
+    border-color: rgba(96, 165, 250, 0.32) !important;
+  }
+  [data-theme="dark"] .fcm-req-item.is-approved { border-color: rgba(52, 211, 153, 0.32); }
+  [data-theme="dark"] .fcm-req-item.is-denied   { border-color: rgba(248, 113, 113, 0.35); }
+  [data-theme="dark"] .fcm-req-item.is-review   { border-color: rgba(96, 165, 250, 0.35); }
+  [data-theme="dark"] .fcm-req-icon-approved { background: rgba(16, 185, 129, 0.16); color: #34d399; }
+  [data-theme="dark"] .fcm-req-icon-denied   { background: rgba(239, 68, 68, 0.16); color: #f87171; }
+  [data-theme="dark"] .fcm-req-icon-review   { background: rgba(59, 130, 246, 0.16); color: #60a5fa; }
+  [data-theme="dark"] .fcm-req-icon-pending  { background: rgba(245, 158, 11, 0.16); color: #fbbf24; }
+  [data-theme="dark"] .fcm-req-pill-approved { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border-color: rgba(52, 211, 153, 0.30); }
+  [data-theme="dark"] .fcm-req-pill-denied   { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border-color: rgba(248, 113, 113, 0.30); }
+  [data-theme="dark"] .fcm-req-pill-review   { background: rgba(59, 130, 246, 0.18); color: #93c5fd; border-color: rgba(96, 165, 250, 0.32); }
+  [data-theme="dark"] .fcm-req-pill-pending  { background: rgba(245, 158, 11, 0.16); color: #fde68a; border-color: rgba(251, 191, 36, 0.30); }
+  [data-theme="dark"] .fcm-warn-box {
+    background: rgba(245, 158, 11, 0.12);
+    border-color: rgba(251, 191, 36, 0.28);
+  }
+  [data-theme="dark"] #dr-warn-title,
+  [data-theme="dark"] #dr-warn-sub {
+    color: #fde68a !important;
+  }
+  [data-theme="dark"] #dr-warn-desc {
+    color: #fcd34d !important;
+  }
+  [data-theme="dark"] .fcm-scope-alert {
+    background: rgba(245, 158, 11, 0.14);
+    color: #fde68a;
   }
 </style>
 
@@ -805,8 +1009,8 @@ require_once ROOT_PATH . '/includes/layout-start.php';
       <p class="fcm-header-sub">Monitor submissions, verify requirements, and prepare clearances for final approval.</p>
     </div>
     <div class="d-flex align-items-center gap-2">
-      <button class="btn btn-outline-secondary d-inline-flex align-items-center gap-2 px-3 py-2 fw-semibold rounded-3"
-        style="font-size:0.84rem;background:#fff" onclick="openReportsModal()">
+      <button class="btn btn-outline-secondary fcm-btn-outline d-inline-flex align-items-center gap-2 px-3 py-2 fw-semibold rounded-3"
+        style="font-size:0.84rem" onclick="openReportsModal()">
         <i class="fas fa-file-export"></i>Export Overview
       </button>
       <button class="btn btn-primary d-inline-flex align-items-center gap-2 px-3 py-2 fw-semibold rounded-3"
@@ -944,15 +1148,14 @@ require_once ROOT_PATH . '/includes/layout-start.php';
           </option>
         <?php endforeach; ?>
       </select>
-      <button class="btn btn-outline-secondary d-inline-flex align-items-center gap-2 px-3 py-2 fw-semibold rounded-3"
-        style="font-size:0.83rem;background:#fff" onclick="toggleMoreFilters()">
+      <button class="btn btn-outline-secondary fcm-btn-outline d-inline-flex align-items-center gap-2 px-3 py-2 fw-semibold rounded-3"
+        style="font-size:0.83rem" onclick="toggleMoreFilters()">
         <i class="fas fa-filter"></i>More Filters
       </button>
     </div>
 
     <!-- EXTRA FILTERS (TOGGLEABLE) -->
-    <div id="fcm-more-filters" class="row g-2 mb-3 d-none p-3 rounded-3"
-      style="background:#f8fafc;border:1px dashed #cbd5e1">
+    <div id="fcm-more-filters" class="row g-2 mb-3 d-none p-3 rounded-3 fcm-more-filters-box">
       <div class="col-md-4">
         <label class="form-label text-muted small fw-bold">Academic Year &amp; Semester</label>
         <select id="fcm-ay-filter" class="form-select form-select-sm" onchange="applyFilters()">
@@ -1100,12 +1303,12 @@ require_once ROOT_PATH . '/includes/layout-start.php';
         <p class="fcm-panel-sub">Generate oversight reports for administrative review and decision-making.</p>
       </div>
       <div class="d-flex gap-2">
-        <button class="btn btn-outline-secondary d-inline-flex align-items-center gap-2 px-3 py-2 fw-semibold rounded-3"
-          style="font-size:0.83rem;background:#fff" onclick="downloadReport('pdf')">
+        <button class="btn btn-outline-secondary fcm-btn-outline d-inline-flex align-items-center gap-2 px-3 py-2 fw-semibold rounded-3"
+          style="font-size:0.83rem" onclick="downloadReport('pdf')">
           <i class="fas fa-file-pdf text-danger"></i>Export PDF
         </button>
-        <button class="btn btn-outline-secondary d-inline-flex align-items-center gap-2 px-3 py-2 fw-semibold rounded-3"
-          style="font-size:0.83rem;background:#fff" onclick="downloadReport('xlsx')">
+        <button class="btn btn-outline-secondary fcm-btn-outline d-inline-flex align-items-center gap-2 px-3 py-2 fw-semibold rounded-3"
+          style="font-size:0.83rem" onclick="downloadReport('xlsx')">
           <i class="fas fa-file-excel text-success"></i>Export Excel
         </button>
         <button class="btn btn-primary d-inline-flex align-items-center gap-2 px-3 py-2 fw-semibold rounded-3"
@@ -1222,7 +1425,7 @@ require_once ROOT_PATH . '/includes/layout-start.php';
   </div>
   <div class="offcanvas-body p-4">
     <!-- 4-Box Faculty Info Grid -->
-    <div class="row g-2 mb-4 p-3 rounded-3" style="background:#f8fafc;border:1px solid #e2e8f0">
+    <div class="row g-2 mb-4 p-3 rounded-3 fcm-info-grid">
       <div class="col-6 col-md-3">
         <div class="text-muted text-uppercase fw-bold" style="font-size:0.68rem">POSITION</div>
         <div class="fw-bold text-dark small" id="dr-position">Associate Professor IV</div>
@@ -1337,7 +1540,7 @@ require_once ROOT_PATH . '/includes/layout-start.php';
       <h4 class="fw-bold mb-1 text-dark" style="font-size:1.05rem">Clearance History</h4>
       <p class="text-muted small mb-3">Recorded Faculty Admin activity for this submission.</p>
 
-      <div class="border rounded-3" style="background:#ffffff" id="dr-hist-list">
+      <div class="border rounded-3 fcm-hist-box" id="dr-hist-list">
         <div class="p-3 text-center text-muted small">No audit history for this clearance yet.</div>
       </div>
     </div>
@@ -1491,7 +1694,7 @@ require_once ROOT_PATH . '/includes/layout-start.php';
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body p-4">
-        <div class="alert alert-warning border-0 small mb-3" style="background:#fffbeb;color:#92400e">
+        <div class="alert alert-warning border-0 small mb-3 fcm-scope-alert">
           <i class="fas fa-info-circle me-1"></i><strong>Scope Reminder:</strong> Faculty Admin reviews requirements and
           prepares completed clearances. Final clearance sign-off is granted by the selected university official.
         </div>
@@ -1514,6 +1717,49 @@ require_once ROOT_PATH . '/includes/layout-start.php';
         <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
         <button type="button" class="btn btn-sm btn-primary" onclick="confirmForwardAuth()"><i
             class="fas fa-check-double me-1"></i>Confirm &amp; Forward Clearance</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: VERIFY REQUIREMENT CONFIRMATION -->
+<div class="modal fade" id="verifyConfirmModal" tabindex="-1" aria-hidden="true" style="z-index: 1070;">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content rounded-4 border-0 shadow-lg">
+      <div class="modal-header bg-success text-white">
+        <h5 class="modal-title fs-6 fw-bold"><i class="fas fa-check-circle me-2"></i>Confirm Requirement Verification</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-4">
+        <p class="mb-2 text-dark fw-semibold" id="verify-confirm-heading">Confirm verification?</p>
+        <p class="small text-muted mb-0">
+          This will stamp your official approval on this requirement in the database.
+        </p>
+      </div>
+      <div class="modal-footer bg-light">
+        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-sm btn-success fw-semibold" id="verify-confirm-submit-btn" onclick="executeVerifyRequirement()">
+          <i class="fas fa-check me-1"></i>Confirm &amp; Verify
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: NOTICE / ALERT (Replaces browser alert dialogs) -->
+<div class="modal fade" id="fcmNoticeModal" tabindex="-1" aria-hidden="true" style="z-index: 1075;">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content rounded-4 border-0 shadow-lg">
+      <div class="modal-header border-0 pb-0">
+        <h5 class="modal-title fs-6 fw-bold d-flex align-items-center gap-2" id="fcm-notice-title-wrap">
+          <i id="fcm-notice-icon" class="fas fa-info-circle text-primary"></i>
+          <span id="fcm-notice-title">Notice</span>
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body py-3 small text-muted" id="fcm-notice-message"></div>
+      <div class="modal-footer border-0 pt-0">
+        <button type="button" class="btn btn-sm btn-primary px-4" data-bs-dismiss="modal">OK</button>
       </div>
     </div>
   </div>
@@ -1609,12 +1855,12 @@ require_once ROOT_PATH . '/includes/layout-start.php';
           </div>
         </div>
       </td>
-      <td style="font-size:0.83rem;color:#334155">${escapeHtml(fac.dept)}</td>
-      <td style="font-size:0.83rem;color:#334155">${escapeHtml(fac.period)}</td>
-      <td style="font-size:0.83rem;color:#334155">${escapeHtml(fac.subDate)}</td>
+      <td class="fcm-cell-text">${escapeHtml(fac.dept)}</td>
+      <td class="fcm-cell-text">${escapeHtml(fac.period)}</td>
+      <td class="fcm-cell-text">${escapeHtml(fac.subDate)}</td>
       <td style="min-width:140px">
         <div class="d-flex align-items-center gap-2">
-          <div class="progress flex-grow-1" style="height:6px;border-radius:6px;background:#e2e8f0">
+          <div class="progress flex-grow-1 fcm-progress-track" style="height:6px;border-radius:6px">
             <div class="progress-bar" style="width:${fac.completion}%;background:${fac.completion === 100 ? '#16a34a' : '#2563eb'};border-radius:6px"></div>
           </div>
           <span class="fw-bold text-dark" style="font-size:0.75rem">${fac.completion}%</span>
@@ -2013,19 +2259,19 @@ require_once ROOT_PATH . '/includes/layout-start.php';
       const cleanRemarks = remInfo.text;
 
       // --- status badge & card theming ---
-      let statusBadge, iconBg, iconColor, icon, cardBorder;
+      let statusBadge, iconClass, icon, stateClass;
       if (isApproved) {
-        statusBadge = `<span style="display:inline-flex;align-items:center;gap:5px;background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;font-size:0.73rem;padding:3px 10px;border-radius:20px;font-weight:600"><span style="width:6px;height:6px;border-radius:50%;background:#10b981;flex-shrink:0"></span>Completed</span>`;
-        icon = 'fa-check'; iconBg = '#f0fdf4'; iconColor = '#16a34a'; cardBorder = '#bbf7d0';
+        statusBadge = `<span class="fcm-req-pill fcm-req-pill-approved"><span class="fcm-req-pill-dot"></span>Completed</span>`;
+        icon = 'fa-check'; iconClass = 'fcm-req-icon-approved'; stateClass = 'is-approved';
       } else if (isDenied) {
-        statusBadge = `<span style="display:inline-flex;align-items:center;gap:5px;background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;font-size:0.73rem;padding:3px 10px;border-radius:20px;font-weight:600"><span style="width:6px;height:6px;border-radius:50%;background:#ef4444;flex-shrink:0"></span>Returned</span>`;
-        icon = 'fa-times'; iconBg = '#fef2f2'; iconColor = '#dc2626'; cardBorder = '#fecaca';
+        statusBadge = `<span class="fcm-req-pill fcm-req-pill-denied"><span class="fcm-req-pill-dot"></span>Returned</span>`;
+        icon = 'fa-times'; iconClass = 'fcm-req-icon-denied'; stateClass = 'is-denied';
       } else if (hasFile || isUnderReview) {
-        statusBadge = `<span style="display:inline-flex;align-items:center;gap:5px;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;font-size:0.73rem;padding:3px 10px;border-radius:20px;font-weight:600"><span style="width:6px;height:6px;border-radius:50%;background:#3b82f6;flex-shrink:0"></span>For Verification</span>`;
-        icon = 'fa-clock'; iconBg = '#eff6ff'; iconColor = '#2563eb'; cardBorder = '#bfdbfe';
+        statusBadge = `<span class="fcm-req-pill fcm-req-pill-review"><span class="fcm-req-pill-dot"></span>For Verification</span>`;
+        icon = 'fa-clock'; iconClass = 'fcm-req-icon-review'; stateClass = 'is-review';
       } else {
-        statusBadge = `<span style="display:inline-flex;align-items:center;gap:5px;background:#fffbeb;color:#92400e;border:1px solid #fde68a;font-size:0.73rem;padding:3px 10px;border-radius:20px;font-weight:600"><span style="width:6px;height:6px;border-radius:50%;background:#f59e0b;flex-shrink:0"></span>Pending</span>`;
-        icon = meta.icon; iconBg = '#fffbeb'; iconColor = '#d97706'; cardBorder = '#e2e8f0';
+        statusBadge = `<span class="fcm-req-pill fcm-req-pill-pending"><span class="fcm-req-pill-dot"></span>Pending</span>`;
+        icon = meta.icon; iconClass = 'fcm-req-icon-pending'; stateClass = 'is-pending';
       }
 
       // file URLs
@@ -2055,12 +2301,11 @@ require_once ROOT_PATH . '/includes/layout-start.php';
       const itemId = parseInt(it.id) || 0;
 
       return `
-      <div style="border:1px solid ${cardBorder};background:#ffffff;border-radius:12px;padding:14px 16px;margin-bottom:10px;transition:box-shadow 0.18s"
-           onmouseenter="this.style.boxShadow='0 4px 14px rgba(0,0,0,0.06)'" onmouseleave="this.style.boxShadow=''">
+      <div class="fcm-req-item ${stateClass}">
         <!-- Header row -->
         <div class="d-flex align-items-center justify-content-between gap-2">
           <div class="d-flex align-items-center gap-3 flex-grow-1 overflow-hidden">
-            <div style="width:36px;height:36px;border-radius:10px;background:${iconBg};color:${iconColor};display:flex;align-items:center;justify-content:center;font-size:0.9rem;flex-shrink:0">
+            <div class="fcm-req-icon-box ${iconClass}">
               <i class="fas ${icon}"></i>
             </div>
             <div class="overflow-hidden">
@@ -2084,7 +2329,7 @@ require_once ROOT_PATH . '/includes/layout-start.php';
           </div>
         </div>
         <!-- Action bar -->
-        <div class="d-flex align-items-center gap-0 pt-2 mt-2" style="border-top:1px solid #f1f5f9">
+        <div class="d-flex align-items-center gap-0 pt-2 mt-2 fcm-req-action-bar">
           ${hasFile ? `
             <button type="button" onclick="previewClearanceDoc('${eViewUrl}','${eDlUrl}','${eName}','${eReqName}')"
               class="fcm-req-action-btn" style="color:#2563eb">
@@ -2144,10 +2389,49 @@ require_once ROOT_PATH . '/includes/layout-start.php';
     }).join('');
   }
 
-  // Action: Verify Requirement
-  async function verifyRequirement(itemId, reqName) {
-    if (!confirm(`Confirm verification for "${reqName}"?\nThis will stamp your official approval on this requirement in the database.`)) {
-      return;
+  let pendingVerifyItem = { id: 0, name: '' };
+
+  function showNoticeModal(message, title = 'Notice', variant = 'warning') {
+    const titleEl = document.getElementById('fcm-notice-title');
+    const msgEl = document.getElementById('fcm-notice-message');
+    const iconEl = document.getElementById('fcm-notice-icon');
+    const modalEl = document.getElementById('fcmNoticeModal');
+
+    if (titleEl) titleEl.innerText = title;
+    if (msgEl) msgEl.innerText = message;
+    if (iconEl) {
+      if (variant === 'danger') {
+        iconEl.className = 'fas fa-exclamation-triangle text-danger';
+      } else if (variant === 'info') {
+        iconEl.className = 'fas fa-info-circle text-primary';
+      } else {
+        iconEl.className = 'fas fa-exclamation-circle text-warning';
+      }
+    }
+    if (modalEl) {
+      bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    }
+  }
+
+  // Action: Verify Requirement (opens confirmation modal)
+  function verifyRequirement(itemId, reqName) {
+    pendingVerifyItem = { id: itemId, name: reqName || 'Requirement' };
+    const headingEl = document.getElementById('verify-confirm-heading');
+    if (headingEl) {
+      headingEl.innerText = `Confirm verification for "${pendingVerifyItem.name}"?`;
+    }
+    const modalEl = document.getElementById('verifyConfirmModal');
+    if (modalEl) {
+      bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    }
+  }
+
+  async function executeVerifyRequirement() {
+    const { id: itemId, name: reqName } = pendingVerifyItem;
+    const submitBtn = document.getElementById('verify-confirm-submit-btn');
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Verifying...';
     }
 
     try {
@@ -2161,25 +2445,35 @@ require_once ROOT_PATH . '/includes/layout-start.php';
       const res = await resp.json();
       if (!res.ok) throw new Error(res.error || 'Failed to verify requirement.');
 
+      const modalEl = document.getElementById('verifyConfirmModal');
+      if (modalEl) bootstrap.Modal.getInstance(modalEl)?.hide();
+
       showToast(`${reqName} verified and cleared successfully!`);
       if (currentSelectedProfileId) {
         await openDrawer(currentSelectedProfileId);
       }
       refreshLiveSummary();
     } catch (err) {
-      alert(`Error verifying requirement: ${err.message}`);
+      const modalEl = document.getElementById('verifyConfirmModal');
+      if (modalEl) bootstrap.Modal.getInstance(modalEl)?.hide();
+      showNoticeModal(`Error verifying requirement: ${err.message}`, 'Verification Failed', 'danger');
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<i class="fas fa-check me-1"></i>Confirm &amp; Verify';
+      }
     }
   }
 
   function verifyFirstPendingReq() {
     if (!currentReviewData || !currentReviewData.clearance) {
-      alert('Please select a faculty member clearance first.');
+      showNoticeModal('Please select a faculty member clearance first.', 'No Clearance Selected', 'warning');
       return;
     }
     const items = currentReviewData.clearance.items || [];
     const pending = items.find(it => it.status !== 'Cleared' && it.status !== 'Approved' && it.file_name);
     if (!pending) {
-      alert('All uploaded requirements are already verified, or no files have been uploaded yet.');
+      showNoticeModal('All uploaded requirements are already verified, or no files have been uploaded yet.', 'Nothing to Verify', 'info');
       return;
     }
     verifyRequirement(pending.id, pending.name);
@@ -2187,7 +2481,7 @@ require_once ROOT_PATH . '/includes/layout-start.php';
 
   function previewClearanceDoc(viewUrl, downloadUrl, fileName, reqName) {
     if (!viewUrl || viewUrl === '#') {
-      alert('Document URL is not available.');
+      showNoticeModal('Document URL is not available.', 'Document Unavailable', 'warning');
       return;
     }
     const modalEl = document.getElementById('docPreviewModal');
@@ -2220,12 +2514,12 @@ require_once ROOT_PATH . '/includes/layout-start.php';
 
   function viewAllAttachedDocs() {
     if (!currentReviewData || !currentReviewData.clearance) {
-      alert('Please select a faculty member clearance first.');
+      showNoticeModal('Please select a faculty member clearance first.', 'No Clearance Selected', 'warning');
       return;
     }
     const items = (currentReviewData.clearance.items || []).filter(it => it.file_name || it.original_name || it.file_path);
     if (items.length === 0) {
-      alert('No documents attached to this clearance yet.');
+      showNoticeModal('No documents attached to this clearance yet.', 'No Documents Found', 'info');
       return;
     }
     items.forEach(it => {
@@ -2258,7 +2552,7 @@ require_once ROOT_PATH . '/includes/layout-start.php';
     }
 
     if (!currentReturnItemId) {
-      alert('Please select a specific requirement to return.');
+      showNoticeModal('Please select a specific requirement to return.', 'Selection Required', 'warning');
       return;
     }
 
@@ -2282,7 +2576,7 @@ require_once ROOT_PATH . '/includes/layout-start.php';
       }
       refreshLiveSummary();
     } catch (err) {
-      alert(`Error returning requirement: ${err.message}`);
+      showNoticeModal(`Error returning requirement: ${err.message}`, 'Return Failed', 'danger');
     }
   }
 
@@ -2298,7 +2592,7 @@ require_once ROOT_PATH . '/includes/layout-start.php';
   async function confirmSaveRemark() {
     const text = document.getElementById('rem-modal-text')?.value || '';
     if (!text.trim()) {
-      alert('Please enter remark text.');
+      showNoticeModal('Please enter remark text.', 'Remark Required', 'warning');
       return;
     }
 
