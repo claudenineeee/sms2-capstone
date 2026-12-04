@@ -7,6 +7,7 @@
  */
 require_once __DIR__ . '/../../../../config/config.php';
 require_once __DIR__ . '/../../../../includes/authentication.php';
+require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../controllers/FacultyController.php';
 require_once __DIR__ . '/../../includes/dean_rbac.php';
 
@@ -33,7 +34,7 @@ try {
         $host = getenv('DB_HOST')     ?: 'localhost';
         $user = getenv('DB_USERNAME') ?: 'root';
         $pass = getenv('DB_PASSWORD') !== false ? getenv('DB_PASSWORD') : '';
-        $name = getenv('DB_DATABASE') ?: 'faculty_db';
+        $name = getenv('DB_DATABASE') ?: (defined('DB_NAME') ? DB_NAME : 'sms2_db');
         $port = (int) (getenv('DB_PORT') ?: 3306);
         $dsn  = "mysql:host={$host};port={$port};dbname={$name};charset=utf8mb4";
 
@@ -825,7 +826,10 @@ function callAiEndpoint(req, forceRefresh) {
         },
         body: JSON.stringify(body)
     })
-    .then(function (r) { return r.json(); })
+    .then(async function (r) {
+        var raw = await r.text();
+        try { return JSON.parse(raw); } catch (e) { throw new Error('Invalid AI response'); }
+    })
     .then(function (data) {
         var box = document.getElementById('aiModalBody');
         if (!box) return;
@@ -854,6 +858,7 @@ function printAiInsight() {
     var content = document.getElementById('aiModalBody').innerHTML;
 
     var printWindow = window.open('', '_blank');
+    if (!printWindow) return;
     printWindow.document.write(
         '<html><head><title>' + escapeHtml(title) + '</title>' +
         '<style>' +

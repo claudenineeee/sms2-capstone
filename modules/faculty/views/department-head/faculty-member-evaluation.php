@@ -8,8 +8,8 @@ require_once __DIR__ . '/../../../../config/config.php';
 require_once ROOT_PATH . '/includes/authentication.php';
 
 // Load the database connection
-require_once __DIR__ . '/../../controllers/faculty-data.php';
 require_once __DIR__ . '/../../config/database.php';
+require_once __DIR__ . '/../../controllers/faculty-data.php';
 
 // Establish Database Connection (env-aware)
 $pdo = function_exists('facultyDb') ? facultyDb() : null;
@@ -119,13 +119,17 @@ if ($isDeptHead && $userDept !== '') {
                 SELECT COUNT(*)
                 FROM evaluations e
                 WHERE e.evaluator_id = :evaluator_id
-                  AND e.faculty_id = (
+                  AND e.faculty_id IN (
                       SELECT f.faculty_id 
                       FROM faculty f 
-                      WHERE f.faculty_no = fp.faculty_id OR f.email = fp.email 
-                      LIMIT 1
+                      WHERE f.faculty_no = fp.faculty_id
+                         OR (fp.email IS NOT NULL AND fp.email <> '' AND f.email = fp.email)
                   )
                   AND e.source_type = 'DeptHead'
+                  AND (
+                      e.term_id = (SELECT at1.term_id FROM academic_terms at1 WHERE at1.is_current = 1 ORDER BY at1.term_id DESC LIMIT 1)
+                      OR NOT EXISTS (SELECT 1 FROM academic_terms at0 WHERE at0.is_current = 1)
+                  )
             ) AS evaluation_count
         FROM faculty_profiles fp
         WHERE LOWER(TRIM(fp.designated_department)) = LOWER(:department)
@@ -137,13 +141,17 @@ if ($isDeptHead && $userDept !== '') {
                 WHEN (
                     SELECT COUNT(*) FROM evaluations e2
                     WHERE e2.evaluator_id = :evaluator_id_2
-                      AND e2.faculty_id = (
+                      AND e2.faculty_id IN (
                           SELECT f2.faculty_id 
                           FROM faculty f2 
-                          WHERE f2.faculty_no = fp.faculty_id OR f2.email = fp.email 
-                          LIMIT 1
+                          WHERE f2.faculty_no = fp.faculty_id
+                             OR (fp.email IS NOT NULL AND fp.email <> '' AND f2.email = fp.email)
                       )
                       AND e2.source_type = 'DeptHead'
+                      AND (
+                          e2.term_id = (SELECT at2.term_id FROM academic_terms at2 WHERE at2.is_current = 1 ORDER BY at2.term_id DESC LIMIT 1)
+                          OR NOT EXISTS (SELECT 1 FROM academic_terms at3 WHERE at3.is_current = 1)
+                      )
                 ) > 0 THEN 1
                 ELSE 0
             END ASC,
@@ -330,7 +338,7 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
                         <option value="PENDING">Pending</option>
                     </select>
                     <div class="input-group input-group-sm" style="max-width: 220px;">
-                        <input type="text" id="facultySearchInput" class="form-control bg-body text-body border-secondary-subtle" placeholder="Search..." onkeyup="filterFaculty()">
+                        <input type="text" id="facultySearchInput" class="form-control bg-body text-body border-secondary-subtle" placeholder="Search..." oninput="filterFaculty()">
                         <button class="btn btn-outline-secondary border-secondary-subtle" type="button"><i class="fas fa-search"></i></button>
                     </div>
                 </div>
@@ -377,7 +385,7 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
                                             <span class="badge bg-success-subtle text-success-emphasis rounded-pill px-3 py-2 fw-bold text-uppercase border-0">DONE</span>
                                         <?php else: ?>
                                             <button class="btn btn-primary rounded-pill px-3 py-1 shadow-sm d-inline-flex align-items-center justify-content-center btn-evaluate"
-                                                    onclick="openEvaluationModal('<?= htmlspecialchars($member['id'], ENT_QUOTES, 'UTF-8') ?>', '<?= htmlspecialchars($member['profile_id'], ENT_QUOTES, 'UTF-8') ?>', '<?= addslashes($fullName) ?>', '<?= htmlspecialchars($member['department'], ENT_QUOTES, 'UTF-8') ?>')"
+                                                    onclick="openEvaluationModal(<?= htmlspecialchars(json_encode((string)$member['id']), ENT_QUOTES, 'UTF-8') ?>, <?= htmlspecialchars(json_encode((string)$member['profile_id']), ENT_QUOTES, 'UTF-8') ?>, <?= htmlspecialchars(json_encode((string)$fullName), ENT_QUOTES, 'UTF-8') ?>, <?= htmlspecialchars(json_encode((string)$member['department']), ENT_QUOTES, 'UTF-8') ?>)"
                                                     title="Evaluate Now" aria-label="Evaluate Now"
                                                     <?= empty($evaluatorFacultyId) ? 'disabled' : '' ?>>
                                                 <i class="fas fa-star text-white"></i>
@@ -424,7 +432,7 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
     <div class="modal fade" id="evaluateFacultyModal" tabindex="-1" aria-labelledby="evaluateFacultyModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-lg modal-dialog-centered">
             <div class="modal-content bg-body text-body border-secondary-subtle shadow-lg">
-                <form action="../../controllers/ProcessDeptHeadEvaluationController.php" method="POST" id="deptHeadEvaluationForm" class="d-flex flex-column">
+                <form action="../../controllers/Processdeptheadevaluationcontroller.php" method="POST" id="deptHeadEvaluationForm" class="d-flex flex-column">
                     
                     <input type="hidden" name="faculty_id" id="modalFacultyId">
                     <input type="hidden" name="profile_id" id="modalProfileId">

@@ -5,14 +5,42 @@ require_once __DIR__ . '/../models/FacultyModel.php';
 
 class FacultyPerformanceController {
     private $model;
+    private $pdo;
 
     public function __construct($pdo = null) {
-        $this->model = new FacultyModel($pdo);
+        $this->pdo   = $pdo instanceof \PDO ? $pdo : (function_exists('facultyDb') ? facultyDb() : null);
+        $this->model = new FacultyModel($this->pdo);
     }
 
     public function handleRequest() {
-        $userDeptId     = $_SESSION['designated_department'] ?? $_SESSION['department_id'] ?? $_SESSION['user_department_id'] ?? '1';
-        $headDepartment = $_SESSION['department_name'] ?? $_SESSION['user_department'] ?? 'Your Department';
+        $userDeptId     = trim((string)($_SESSION['designated_department'] ?? ''));
+        $headDepartment = trim((string)($_SESSION['department_name'] ?? $_SESSION['user_department'] ?? ''));
+
+        if ($userDeptId === '' && $this->pdo instanceof \PDO) {
+            $uid   = (int)($_SESSION['user_id'] ?? $_SESSION['id'] ?? 0);
+            $email = trim((string)($_SESSION['user_email'] ?? $_SESSION['email'] ?? ''));
+            try {
+                if ($uid > 0) {
+                    $st = $this->pdo->prepare("SELECT designated_department FROM faculty_profiles WHERE user_id = :uid LIMIT 1");
+                    $st->execute([':uid' => $uid]);
+                    $userDeptId = trim((string)($st->fetchColumn() ?: ''));
+                }
+                if ($userDeptId === '' && $email !== '') {
+                    $st = $this->pdo->prepare("SELECT designated_department FROM faculty_profiles WHERE LOWER(TRIM(email)) = LOWER(TRIM(:email)) LIMIT 1");
+                    $st->execute([':email' => $email]);
+                    $userDeptId = trim((string)($st->fetchColumn() ?: ''));
+                }
+            } catch (Throwable $e) {
+                // fallback below
+            }
+        }
+
+        if ($userDeptId === '') {
+            $userDeptId = $headDepartment !== '' ? $headDepartment : (string)($_SESSION['department_id'] ?? $_SESSION['user_department_id'] ?? '1');
+        }
+        if ($headDepartment === '') {
+            $headDepartment = ($userDeptId !== '' && $userDeptId !== '1') ? $userDeptId : 'Your Department';
+        }
 
         $searchName   = trim($_GET['search_name'] ?? '');
         $searchPeriod = trim($_GET['evaluation_period'] ?? '');

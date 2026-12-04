@@ -15,6 +15,7 @@ require_once __DIR__ . '/../../../../config/config.php';
 require_once ROOT_PATH . '/includes/authentication.php';
 requireAuth();
 
+require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../controllers/faculty-data.php';
 
 $pdo = function_exists('facultyDb') ? facultyDb() : null;
@@ -73,13 +74,19 @@ try {
 /* ------------------------------------------------------------------
  | Helper: Rating Label Generator
  * ------------------------------------------------------------------ */
-function getRatingLabel($score) {
+function getRatingLabel($score)
+{
     $num = (float) $score;
-    if ($num >= 4.50) return '5 - Outstanding';
-    if ($num >= 3.50) return '4 - Very Satisfactory';
-    if ($num >= 2.50) return '3 - Satisfactory';
-    if ($num >= 1.50) return '2 - Average';
-    if ($num > 0)     return '1 - Needs Improvement';
+    if ($num >= 4.50)
+        return '5 - Outstanding';
+    if ($num >= 3.50)
+        return '4 - Very Satisfactory';
+    if ($num >= 2.50)
+        return '3 - Satisfactory';
+    if ($num >= 1.50)
+        return '2 - Average';
+    if ($num > 0)
+        return '1 - Needs Improvement';
     return 'No Rating';
 }
 
@@ -97,23 +104,23 @@ foreach ($facultyMembers as $fac) {
 
     $stmtStud->execute(['fac_id' => $facId]);
     $s = $stmtStud->fetch();
-    $studentAvg   = (float)($s['avg_score'] ?? 0);
-    $studentCount = (int)($s['total_evals'] ?? 0);
+    $studentAvg = (float) ($s['avg_score'] ?? 0);
+    $studentCount = (int) ($s['total_evals'] ?? 0);
 
     $stmtPeer->execute(['fac_id' => $facId]);
     $p = $stmtPeer->fetch();
-    $peerAvg   = (float)($p['avg_score'] ?? 0);
-    $peerCount = (int)($p['total_evals'] ?? 0);
+    $peerAvg = (float) ($p['avg_score'] ?? 0);
+    $peerCount = (int) ($p['total_evals'] ?? 0);
 
     $stmtHead->execute(['fac_id' => $facId]);
     $h = $stmtHead->fetch();
-    $headAvg   = (float)($h['avg_score'] ?? 0);
-    $headCount = (int)($h['total_evals'] ?? 0);
+    $headAvg = (float) ($h['avg_score'] ?? 0);
+    $headCount = (int) ($h['total_evals'] ?? 0);
 
     $weightedSources = [
         ['avg' => $studentAvg, 'count' => $studentCount, 'weight' => 0.50],
-        ['avg' => $peerAvg,    'count' => $peerCount,    'weight' => 0.30],
-        ['avg' => $headAvg,    'count' => $headCount,    'weight' => 0.20],
+        ['avg' => $peerAvg, 'count' => $peerCount, 'weight' => 0.30],
+        ['avg' => $headAvg, 'count' => $headCount, 'weight' => 0.20],
     ];
     $weightedSum = 0;
     $weightTotal = 0;
@@ -125,7 +132,7 @@ foreach ($facultyMembers as $fac) {
     }
     $composite = $weightTotal > 0 ? $weightedSum / $weightTotal : 0;
 
-    $mid      = trim((string) ($fac['middle_name'] ?? ''));
+    $mid = trim((string) ($fac['middle_name'] ?? ''));
     $fullName = 'Prof. ' . trim(
         $fac['first_name']
         . ($mid !== '' ? ' ' . $mid : '')
@@ -135,15 +142,15 @@ foreach ($facultyMembers as $fac) {
     $deptLabel = $fac['dept_code'] ?: ($fac['dept_name'] ?: 'N/A');
 
     $performanceDB[$facId] = [
-        'name'            => $fullName,
-        'department'      => $deptLabel,
-        'compositeScore'  => $composite > 0 ? number_format($composite, 2) : 'N/A',
-        'rawComposite'    => $composite,
+        'name' => $fullName,
+        'department' => $deptLabel,
+        'compositeScore' => $composite > 0 ? number_format($composite, 2) : 'N/A',
+        'rawComposite' => $composite,
         'compositeRating' => getRatingLabel($composite),
-        'headScore'       => $headCount > 0 ? number_format($headAvg, 2) : '—',
-        'peerScore'       => $peerCount > 0 ? number_format($peerAvg, 2) : '—',
-        'studentScore'    => $studentCount > 0 ? number_format($studentAvg, 2) : '—',
-        'totalEvals'      => $studentCount + $peerCount + $headCount,
+        'headScore' => $headCount > 0 ? number_format($headAvg, 2) : '—',
+        'peerScore' => $peerCount > 0 ? number_format($peerAvg, 2) : '—',
+        'studentScore' => $studentCount > 0 ? number_format($studentAvg, 2) : '—',
+        'totalEvals' => $studentCount + $peerCount + $headCount,
     ];
 }
 
@@ -153,8 +160,8 @@ foreach ($facultyMembers as $fac) {
 $totalFacultyCount = count($performanceDB);
 
 $deptOverallScores = [];
-$topPerformers     = [];
-$fullyEvaluated    = 0;
+$topPerformers = [];
+$fullyEvaluated = 0;
 
 foreach ($performanceDB as $facId => $data) {
     if ((int) $data['totalEvals'] > 0) {
@@ -170,16 +177,16 @@ foreach ($performanceDB as $facId => $data) {
 }
 
 $evaluatedFacultyCount = count($deptOverallScores);
-$deptOverallAverage    = !empty($deptOverallScores)
+$deptOverallAverage = !empty($deptOverallScores)
     ? array_sum($deptOverallScores) / count($deptOverallScores)
     : 0;
 
 $topPerformersCount = count($topPerformers);
 
-$pageTitle    = 'Evaluation Summary';
+$pageTitle = 'Evaluation Summary';
 $activeModule = 'faculty';
-$activePage   = 'faculty-performance';
-$breadcrumbs  = [
+$activePage = 'faculty-performance';
+$breadcrumbs = [
     ['label' => 'Faculty Management', 'url' => BASE_URL . '/modules/faculty/index.php'],
     ['label' => 'Evaluation Summary', 'url' => null],
 ];
@@ -193,23 +200,40 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
         scrollbar-width: thin;
         scrollbar-color: rgba(255, 255, 255, 0.3) transparent;
     }
+
+    #aiModalBody .ai-insight-text {
+        font-size: 14px;
+        line-height: 1.65;
+        color: var(--bs-body-color);
+        white-space: pre-wrap;
+    }
 </style>
 
 <?php renderBreadcrumbs($breadcrumbs); ?>
 
-<div class="page-header mb-3">
-    <h1 class="h4 h3-md mb-1"><i class="fas fa-chalkboard-teacher text-sms-primary me-2"></i>Evaluation Summary</h1>
-    <small class="text-muted small d-block">
-        Showing <strong>Faculty Professors</strong> across <strong>All Departments</strong>
-    </small>
-    <small class="text-muted small d-block">Overall = 50% Student + 30% Peer + 20% Department Head</small>
+<div class="page-header d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+    <div>
+        <h1 class="h4 h3-md mb-1"><i class="fas fa-chalkboard-teacher text-sms-primary me-2"></i>Evaluation Summary</h1>
+        <small class="text-muted small d-block">
+            Showing <strong>Faculty Professors</strong> across <strong>All Departments</strong>
+        </small>
+        <small class="text-muted small d-block">Overall = 50% Student + 30% Peer + 20% Department Head</small>
+    </div>
+    <div class="d-flex gap-2">
+        <button type="button" class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-2"
+            id="aiSystemSummaryBtn" onclick="openAiModal('department')">
+            <i class="fas fa-wand-magic-sparkles"></i>
+            <span>AI Performance Summary</span>
+        </button>
+    </div>
 </div>
 
 <!-- KPI CARDS -->
 <div class="row g-3 mb-4">
     <div class="col-12 col-sm-4">
         <section class="card stat-card warning border shadow-sm position-relative overflow-hidden h-100">
-            <div class="position-absolute top-0 start-0 h-100" style="width: 4px; background-color: #f59e0b; z-index: 1;"></div>
+            <div class="position-absolute top-0 start-0 h-100"
+                style="width: 4px; background-color: #f59e0b; z-index: 1;"></div>
             <div class="card-body d-flex align-items-center ps-4">
                 <div class="stat-icon me-3 fs-4" style="color: #f59e0b;">
                     <i class="fas fa-trophy"></i>
@@ -222,7 +246,9 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
                     </small>
                 </div>
             </div>
-            <a href="#" class="position-absolute top-0 end-0 m-3 text-muted border rounded p-1 d-flex align-items-center justify-content-center border-secondary-subtle" style="width: 24px; height: 24px; font-size: 0.7rem;" title="View Top Performers">
+            <a href="#"
+                class="position-absolute top-0 end-0 m-3 text-muted border rounded p-1 d-flex align-items-center justify-content-center border-secondary-subtle"
+                style="width: 24px; height: 24px; font-size: 0.7rem;" title="View Top Performers">
                 <i class="fas fa-arrow-up-right-from-square"></i>
             </a>
         </section>
@@ -230,7 +256,8 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
 
     <div class="col-12 col-sm-4">
         <section class="card stat-card success border shadow-sm position-relative overflow-hidden h-100">
-            <div class="position-absolute top-0 start-0 h-100" style="width: 4px; background-color: #10b981; z-index: 1;"></div>
+            <div class="position-absolute top-0 start-0 h-100"
+                style="width: 4px; background-color: #10b981; z-index: 1;"></div>
             <div class="card-body d-flex align-items-center ps-4">
                 <div class="stat-icon me-3 fs-4" style="color: #10b981;">
                     <i class="fas fa-chart-line"></i>
@@ -243,7 +270,9 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
                     </small>
                 </div>
             </div>
-            <a href="#" class="position-absolute top-0 end-0 m-3 text-muted border rounded p-1 d-flex align-items-center justify-content-center border-secondary-subtle" style="width: 24px; height: 24px; font-size: 0.7rem;" title="View Analytics">
+            <a href="#"
+                class="position-absolute top-0 end-0 m-3 text-muted border rounded p-1 d-flex align-items-center justify-content-center border-secondary-subtle"
+                style="width: 24px; height: 24px; font-size: 0.7rem;" title="View Analytics">
                 <i class="fas fa-arrow-up-right-from-square"></i>
             </a>
         </section>
@@ -251,20 +280,24 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
 
     <div class="col-12 col-sm-4">
         <section class="card stat-card info border shadow-sm position-relative overflow-hidden h-100">
-            <div class="position-absolute top-0 start-0 h-100" style="width: 4px; background-color: #0d6efd; z-index: 1;"></div>
+            <div class="position-absolute top-0 start-0 h-100"
+                style="width: 4px; background-color: #0d6efd; z-index: 1;"></div>
             <div class="card-body d-flex align-items-center ps-4">
                 <div class="stat-icon me-3 fs-4" style="color: #0d6efd;">
                     <i class="fas fa-user-check"></i>
                 </div>
                 <div>
                     <h6 class="text-muted mb-0 small text-uppercase fw-bold">Fully Evaluated</h6>
-                    <h4 class="mb-0 fw-bold" style="color: #0d6efd;"><?= (int) $fullyEvaluated ?> / <?= (int) $evaluatedFacultyCount ?></h4>
+                    <h4 class="mb-0 fw-bold" style="color: #0d6efd;"><?= (int) $fullyEvaluated ?> /
+                        <?= (int) $evaluatedFacultyCount ?></h4>
                     <small class="fw-semibold" style="color: #0d6efd; font-size: 0.75rem;">
                         All 3 sources complete
                     </small>
                 </div>
             </div>
-            <a href="#" class="position-absolute top-0 end-0 m-3 text-muted border rounded p-1 d-flex align-items-center justify-content-center border-secondary-subtle" style="width: 24px; height: 24px; font-size: 0.7rem;" title="View Evaluations">
+            <a href="#"
+                class="position-absolute top-0 end-0 m-3 text-muted border rounded p-1 d-flex align-items-center justify-content-center border-secondary-subtle"
+                style="width: 24px; height: 24px; font-size: 0.7rem;" title="View Evaluations">
                 <i class="fas fa-arrow-up-right-from-square"></i>
             </a>
         </section>
@@ -284,7 +317,8 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
             <div class="d-flex flex-wrap gap-3">
                 <?php foreach ($topPerformers as $tp): ?>
                     <div class="border rounded-3 bg-white p-3 text-center" style="min-width: 110px;">
-                        <div class="rounded-circle bg-secondary bg-opacity-10 d-inline-flex align-items-center justify-content-center mb-2" style="width: 42px; height: 42px;">
+                        <div class="rounded-circle bg-secondary bg-opacity-10 d-inline-flex align-items-center justify-content-center mb-2"
+                            style="width: 42px; height: 42px;">
                             <i class="fas fa-user text-secondary"></i>
                         </div>
                         <div class="fw-bold small text-truncate" title="<?= htmlspecialchars($tp['name']) ?>">
@@ -296,7 +330,8 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
             </div>
         <?php else: ?>
             <div class="border rounded-3 bg-white p-3 text-center" style="min-width: 110px;">
-                <div class="rounded-circle bg-secondary bg-opacity-10 d-inline-flex align-items-center justify-content-center mb-2" style="width: 42px; height: 42px;">
+                <div class="rounded-circle bg-secondary bg-opacity-10 d-inline-flex align-items-center justify-content-center mb-2"
+                    style="width: 42px; height: 42px;">
                     <i class="fas fa-user text-secondary"></i>
                 </div>
                 <div class="fw-bold small">Pending Data</div>
@@ -308,11 +343,13 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
 
 <!-- PERFORMANCE OVERVIEW -->
 <div class="card border shadow-sm mb-4">
-    <div class="card-header border-bottom border-secondary border-opacity-25 py-3 d-flex justify-content-between align-items-center bg-white">
+    <div
+        class="card-header border-bottom border-secondary border-opacity-25 py-3 d-flex justify-content-between align-items-center bg-white">
         <h6 class="mb-0 fw-bold">Performance Overview</h6>
         <div class="d-flex align-items-center gap-2">
             <span class="text-muted small">Per page:</span>
-            <select id="perPageSelect" class="form-select form-select-sm" style="width: auto;" onchange="changePerPage()">
+            <select id="perPageSelect" class="form-select form-select-sm" style="width: auto;"
+                onchange="changePerPage()">
                 <option value="10">10 per page</option>
                 <option value="25">25 per page</option>
             </select>
@@ -325,7 +362,8 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
                 <label class="form-label text-muted small text-uppercase fw-bold mb-1">Faculty Name</label>
                 <div class="input-group input-group-sm">
                     <span class="input-group-text bg-white border-end-0 text-muted"><i class="fas fa-search"></i></span>
-                    <input type="text" id="facultySearchInput" class="form-control border-start-0 ps-0 bg-white" placeholder="Search faculty..." onkeyup="filterTable()">
+                    <input type="text" id="facultySearchInput" class="form-control border-start-0 ps-0 bg-white"
+                        placeholder="Search faculty..." onkeyup="filterTable()">
                 </div>
             </div>
             <div class="col-12 col-md-3">
@@ -345,7 +383,8 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
                 </select>
             </div>
             <div class="col-12 col-md-2 d-flex gap-2">
-                <button class="btn btn-sm btn-outline-secondary w-100 bg-white" onclick="resetFilters()" title="Reset Filters">
+                <button class="btn btn-sm btn-outline-secondary w-100 bg-white" onclick="resetFilters()"
+                    title="Reset Filters">
                     <i class="fas fa-sync-alt"></i>
                 </button>
             </div>
@@ -369,23 +408,27 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
                 <tbody id="performanceTableBody">
                     <?php if (!empty($performanceDB)): ?>
                         <?php foreach ($performanceDB as $facId => $fac): ?>
-                            <tr class="faculty-row"
-                                data-name="<?= htmlspecialchars(strtolower($fac['name'])) ?>"
+                            <tr class="faculty-row" data-name="<?= htmlspecialchars(strtolower($fac['name'])) ?>"
                                 data-score="<?= $fac['rawComposite'] ?>"
                                 data-dept="<?= htmlspecialchars(strtolower($fac['department'])) ?>">
                                 <td class="ps-3 fw-bold text-body"><?= htmlspecialchars($fac['name']) ?></td>
                                 <td class="text-muted"><?= htmlspecialchars($fac['department']) ?></td>
-                                <td><span class="badge bg-secondary bg-opacity-10 text-body border border-secondary border-opacity-25 px-2 py-1"><?= $fac['compositeScore'] ?></span></td>
+                                <td><span
+                                        class="badge bg-secondary bg-opacity-10 text-body border border-secondary border-opacity-25 px-2 py-1"><?= $fac['compositeScore'] ?></span>
+                                </td>
                                 <td class="text-muted"><?= $fac['headScore'] ?></td>
                                 <td class="text-muted"><?= $fac['peerScore'] ?></td>
                                 <td class="text-muted"><?= $fac['studentScore'] ?></td>
                                 <td class="pe-3 text-end">
                                     <div class="d-flex justify-content-end gap-1">
-                                        <button class="btn btn-sm btn-outline-primary" title="View Details" onclick="viewFacultyDetails('<?= $facId ?>')">
+                                        <button type="button" class="btn btn-sm btn-outline-primary" title="View Details"
+                                            onclick="viewFacultyDetails('<?= $facId ?>')">
                                             <i class="fas fa-eye"></i>
                                         </button>
-                                        <button class="btn btn-sm btn-outline-warning" title="Evaluation Analytics" onclick="viewFacultyAnalytics('<?= $facId ?>')">
-                                            <i class="fas fa-chart-line"></i>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary js-ai-insight"
+                                            title="AI Performance Insight"
+                                            onclick="openAiModal('faculty', '<?= (int) $facId ?>', <?= htmlspecialchars(json_encode($fac['name']), ENT_QUOTES, 'UTF-8') ?>)">
+                                            <i class="fas fa-wand-magic-sparkles text-warning"></i>
                                         </button>
                                     </div>
                                 </td>
@@ -405,7 +448,162 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
     </div>
 </div>
 
+<!-- Details Modal -->
+<div class="modal fade" id="detailsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-user-tie text-primary me-2"></i><span
+                        id="detailsModalTitle">Faculty Details</span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="detailsModalBody"></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- AI Insight Modal -->
+<div class="modal fade" id="aiModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-wand-magic-sparkles text-primary me-2"></i>
+                    <span id="aiModalTitleText">AI Insight</span>
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="aiModalBody">
+                <div class="text-center py-4">
+                    <div class="spinner-border text-primary" role="status"></div>
+                    <p class="text-muted mt-2 mb-0">Analyzing evaluation data…</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-sm btn-outline-success d-none me-auto" type="button" id="printAiBtn"
+                    onclick="printAiInsight()">
+                    <i class="fas fa-print me-1"></i>Print
+                </button>
+                <button class="btn btn-sm btn-outline-secondary" type="button" onclick="regenAiInsight()">
+                    <i class="fas fa-rotate me-1"></i>Regenerate
+                </button>
+                <button class="btn btn-sm btn-secondary" data-bs-dismiss="modal" type="button">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script>
+    const adminPerformanceDB = <?= json_encode($performanceDB) ?>;
+    let aiCurrentReq = null;
+
+    function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+    }
+
+    function openAiModal(scope, facultyId, facultyName) {
+        const el = document.getElementById('aiModal');
+        if (!el || typeof bootstrap === 'undefined') return;
+
+        const modal = bootstrap.Modal.getOrCreateInstance(el);
+        aiCurrentReq = { scope: scope };
+        if (scope === 'faculty' && facultyId) {
+            aiCurrentReq.faculty_id = parseInt(facultyId, 10);
+            aiCurrentReq.id_type = 'faculty';
+        }
+
+        const titleEl = document.getElementById('aiModalTitleText');
+        if (titleEl) {
+            titleEl.innerText = (scope === 'faculty')
+                ? (facultyName ? 'AI Performance Insight — ' + facultyName : 'AI Performance Insight')
+                : 'AI Performance Summary';
+        }
+
+        const printBtn = document.getElementById('printAiBtn');
+        if (printBtn) printBtn.classList.add('d-none');
+
+        document.getElementById('aiModalBody').innerHTML =
+            '<div class="text-center py-4">' +
+            '<div class="spinner-border text-primary" role="status"></div>' +
+            '<p class="text-muted mt-2 mb-0">Analyzing evaluation data…</p>' +
+            '</div>';
+
+        modal.show();
+        callAiEndpoint(aiCurrentReq);
+    }
+
+    function regenAiInsight() {
+        if (aiCurrentReq) callAiEndpoint(aiCurrentReq, true);
+    }
+
+    function callAiEndpoint(req, forceRefresh) {
+        const body = Object.assign({}, req);
+        if (forceRefresh) body.force = true;
+
+        const printBtn = document.getElementById('printAiBtn');
+        if (printBtn) printBtn.classList.add('d-none');
+
+        fetch('<?= BASE_URL ?>/modules/faculty/controllers/ai-insight.php', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: JSON.stringify(body)
+        })
+            .then(async function (r) {
+                const text = await r.text();
+                try { return JSON.parse(text); } catch (e) { throw new Error('Invalid server response'); }
+            })
+            .then(function (data) {
+                const box = document.getElementById('aiModalBody');
+                if (!box) return;
+                if (!data.ok) {
+                    box.innerHTML = '<div class="alert alert-warning mb-0">' +
+                        '<i class="fas fa-triangle-exclamation me-2"></i>' +
+                        escapeHtml(data.message || 'Unknown error') + '</div>';
+                    return;
+                }
+                box.innerHTML = '<div class="ai-insight-text">' + escapeHtml(data.insight) + '</div>';
+                if (printBtn) printBtn.classList.remove('d-none');
+            })
+            .catch(function () {
+                const box = document.getElementById('aiModalBody');
+                if (!box) return;
+                box.innerHTML = '<div class="alert alert-warning mb-0">' +
+                    '<i class="fas fa-triangle-exclamation me-2"></i>' +
+                    'Could not reach GPT. Check your connection and retry.</div>';
+            });
+    }
+
+    function printAiInsight() {
+        const title = document.getElementById('aiModalTitleText').innerText;
+        const content = document.getElementById('aiModalBody').innerHTML;
+        const printWindow = window.open('', '_blank');
+        if (!printWindow) return;
+        printWindow.document.write(
+            '<html><head><title>' + escapeHtml(title) + '</title>' +
+            '<style>' +
+            'body { font-family: Arial, sans-serif; padding: 40px; line-height: 1.6; color: #333; }' +
+            'h1 { font-size: 24px; border-bottom: 2px solid #0d6efd; padding-bottom: 10px; margin-bottom: 20px; }' +
+            '.ai-insight-text { font-size: 14px; white-space: pre-wrap; text-align: justify; }' +
+            '.text-muted { color: #6c757d; font-size: 12px; margin-top: 40px; text-align: center; }' +
+            '</style></head><body>' +
+            '<h1>' + escapeHtml(title) + '</h1>' +
+            '<div>' + content + '</div>' +
+            '<div class="text-muted">Generated by Faculty Performance System</div>' +
+            '</body></html>'
+        );
+        printWindow.document.close();
+        printWindow.focus();
+        setTimeout(function () { printWindow.print(); printWindow.close(); }, 250);
+    }
+
     function filterTable() {
         const query = document.getElementById('facultySearchInput').value.toLowerCase().trim();
         const ratingFilter = document.getElementById('ratingFilter').value;
@@ -440,11 +638,29 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
     function changePerPage() { /* hook */ }
 
     function viewFacultyDetails(facId) {
-        alert('Viewing evaluation details for faculty ID: ' + facId);
-    }
-
-    function viewFacultyAnalytics(facId) {
-        alert('Viewing evaluation analytics for faculty ID: ' + facId);
+        const row = adminPerformanceDB[facId];
+        if (!row) return;
+        document.getElementById('detailsModalTitle').textContent = row.name;
+        document.getElementById('detailsModalBody').innerHTML =
+            '<div class="mb-3">' +
+            '<div class="small text-muted">Department</div>' +
+            '<div class="fw-semibold">' + escapeHtml(row.department) + '</div>' +
+            '</div>' +
+            '<ul class="list-group">' +
+            '<li class="list-group-item d-flex justify-content-between align-items-center">' +
+            '<span>Student Evaluation (50%)</span><strong>' + escapeHtml(row.studentScore) + '</strong>' +
+            '</li>' +
+            '<li class="list-group-item d-flex justify-content-between align-items-center">' +
+            '<span>Peer-to-Peer Evaluation (30%)</span><strong>' + escapeHtml(row.peerScore) + '</strong>' +
+            '</li>' +
+            '<li class="list-group-item d-flex justify-content-between align-items-center">' +
+            '<span>Department Head Evaluation (20%)</span><strong>' + escapeHtml(row.headScore) + '</strong>' +
+            '</li>' +
+            '<li class="list-group-item d-flex justify-content-between align-items-center fw-bold">' +
+            '<span>Weighted Overall Score</span><span>' + escapeHtml(row.compositeScore) + '</span>' +
+            '</li>' +
+            '</ul>';
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('detailsModal')).show();
     }
 </script>
 
