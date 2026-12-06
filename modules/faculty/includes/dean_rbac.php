@@ -7,12 +7,24 @@
 if (!function_exists('deanDb')) {
     function deanDb(): ?PDO
     {
-        // PATCHED: Direct HostForge connection
+        if (function_exists('facultyDb')) {
+            $pdo = facultyDb();
+            if ($pdo instanceof PDO) return $pdo;
+        }
+        if (function_exists('db')) {
+            try {
+                $pdo = db();
+                if ($pdo instanceof PDO) return $pdo;
+            } catch (Throwable $e) {
+                // ignore and fallback
+            }
+        }
+
         try {
-            $host = getenv('DB_HOST')     ?: 'localhost';
-            $user = getenv('DB_USERNAME') ?: 'root';
-            $pass = getenv('DB_PASSWORD') !== false ? getenv('DB_PASSWORD') : '';
-            $name = getenv('DB_DATABASE') ?: 'faculty_db';
+            $host = getenv('DB_HOST') ?: (defined('DB_HOST') ? DB_HOST : 'localhost');
+            $user = getenv('DB_USERNAME') ?: (defined('DB_USER') ? DB_USER : 'root');
+            $pass = getenv('DB_PASSWORD') !== false ? getenv('DB_PASSWORD') : (defined('DB_PASS') ? DB_PASS : '');
+            $name = getenv('DB_DATABASE') ?: (defined('DB_NAME') ? DB_NAME : 'sms2_db');
             $port = (int) (getenv('DB_PORT') ?: 3306);
             $dsn = "mysql:host={$host};port={$port};dbname={$name};charset=utf8mb4";
             

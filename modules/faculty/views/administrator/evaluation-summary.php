@@ -14,6 +14,7 @@ require_once __DIR__ . '/../../../../config/config.php';
 require_once ROOT_PATH . '/includes/authentication.php';
 requireAuth();
 
+require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../controllers/faculty-data.php';
 
 $pdo = function_exists('facultyDb') ? facultyDb() : null;

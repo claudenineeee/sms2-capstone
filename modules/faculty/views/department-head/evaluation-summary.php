@@ -13,6 +13,7 @@ requireAuth();
  | Load the faculty-business helpers (defines facultyDb(), getScopedFacultyList()).
  | config/config.php alone does NOT define facultyDb() in this project.
  * ------------------------------------------------------------------ */
+require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../controllers/faculty-data.php';
 
 $pdo = function_exists('facultyDb') ? facultyDb() : null;
@@ -148,6 +149,7 @@ if ($deptHeadDept !== '' || $departmentName !== '') {
         // ADDED: Exclude administrative roles so only teachers show up
         $stmt = $pdo->prepare("
             SELECT fp.id,
+                   fp.user_id,
                    fp.faculty_id            AS profile_faculty_no,
                    fp.first_name,
                    fp.last_name,
@@ -166,27 +168,31 @@ if ($deptHeadDept !== '' || $departmentName !== '') {
             SELECT faculty_id
             FROM faculty
             WHERE (email IS NOT NULL AND email <> '' AND LOWER(TRIM(email)) = LOWER(TRIM(:email1)))
-               OR faculty_no = :faculty_no
-               OR (external_user_id IS NOT NULL AND external_user_id = :external_uid)
+               OR (:faculty_no <> '' AND faculty_no = :faculty_no_match)
+               OR (:external_uid1 <> '' AND external_user_id IS NOT NULL AND external_user_id = :external_uid2)
             ORDER BY
                 (email IS NOT NULL AND email <> '' AND LOWER(TRIM(email)) = LOWER(TRIM(:email2))) DESC,
-                (faculty_no = :faculty_no2) DESC
+                (:faculty_no_ord <> '' AND faculty_no = :faculty_no2) DESC
             LIMIT 1
         ");
 
         foreach ($rows as $r) {
-            $realId = null;
-            $email  = trim((string) ($r['email'] ?? ''));
-            $fno    = trim((string) ($r['profile_faculty_no'] ?? ''));
+            $realId   = null;
+            $email    = trim((string) ($r['email'] ?? ''));
+            $fno      = trim((string) ($r['profile_faculty_no'] ?? ''));
+            $fpUserId = trim((string) ($r['user_id'] ?? ''));
 
-            if ($email !== '' || $fno !== '') {
+            if ($email !== '' || $fno !== '' || $fpUserId !== '') {
                 try {
                     $bridgeStmt->execute([
-                        ':email1'       => $email,
-                        ':email2'       => $email,
-                        ':faculty_no'   => $fno,
-                        ':faculty_no2'  => $fno,
-                        ':external_uid' => (string) $currentUserId, // rarely matches, harmless
+                        ':email1'           => $email,
+                        ':email2'           => $email,
+                        ':faculty_no'       => $fno,
+                        ':faculty_no_match' => $fno,
+                        ':faculty_no_ord'   => $fno,
+                        ':faculty_no2'      => $fno,
+                        ':external_uid1'    => $fpUserId,
+                        ':external_uid2'    => $fpUserId,
                     ]);
                     $found = $bridgeStmt->fetchColumn();
                     if ($found !== false && $found !== null) {
@@ -659,8 +665,12 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
                                     $fName    = 'Prof. ' . $fac['first_name'] . ' ' . $fac['last_name'];
                                     $initials = strtoupper(substr($fac['first_name'], 0, 1) . substr($fac['last_name'], 0, 1));
                                     $facDept  = $fac['designated_department'] ?? '';
+                                    $facPerf  = $performanceDB[$fId] ?? null;
+                                    $facTotalEvals = (int) ($facPerf['totalEvals'] ?? 0);
+                                    $facScore      = $facPerf['compositeScore'] ?? '0.00';
                                 ?>
                                 <div class="faculty-card d-flex align-items-center justify-content-between p-2 rounded-3 border border-secondary border-opacity-25 gap-2"
+                                     data-faculty-id="<?= htmlspecialchars((string)$fId) ?>"
                                      data-name="<?= htmlspecialchars(strtolower($fName)) ?>"
                                      data-department="<?= htmlspecialchars(strtolower(trim($facDept))) ?>">
                                     <div class="d-flex align-items-center gap-2 text-truncate">
@@ -669,10 +679,17 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
                                         </div>
                                         <div class="text-truncate">
                                             <div class="fw-bold small text-truncate faculty-name"><?= htmlspecialchars($fName) ?></div>
-                                            <div class="text-muted text-truncate faculty-subject" style="font-size: 11px;">Dept: <?= htmlspecialchars($facDept ?: 'N/A') ?></div>
+                                            <div class="text-muted text-truncate faculty-subject" style="font-size: 11px;">
+                                                Dept: <?= htmlspecialchars($facDept ?: 'N/A') ?>
+                                                <?php if ($facTotalEvals > 0): ?>
+                                                    <span class="badge bg-success-subtle text-success-emphasis ms-1"><?= htmlspecialchars($facScore) ?> (<?= $facTotalEvals ?>)</span>
+                                                <?php else: ?>
+                                                    <span class="badge bg-secondary-subtle text-secondary-emphasis ms-1">Pending</span>
+                                                <?php endif; ?>
+                                            </div>
                                         </div>
                                     </div>
-                                    <button class="btn btn-sm btn-outline-primary rounded-pill px-2 px-sm-3 py-1 flex-shrink-0" style="font-size: 11px;" onclick="selectFaculty('<?= $fId ?>')">
+                                    <button class="btn btn-sm btn-outline-primary rounded-pill px-2 px-sm-3 py-1 flex-shrink-0" style="font-size: 11px;" onclick="selectFaculty('<?= htmlspecialchars((string)$fId, ENT_QUOTES, 'UTF-8') ?>')">
                                         View
                                     </button>
                                 </div>
@@ -843,8 +860,12 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
 
 <script>
     const performanceDB       = <?= json_encode($performanceDB) ?>;
-    const deptHeadDepartment  = "<?= strtolower(trim(htmlspecialchars($deptHeadDept ?? ''))) ?>";
-    let activeFacultyId       = Object.keys(performanceDB)[0] || null;
+    const acceptedDepartments = <?= json_encode(array_values(array_unique(array_filter([
+        strtolower(trim((string)($deptHeadDept ?? ''))),
+        strtolower(trim((string)($departmentName ?? ''))),
+    ])))) ?>;
+    const facultyIds          = Object.keys(performanceDB);
+    let activeFacultyId       = facultyIds.find(id => Number(performanceDB[id].totalEvals) > 0) || facultyIds[0] || null;
     let currentTab            = 'all';
 
     const itemsPerPage = 10;
@@ -872,6 +893,15 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
     }
 
     function renderData() {
+        document.querySelectorAll('.faculty-card').forEach(card => {
+            const isSelected = activeFacultyId && card.getAttribute('data-faculty-id') === String(activeFacultyId);
+            card.classList.toggle('border-primary', isSelected);
+            card.classList.toggle('bg-primary', isSelected);
+            card.classList.toggle('bg-opacity-10', isSelected);
+            card.classList.toggle('border-secondary', !isSelected);
+            card.classList.toggle('border-opacity-25', !isSelected);
+        });
+
         if (!activeFacultyId || !performanceDB[activeFacultyId]) return;
         const fac = performanceDB[activeFacultyId];
 
@@ -898,6 +928,7 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
         document.getElementById('scoreHeadWeight').innerText    = fac.sources.head.score;
 
         let activeSourceData;
+        let feedbackRows = [];
 
         if (currentTab === 'all') {
             document.getElementById('scoreCardTitle').innerText  = 'Overall Composite Rating (50/30/20)';
@@ -907,7 +938,24 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
             document.getElementById('sourceBreakdownCard').classList.remove('d-none');
             document.getElementById('feedbackHeaderTitle').innerText = 'Combined Feedback & Remarks';
 
-            activeSourceData = fac.sources.student;
+            const sourcesMeta = [
+                { key: 'student', label: 'Student',   badge: 'bg-primary-subtle text-primary-emphasis', emptyMsg: 'No student comments recorded yet.' },
+                { key: 'peer',    label: 'Peer',      badge: 'bg-info-subtle text-info-emphasis',       emptyMsg: 'No peer comments recorded yet.' },
+                { key: 'head',    label: 'Dept Head', badge: 'bg-warning-subtle text-warning-emphasis', emptyMsg: 'No department head comments recorded yet.' },
+            ];
+            sourcesMeta.forEach(src => {
+                const items = (fac.sources[src.key] && fac.sources[src.key].feedback) || [];
+                items.forEach(item => {
+                    if (item.strong && item.strong !== src.emptyMsg) {
+                        feedbackRows.push({
+                            html: `<span class="badge ${src.badge} me-2">${src.label}</span>${item.strong}`
+                        });
+                    }
+                });
+            });
+            if (feedbackRows.length === 0) {
+                feedbackRows.push({ html: 'No evaluation comments recorded yet.' });
+            }
         } else {
             activeSourceData = fac.sources[currentTab];
             document.getElementById('sourceBreakdownCard').classList.add('d-none');
@@ -923,14 +971,16 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
             document.getElementById('profRatingLabel').innerText = activeSourceData.ratingText;
             document.getElementById('profCount').innerText       = activeSourceData.evalCount;
             document.getElementById('feedbackHeaderTitle').innerText = `${currentTab.toUpperCase()} Feedback & Remarks`;
+
+            feedbackRows = (activeSourceData.feedback || []).map(item => ({ html: item.strong }));
         }
 
         const commContainer = document.getElementById('commentsTableBody');
         commContainer.innerHTML = '';
-        activeSourceData.feedback.forEach(item => {
+        feedbackRows.forEach(item => {
             commContainer.innerHTML += `
                 <tr>
-                    <td class="ps-3 text-secondary py-2">${item.strong}</td>
+                    <td class="ps-3 text-secondary py-2">${item.html}</td>
                 </tr>
             `;
         });
@@ -945,7 +995,7 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
             const dept = (card.getAttribute('data-department') || '').toLowerCase().trim();
 
             const matchesSearch = name.includes(query);
-            const matchesDept   = !deptHeadDepartment || dept === deptHeadDepartment;
+            const matchesDept   = acceptedDepartments.length === 0 || acceptedDepartments.includes(dept);
 
             return matchesSearch && matchesDept;
         });

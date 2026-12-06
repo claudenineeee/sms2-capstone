@@ -13,6 +13,7 @@ require_once $rootPath . '/config/config.php';
 require_once dirname(__DIR__) . '/config/ai.php';
 require_once $rootPath . '/includes/authentication.php';
 require_once dirname(__DIR__) . '/config/database.php';
+require_once dirname(__DIR__) . '/includes/dean_rbac.php';
 require_once dirname(__DIR__) . '/services/GptAiService.php';
 
 // ── Auth gate ─────────────────────────────────────────────────────────────────
@@ -41,9 +42,73 @@ try {
         respond(['ok' => false, 'message' => 'Database connection failed. Please try again.'], 500);
     }
 
-    // ── Resolve department from session ───────────────────────────────────────
-    $deptId   = (string)($_SESSION['designated_department'] ?? $_SESSION['department_name'] ?? $_SESSION['user_department'] ?? '');
-    $deptName = $deptId ?: 'Your Department';
+    // ── Resolve scope (Admin = all/optional dept, Dean = assigned depts, Dept Head = own dept) ──
+    $sessionUserId = (int)($_SESSION['user_id'] ?? $_SESSION['id'] ?? 0);
+    $sessionEmail  = trim((string)($_SESSION['user_email'] ?? $_SESSION['email'] ?? ''));
+    $role          = strtolower(trim((string)($_SESSION['role'] ?? $_SESSION['user_role'] ?? '')));
+
+    $acceptedTokens  = [];
+    $assignedDeptIds = [];
+    $deptName        = 'Your Department';
+    $audienceLabel   = 'department head';
+
+    if (in_array($role, ['admin', 'superadmin', 'administrator'], true)) {
+        $audienceLabel = 'academic administrator';
+        $reqDept = trim((string)($req['department'] ?? ''));
+        if ($reqDept !== '' && strtolower($reqDept) !== 'all') {
+            $acceptedTokens[] = strtolower($reqDept);
+            $deptName = $reqDept;
+        } else {
+            $deptName = 'All Departments';
+        }
+    } elseif ($role === 'dean') {
+        $audienceLabel   = 'dean';
+        $assignedDeptIds = array_values(array_map('intval', getDeanAssignedDepartments($sessionUserId)));
+        if (empty($assignedDeptIds)) {
+            respond(['ok' => false, 'message' => 'No assigned departments found for your Dean account.'], 403);
+        }
+        $names = getDeanDepartmentNames($assignedDeptIds);
+        $deptStmt = $pdo->query("SELECT department_id, code, name FROM departments");
+        foreach ($deptStmt->fetchAll(PDO::FETCH_ASSOC) as $dRow) {
+            $did = (int)$dRow['department_id'];
+            if (in_array($did, $assignedDeptIds, true)) {
+                if (!empty($dRow['code'])) $acceptedTokens[] = strtolower(trim((string)$dRow['code']));
+                if (!empty($dRow['name'])) $acceptedTokens[] = strtolower(trim((string)$dRow['name']));
+            }
+        }
+        $acceptedTokens = array_values(array_unique(array_filter($acceptedTokens)));
+        $deptName = !empty($names) ? implode(', ', $names) : 'Assigned Departments';
+    } else {
+        $deptRaw = trim((string)($_SESSION['designated_department'] ?? ''));
+        if ($deptRaw === '' && $sessionUserId > 0) {
+            $uStmt = $pdo->prepare("SELECT designated_department FROM faculty_profiles WHERE user_id = :uid LIMIT 1");
+            $uStmt->execute([':uid' => $sessionUserId]);
+            $deptRaw = trim((string)($uStmt->fetchColumn() ?: ''));
+        }
+        if ($deptRaw === '' && $sessionEmail !== '') {
+            $eStmt = $pdo->prepare("SELECT designated_department FROM faculty_profiles WHERE LOWER(TRIM(email)) = LOWER(TRIM(:email)) LIMIT 1");
+            $eStmt->execute([':email' => $sessionEmail]);
+            $deptRaw = trim((string)($eStmt->fetchColumn() ?: ''));
+        }
+        if ($deptRaw === '') {
+            $deptRaw = trim((string)($_SESSION['department_name'] ?? $_SESSION['user_department'] ?? ''));
+        }
+
+        if ($deptRaw !== '') {
+            $acceptedTokens[] = strtolower($deptRaw);
+            $dStmt = $pdo->prepare("SELECT department_id, code, name FROM departments WHERE LOWER(TRIM(code)) = LOWER(TRIM(:d1)) OR LOWER(TRIM(name)) = LOWER(TRIM(:d2)) LIMIT 1");
+            $dStmt->execute([':d1' => $deptRaw, ':d2' => $deptRaw]);
+            if ($dRow = $dStmt->fetch(PDO::FETCH_ASSOC)) {
+                if (!empty($dRow['department_id'])) $assignedDeptIds[] = (int)$dRow['department_id'];
+                if (!empty($dRow['code'])) $acceptedTokens[] = strtolower(trim((string)$dRow['code']));
+                if (!empty($dRow['name'])) $acceptedTokens[] = strtolower(trim((string)$dRow['name']));
+                $deptName = trim((string)($dRow['name'] ?: ($dRow['code'] ?: $deptRaw)));
+            } else {
+                $deptName = $deptRaw;
+            }
+            $acceptedTokens = array_values(array_unique(array_filter($acceptedTokens)));
+        }
+    }
 
     // ── Shared SQL mirroring FacultyModel::fetchPerformanceRows() ─────────────
     $baseSql = "
@@ -65,12 +130,29 @@ try {
         LEFT JOIN evaluations e ON e.faculty_id = f.faculty_id
     ";
 
-    // ── Dept WHERE clause (string match, same as FacultyModel) ───────────────
-    $buildDeptWhere = function (string $dept, array &$params): string {
-        if ($dept === '') return '';
-        $params[':dept']  = $dept;
-        $params[':dept2'] = $dept;
-        return " AND (LOWER(TRIM(fp.designated_department)) = LOWER(TRIM(:dept)) OR fp.designated_department = :dept2) ";
+    // ── Dept WHERE clause (supports department codes, full names, and faculty.department_id) ──
+    $buildDeptWhere = function (array &$params, string $prefix = 'scope') use ($acceptedTokens, $assignedDeptIds): string {
+        $clauses = [];
+        if (!empty($acceptedTokens)) {
+            $ph = [];
+            foreach ($acceptedTokens as $idx => $tok) {
+                $key = ':' . $prefix . '_tok_' . $idx;
+                $ph[] = $key;
+                $params[$key] = $tok;
+            }
+            $clauses[] = "LOWER(TRIM(fp.designated_department)) IN (" . implode(', ', $ph) . ")";
+        }
+        if (!empty($assignedDeptIds)) {
+            $ph = [];
+            foreach ($assignedDeptIds as $idx => $did) {
+                $key = ':' . $prefix . '_did_' . $idx;
+                $ph[] = $key;
+                $params[$key] = $did;
+            }
+            $clauses[] = "f.department_id IN (" . implode(', ', $ph) . ")";
+        }
+        if (empty($clauses)) return '';
+        return " AND (" . implode(' OR ', $clauses) . ") ";
     };
 
     // ── Weighted overall calculator ───────────────────────────────────────────
@@ -89,14 +171,21 @@ try {
        ========================================================= */
     if ($scope === 'faculty') {
         $facultyId = (int)($req['faculty_id'] ?? 0);
+        $idType    = (string)($req['id_type'] ?? 'profile');
         if ($facultyId <= 0) {
             respond(['ok' => false, 'message' => 'Invalid faculty ID.'], 400);
         }
 
-        $params = [':id' => $facultyId];
-        $deptWhere = $buildDeptWhere($deptId, $params);
+        $params    = [':id' => $facultyId];
+        $deptWhere = $buildDeptWhere($params, 'fac');
+        $idClause  = ($idType === 'faculty')
+            ? "f.faculty_id = :id"
+            : "(fp.id = :id OR f.faculty_id = :id2)";
+        if ($idType !== 'faculty') {
+            $params[':id2'] = $facultyId;
+        }
 
-        $stmt = $pdo->prepare($baseSql . " WHERE fp.id = :id $deptWhere GROUP BY fp.id, fp.first_name, fp.last_name LIMIT 1");
+        $stmt = $pdo->prepare($baseSql . " WHERE {$idClause} $deptWhere GROUP BY fp.id, fp.first_name, fp.last_name LIMIT 1");
         $stmt->execute($params);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
 
@@ -111,8 +200,8 @@ try {
 
         // Dept average
         $deptParams = [];
-        $deptWhere2 = $buildDeptWhere($deptId, $deptParams);
-        $allStmt = $pdo->prepare($baseSql . ($deptWhere2 ? "WHERE 1=1 $deptWhere2" : '') . " GROUP BY fp.id");
+        $deptWhere2 = $buildDeptWhere($deptParams, 'avg');
+        $allStmt = $pdo->prepare($baseSql . ($deptWhere2 ? "WHERE 1=1 $deptWhere2" : '') . " GROUP BY fp.id, fp.first_name, fp.last_name");
         $allStmt->execute($deptParams);
         $vals = [];
         foreach ($allStmt->fetchAll(PDO::FETCH_ASSOC) as $r) {
@@ -140,7 +229,7 @@ try {
         $deptAvg_fmt  = $fmt($deptAvg);
 
         $prompt = <<<PROMPT
-You are an academic performance analyst writing a formal report for a department head.
+You are an academic performance analyst writing a formal report for a {$audienceLabel}.
 
 STRICT RULES:
 - Do NOT mention any school, college, university, or institution name.
@@ -182,7 +271,7 @@ PROMPT;
        SCOPE: DEPARTMENT — whole department summary
        ========================================================= */
     $deptParams = [];
-    $deptWhere  = $buildDeptWhere($deptId, $deptParams);
+    $deptWhere  = $buildDeptWhere($deptParams, 'sum');
 
     $stmt = $pdo->prepare($baseSql . ($deptWhere ? "WHERE 1=1 $deptWhere" : '') . " GROUP BY fp.id, fp.first_name, fp.last_name ORDER BY fp.last_name ASC, fp.first_name ASC");
     $stmt->execute($deptParams);
@@ -227,7 +316,7 @@ PROMPT;
     $bot3Str  = $ratedCt < 6 ? 'not enough rated faculty for a bottom list' : $fmtList($bottom3);
 
     $prompt = <<<PROMPT
-You are an academic performance analyst writing a formal department-wide report for a department head.
+You are an academic performance analyst writing a formal summary report for a {$audienceLabel}.
 
 STRICT RULES:
 - Do NOT mention any school, college, university, or institution name.
