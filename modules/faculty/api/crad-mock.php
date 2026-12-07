@@ -55,25 +55,37 @@ if ($rawToken === 'fms_finance_test_key') {
     smsApiError(403, 'forbidden', 'Forbidden: This API key is not authorized for CRAD integrations.');
 }
 
-// If it's a real key in the database, also verify it
-if ($rawToken !== 'fms_crad_mock_test_key') {
-    // Check against real database if provided
+// Verify against .env CRAD_API_KEY or real database if not using the static mock test key
+if ($rawToken !== 'fms_crad_mock_test_key' && smsApiValidateEnvCradKey($rawToken, 'faculty') === null) {
+    $envConfigured = trim((string) sms2_env('CRAD_API_KEY', '')) !== '';
     $pdo = db();
-    if ($pdo) {
+    if (!$pdo) {
+        smsApiError(401, 'unauthorized', 'Invalid or missing API key.');
+    }
+
+    try {
         $hash = hash('sha256', $rawToken);
         $stmt = $pdo->prepare('SELECT * FROM api_keys WHERE key_hash = :hash LIMIT 1');
         $stmt->execute([':hash' => $hash]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
+    } catch (PDOException $e) {
+        if ($e->getCode() === '42S02' || str_contains($e->getMessage(), '1146')) {
+            if ($envConfigured) {
+                smsApiError(401, 'unauthorized', 'Invalid or missing API key.');
+            }
+            smsApiError(500, 'server_error', 'CRAD API key is not configured. Set CRAD_API_KEY in .env or server environment.');
+        }
+        throw $e;
+    }
 
-        if (!$row) {
-            smsApiError(401, 'unauthorized', 'Invalid or missing API key.');
-        }
-        if ((int)$row['is_active'] !== 1 || !empty($row['revoked_at'])) {
-            smsApiError(401, 'unauthorized', 'API key has been revoked or deactivated.');
-        }
-        if (strtolower(trim((string)$row['team'])) !== 'crad') {
-            smsApiError(403, 'forbidden', 'Forbidden: This API key is not authorized for CRAD integrations.');
-        }
+    if (!$row) {
+        smsApiError(401, 'unauthorized', 'Invalid or missing API key.');
+    }
+    if ((int) $row['is_active'] !== 1 || !empty($row['revoked_at'])) {
+        smsApiError(401, 'unauthorized', 'API key has been revoked or deactivated.');
+    }
+    if (strtolower(trim((string) $row['team'])) !== 'crad') {
+        smsApiError(403, 'forbidden', 'Forbidden: This API key is not authorized for CRAD integrations.');
     }
 }
 
