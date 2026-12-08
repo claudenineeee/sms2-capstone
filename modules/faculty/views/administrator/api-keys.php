@@ -77,6 +77,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['flash_success'] = 'CRAD API key generated successfully! Copy it now; you will not be able to see it again.';
 
                 logActivity('api_key_generate', "Generated CRAD API key [{$name}]", 'faculty', $currentUserId);
+            } catch (PDOException $e) {
+                if ($e->getCode() === '42S02' || str_contains($e->getMessage(), '1146')) {
+                    $_SESSION['flash_error'] = 'Database key storage (api_keys table) is not enabled on this deployment. Set CRAD_API_KEY in .env or HostForge Environment Variables instead.';
+                } else {
+                    $_SESSION['flash_error'] = 'Failed to generate API key: ' . $e->getMessage();
+                }
             } catch (Throwable $e) {
                 $_SESSION['flash_error'] = 'Failed to generate API key: ' . $e->getMessage();
             }
@@ -187,10 +193,16 @@ require_once ROOT_PATH . '/includes/layout-start.php';
             </p>
         </div>
         <div>
-            <button type="button" class="btn btn-primary btn-sm shadow-sm" data-bs-toggle="modal"
-                data-bs-target="#generateKeyModal">
-                <i class="fas fa-key me-1"></i>Generate CRAD API Key
-            </button>
+            <?php if (!$apiKeysTableMissing): ?>
+                <button type="button" class="btn btn-primary btn-sm shadow-sm" data-bs-toggle="modal"
+                    data-bs-target="#generateKeyModal">
+                    <i class="fas fa-key me-1"></i>Generate CRAD API Key
+                </button>
+            <?php else: ?>
+                <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle px-2 py-2">
+                    <i class="fas fa-sliders-h me-1"></i>Managed via .env (CRAD_API_KEY)
+                </span>
+            <?php endif; ?>
             <a href="<?= BASE_URL ?>/modules/faculty/views/administrator/dashboard.php"
                 class="btn btn-outline-secondary btn-sm ms-2">
                 <i class="fas fa-arrow-left me-1"></i>Back to Admin
