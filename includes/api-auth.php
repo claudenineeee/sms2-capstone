@@ -64,6 +64,16 @@ function smsApiApplyCors(): void
         'http://127.0.0.1',
     ];
 
+    $extraOrigins = trim((string) sms2_env('CRAD_ALLOWED_ORIGIN', ''));
+    if ($extraOrigins !== '') {
+        foreach (explode(',', $extraOrigins) as $extraOrigin) {
+            $extraOrigin = rtrim(trim($extraOrigin), '/');
+            if ($extraOrigin !== '') {
+                $allowedOrigins[] = $extraOrigin;
+            }
+        }
+    }
+
     if ($origin !== '' && (in_array($origin, $allowedOrigins, true) || str_ends_with($origin, '.hostforgeplatform.cloud'))) {
         header("Access-Control-Allow-Origin: {$origin}");
         header('Access-Control-Allow-Credentials: true');
@@ -106,18 +116,47 @@ function smsApiError(int $status, string $error, string $msg): never
  */
 function smsApiExtractBearerToken(): ?string
 {
-    $header = $_SERVER['HTTP_AUTHORIZATION'] ?? '';
+    $header = (string) ($_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '');
 
     if ($header === '' && function_exists('getallheaders')) {
         $headers = getallheaders();
-        $header = $headers['Authorization'] ?? $headers['authorization'] ?? '';
+        if (is_array($headers)) {
+            $header = (string) ($headers['Authorization'] ?? $headers['authorization'] ?? '');
+        }
     }
 
-    if ($header !== '' && preg_match('/^\s*Bearer\s+(fms_[a-zA-Z0-9_\-]+)\s*$/i', $header, $matches)) {
+    if ($header === '' && function_exists('apache_request_headers')) {
+        $headers = apache_request_headers();
+        if (is_array($headers)) {
+            $header = (string) ($headers['Authorization'] ?? $headers['authorization'] ?? '');
+        }
+    }
+
+    if ($header !== '' && preg_match('/^\s*Bearer\s+(\S+)\s*$/i', $header, $matches)) {
         return trim($matches[1]);
     }
 
     return null;
+}
+
+/**
+ * Validate a Bearer token against the configured CRAD_API_KEY in .env / server env.
+ */
+function smsApiValidateEnvCradKey(string $rawToken, string $requiredResource = 'faculty'): ?array
+{
+    $envCradKey = trim((string) sms2_env('CRAD_API_KEY', ''));
+    if ($envCradKey === '' || !hash_equals($envCradKey, $rawToken)) {
+        return null;
+    }
+
+    return [
+        'id'        => 0,
+        'name'      => 'Environment CRAD Key (.env)',
+        'team'      => 'crad',
+        'scope'     => "crad:{$requiredResource}",
+        'is_active' => 1,
+        'source'    => 'env',
+    ];
 }
 
 /**
@@ -219,19 +258,44 @@ function smsApiRequireCradKey(string $requiredResource = 'faculty'): array
     }
 
     $pdo = db();
-    if (!$pdo) {
-        smsApiError(500, 'server_error', 'Database connection unavailable.');
+    $hash = hash('sha256', $rawToken);
+
+    // 3a. Environment (.env / HostForge env var) authentication — no api_keys table required
+    $envKeyRecord = smsApiValidateEnvCradKey($rawToken, $requiredResource);
+    if ($envKeyRecord !== null) {
+        if ($pdo && !smsApiCheckRateLimit($pdo, $hash, 60, 60)) {
+            smsApiError(429, 'too_many_requests', 'Rate limit exceeded (maximum 60 requests per minute).');
+        }
+        return $envKeyRecord;
     }
 
-    // 3. Lookup by SHA-256 hash
-    $hash = hash('sha256', $rawToken);
-    $stmt = $pdo->prepare(
-        'SELECT * FROM api_keys
-          WHERE key_hash = :hash
-          LIMIT 1'
-    );
-    $stmt->execute([':hash' => $hash]);
-    $keyRow = $stmt->fetch(PDO::FETCH_ASSOC);
+    if (!$pdo) {
+        $envConfigured = trim((string) sms2_env('CRAD_API_KEY', '')) !== '';
+        if ($envConfigured) {
+            smsApiError(401, 'unauthorized', 'Invalid or missing API key.');
+        }
+        smsApiError(500, 'server_error', 'Database connection unavailable and CRAD_API_KEY is not configured.');
+    }
+
+    // 3b. Fallback: Lookup by SHA-256 hash in api_keys table (if table exists)
+    try {
+        $stmt = $pdo->prepare(
+            'SELECT * FROM api_keys
+              WHERE key_hash = :hash
+              LIMIT 1'
+        );
+        $stmt->execute([':hash' => $hash]);
+        $keyRow = $stmt->fetch(PDO::FETCH_ASSOC);
+    } catch (PDOException $e) {
+        if ($e->getCode() === '42S02' || str_contains($e->getMessage(), '1146')) {
+            $envConfigured = trim((string) sms2_env('CRAD_API_KEY', '')) !== '';
+            if ($envConfigured) {
+                smsApiError(401, 'unauthorized', 'Invalid or missing API key.');
+            }
+            smsApiError(500, 'server_error', 'CRAD API key is not configured. Set CRAD_API_KEY in .env or server environment.');
+        }
+        throw $e;
+    }
 
     if (!$keyRow) {
         smsApiError(401, 'unauthorized', 'Invalid or missing API key.');

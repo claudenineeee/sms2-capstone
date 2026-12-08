@@ -130,7 +130,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 // Fetch existing CRAD keys
 $keys = [];
-$activeCradKeyCount = 0;
+$envCradKeyConfigured = trim((string) sms2_env('CRAD_API_KEY', '')) !== '';
+$apiKeysTableMissing = false;
+$activeCradKeyCount = $envCradKeyConfigured ? 1 : 0;
 $lastUsedDate = null;
 if ($pdo) {
     try {
@@ -150,6 +152,12 @@ if ($pdo) {
             if ($k['last_used_at'] && (!$lastUsedDate || strtotime($k['last_used_at']) > strtotime($lastUsedDate))) {
                 $lastUsedDate = $k['last_used_at'];
             }
+        }
+    } catch (PDOException $e) {
+        if ($e->getCode() === '42S02' || str_contains($e->getMessage(), '1146')) {
+            $apiKeysTableMissing = true;
+        } else {
+            $flashError = 'Unable to fetch API keys: ' . $e->getMessage();
         }
     } catch (Throwable $e) {
         $flashError = 'Unable to fetch API keys: ' . $e->getMessage();
@@ -202,6 +210,18 @@ require_once ROOT_PATH . '/includes/layout-start.php';
         <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
             <i class="fas fa-exclamation-triangle me-2"></i><?= htmlspecialchars($flashError) ?>
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    <?php endif; ?>
+
+    <?php if ($envCradKeyConfigured): ?>
+        <div class="alert alert-info shadow-sm small" role="alert">
+            <i class="fas fa-shield-alt me-2"></i>
+            <strong>Environment Key Active:</strong> <code>CRAD_API_KEY</code> is configured via <code>.env</code> / server environment variables and authorizes requests to <code>/api/crad.php?resource=faculty</code> without requiring the <code>api_keys</code> table.
+        </div>
+    <?php elseif ($apiKeysTableMissing): ?>
+        <div class="alert alert-warning shadow-sm small" role="alert">
+            <i class="fas fa-info-circle me-2"></i>
+            Set <code>CRAD_API_KEY</code> in your <code>.env</code> or HostForge Environment Variables to authenticate CRAD API requests without creating the <code>api_keys</code> database table.
         </div>
     <?php endif; ?>
 
