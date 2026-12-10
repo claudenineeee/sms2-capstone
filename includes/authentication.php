@@ -44,20 +44,15 @@ function smsNormalizeRoleKey(string $roleKey): string
     if ($roleKey === 'hr_office') {
         return 'hr_clearance';
     }
-    // registrar_office / registrar clearance alias → registrar_clearance
-    // NOTE: the plain 'registrar' role key is preserved as-is (it is a real DB role)
     if ($roleKey === 'registrar_office' || $roleKey === 'registrar clearance') {
         return 'registrar_clearance';
     }
-    // library variants → library_clearance
     if ($roleKey === 'library' || $roleKey === 'library_office') {
         return 'library_clearance';
     }
-    // property variants → property_custodian_office
     if ($roleKey === 'property' || $roleKey === 'property_custodian' || $roleKey === 'property_office') {
         return 'property_custodian_office';
     }
-    // finance_office stays as-is
     return $roleKey;
 }
 
@@ -86,7 +81,6 @@ function requireAuth(): void
         exit;
     }
 
-    // Enforce live account status check on all protected pages
     $userId = getCurrentUserId();
     if ($userId) {
         $pdo = db();
@@ -105,12 +99,11 @@ function requireAuth(): void
                     exit;
                 }
             } catch (Throwable $e) {
-                // Ignore query failure to prevent lockouts on db error
+                // Ignore
             }
         }
     }
 
-    // Mark online first so status stays accurate even if we redirect next
     smsTouchUserPresence();
     require_once __DIR__ . '/module-controls.php';
     smsEnforceSystemMaintenance();
@@ -126,7 +119,6 @@ function getCurrentUserName(): string
 
     $roleKey = strtolower($_SESSION['user_role_key'] ?? $_SESSION['user_role'] ?? '');
 
-    // Map of roles that should display their Role Title instead of Personal Name
     $adminRoleTitles = [
         'faculty_admin' => 'Faculty Admin',
         'admin' => 'Faculty Admin',
@@ -139,12 +131,10 @@ function getCurrentUserName(): string
         'monitoring_officer' => 'Monitoring Officer',
     ];
 
-    // If the logged-in user has one of these admin roles, return the Role Title
     if (array_key_exists($roleKey, $adminRoleTitles)) {
         return $adminRoleTitles[$roleKey];
     }
 
-    // Otherwise (Faculty / Teacher), return their actual Full Name stored in session
     return $_SESSION['user_name'] ?? 'User';
 }
 
@@ -174,9 +164,7 @@ function getRestrictedDepartmentId(): ?int
 
     return null;
 }
-/**
- * Default module access when DB permissions are empty (fallback).
- */
+
 function smsDefaultModulesForRole(string $roleKey): array
 {
     $roleKey = smsNormalizeRoleKey($roleKey);
@@ -186,19 +174,18 @@ function smsDefaultModulesForRole(string $roleKey): array
         'admission' => ['enrollment'],
         'student' => ['student_portal'],
         'registrar' => ['registrar', 'curriculum', 'scheduling'],
-        'registrar_clearance' => ['faculty'],  // Clearance-only: faculty module
+        'registrar_clearance' => ['faculty'],
         'crad_officer' => ['crad'],
         'research_coordinator' => ['crad'],
-        'hr_clearance' => ['faculty'],  // HR clearance: faculty module
-        'finance_office' => ['faculty'],  // Finance clearance: faculty module
-        'library_clearance' => ['faculty'],  // Library clearance: faculty module
-        'property_custodian_office' => ['faculty'],  // Property clearance: faculty module
+        'hr_clearance' => ['faculty'],
+        'finance_office' => ['faculty'],
+        'library_clearance' => ['faculty'],
+        'property_custodian_office' => ['faculty'],
         'adviser' => ['faculty'],
         'panel' => ['faculty'],
         'it_office' => ['lms'],
         'osa' => ['cocurricular'],
         'qa' => ['accreditation'],
-        // Faculty module sub-roles
         'dean' => ['faculty'],
         'department_head' => ['faculty'],
         'secretary' => ['faculty'],
@@ -210,9 +197,6 @@ function smsDefaultModulesForRole(string $roleKey): array
     return $defaults[$roleKey] ?? [];
 }
 
-/**
- * Load granted modules for a role from DB (+ JSON file legacy overrides).
- */
 function smsAllowedModuleKeysForRole(string $roleKey): array
 {
     $roleKey = smsNormalizeRoleKey($roleKey);
@@ -244,7 +228,6 @@ function smsAllowedModuleKeysForRole(string $roleKey): array
         $allowed = smsDefaultModulesForRole($roleKey);
     }
 
-    // Legacy JSON overrides (migrate gradually)
     $matrixRoleKey = smsMatrixRoleKey($roleKey);
     $permFile = ROOT_PATH . '/config/perm_overrides.json';
     if (is_readable($permFile)) {
@@ -281,9 +264,6 @@ function smsAllowedModuleKeysForRole(string $roleKey): array
     return $allowed;
 }
 
-/**
- * Load granted modules for the current session role.
- */
 function getAllowedModuleKeys(): array
 {
     return smsAllowedModuleKeysForRole(getCurrentUserRoleKey());
@@ -303,12 +283,10 @@ function userCanAccessModule(string $moduleKey): bool
         return in_array('user-management', getAllowedModuleKeys(), true);
     }
 
-    // Legacy admin accounts are restricted to dashboard and User Management.
     if (getCurrentUserRoleKey() === 'admin') {
         return false;
     }
 
-    // Student portal alias
     if ($moduleKey === 'student-portal' || $moduleKey === 'student_portal') {
         $moduleKey = 'student_portal';
         $roleKey = getCurrentUserRoleKey();
@@ -438,8 +416,6 @@ function smsFacultySidebarPages(): array
         ];
     }
 
-    // department_head, secretary, faculty/teacher get their own arrays here later
-
     return [];
 }
 
@@ -451,7 +427,6 @@ function smsPostLoginRedirectUrl(): string
         return BASE_URL . '/modules/faculty/views/teaching-load-workflow.php';
     }
 
-    // Direct role-based redirection to designated Faculty subsystem views
     if ($roleKey === 'faculty_admin') {
         return BASE_URL . '/modules/faculty/views/administrator/dashboard.php';
     }
@@ -472,7 +447,6 @@ function smsPostLoginRedirectUrl(): string
         return BASE_URL . '/modules/faculty/views/faculty/dashboard.php';
     }
 
-    // CLEARANCE OFFICE ROLES
     if (in_array($roleKey, ['hr_clearance', 'hr'], true)) {
         return BASE_URL . '/modules/faculty/views/hr/dashboard.php';
     }
@@ -528,7 +502,6 @@ function smsPostLoginRedirectUrl(): string
 
 function requireModuleAccess(string $moduleKey): void
 {
-    // student-portal folder uses hyphen
     $key = $moduleKey === 'student-portal' ? 'student_portal' : $moduleKey;
     if ($key === '') {
         return;
@@ -536,8 +509,6 @@ function requireModuleAccess(string $moduleKey): void
 
     require_once __DIR__ . '/module-controls.php';
 
-    // Per-module maintenance: staff/students see maintenance page; Super Admin still allowed
-    // Only the maintenance page + logout are allowed (no escape into the module)
     $scriptPath = str_replace('\\', '/', (string) ($_SERVER['SCRIPT_NAME'] ?? ''));
     $isMaintEscape = str_ends_with($scriptPath, '/account/module-unavailable.php')
         || str_ends_with($scriptPath, '/login/logout.php');
@@ -593,9 +564,6 @@ function requireModuleAccess(string $moduleKey): void
     }
 }
 
-/**
- * Resolve login identifier to a user row.
- */
 function smsFindUserByLogin(string $input): ?array
 {
     $pdo = db();
@@ -608,10 +576,6 @@ function smsFindUserByLogin(string $input): ?array
         return null;
     }
 
-    // When the user types a full email address, only match by email or student_id —
-    // do NOT fall back to the local-part (handle) as a username, because it can
-    // accidentally match a different user whose username happens to equal that handle
-    // (e.g. typing "finance@example.com" must NOT resolve to user with username "finance").
     $isEmail = str_contains($input, '@');
 
     try {
@@ -652,11 +616,9 @@ function smsIsAccountLocked(array $user): bool
         if ($until !== false && $until > time()) {
             return true;
         }
-        // Expired cooldown — do not keep locking forever on status alone
         return false;
     }
 
-    // Locked with no cooldown timestamp (manual / legacy)
     return ($user['status'] ?? '') === 'locked';
 }
 
@@ -685,11 +647,8 @@ function smsClearLockIfExpired(array $user): void
 
 function smsLockoutSeconds(): int
 {
-    $sec = (int) smsSetting('lockout_seconds', '0');
-    if ($sec > 0) {
-        return max(1, $sec);
-    }
-    return max(1, (int) smsSetting('lockout_minutes', '5')) * 60;
+    // Force the lockout to be exactly 2 minutes (120 seconds)
+    return 120;
 }
 
 function smsFormatDuration(int $seconds): string
@@ -733,11 +692,6 @@ function smsLockRemainingSeconds(array $user): int
 function smsLoginThrottleKey(string $loginInput = ''): string
 {
     $ip = smsClientIp();
-    $norm = strtolower(trim($loginInput));
-    // IP-wide key (anti-spam for random emails) — primary gate
-    if ($norm === '') {
-        return hash('sha256', 'ip|' . $ip);
-    }
     return hash('sha256', 'ip|' . $ip);
 }
 
@@ -748,9 +702,6 @@ function smsEnsureLoginThrottleTables(): void
     }
 }
 
-/**
- * @return array{attempts:int,max:int,remaining:?int,locked:bool,lock_seconds:int,locked_until:?string}
- */
 function smsGetLoginThrottle(string $loginInput = ''): array
 {
     smsEnsureLoginThrottleTables();
@@ -808,9 +759,6 @@ function smsGetLoginThrottle(string $loginInput = ''): array
     ];
 }
 
-/**
- * @return array{attempts:int,max:int,remaining:?int,locked:bool,lock_seconds:int,locked_until:?string}
- */
 function smsRegisterLoginThrottleFailure(string $loginInput = ''): array
 {
     smsEnsureLoginThrottleTables();
@@ -838,7 +786,6 @@ function smsRegisterLoginThrottleFailure(string $loginInput = ''): array
         return $current;
     }
 
-    // Atomic increment — prevents spam/race from skipping the lock threshold
     try {
         $pdo->prepare(
             'INSERT INTO login_throttles (throttle_key, ip_address, attempts, locked_until)
@@ -849,19 +796,9 @@ function smsRegisterLoginThrottleFailure(string $loginInput = ''): array
                 locked_until = IF(locked_until IS NOT NULL AND locked_until > NOW(), locked_until, NULL)'
         )->execute([$key, $ip]);
     } catch (Throwable $e) {
-        // Auto-repair login_throttles if 'id' column lacks AUTO_INCREMENT or PRIMARY KEY
-        try {
-            $pdo->exec('ALTER TABLE login_throttles ADD PRIMARY KEY (id)');
-        } catch (Throwable $ignore) {
-        }
-        try {
-            $pdo->exec('ALTER TABLE login_throttles MODIFY id INT UNSIGNED NOT NULL AUTO_INCREMENT');
-        } catch (Throwable $ignore) {
-        }
-        try {
-            $pdo->exec('ALTER TABLE login_throttles ADD UNIQUE KEY uq_login_throttle_key (throttle_key)');
-        } catch (Throwable $ignore) {
-        }
+        try { $pdo->exec('ALTER TABLE login_throttles ADD PRIMARY KEY (id)'); } catch (Throwable $ignore) {}
+        try { $pdo->exec('ALTER TABLE login_throttles MODIFY id INT UNSIGNED NOT NULL AUTO_INCREMENT'); } catch (Throwable $ignore) {}
+        try { $pdo->exec('ALTER TABLE login_throttles ADD UNIQUE KEY uq_login_throttle_key (throttle_key)'); } catch (Throwable $ignore) {}
         try {
             $pdo->prepare(
                 'INSERT INTO login_throttles (throttle_key, ip_address, attempts, locked_until)
@@ -893,11 +830,7 @@ function smsRegisterLoginThrottleFailure(string $loginInput = ''): array
         $fresh = $pdo->prepare('SELECT locked_until FROM login_throttles WHERE throttle_key = ? LIMIT 1');
         $fresh->execute([$key]);
         $lockedUntil = $fresh->fetchColumn() ?: null;
-        if (is_string($lockedUntil) && $lockedUntil !== '') {
-            $lockedUntil = (string) $lockedUntil;
-        } else {
-            $lockedUntil = null;
-        }
+        $lockedUntil = is_string($lockedUntil) && $lockedUntil !== '' ? (string) $lockedUntil : null;
     }
 
     return [
@@ -921,9 +854,6 @@ function smsClearLoginThrottle(string $loginInput = ''): void
         ->execute([smsLoginThrottleKey($loginInput)]);
 }
 
-/**
- * Force IP throttle into locked state (no extra attempt increment).
- */
 function smsForceLoginThrottleLock(string $loginInput = '', ?int $lockSeconds = null, ?int $minAttempts = null): ?string
 {
     smsEnsureLoginThrottleTables();
@@ -951,8 +881,6 @@ function smsForceLoginThrottleLock(string $loginInput = '', ?int $lockSeconds = 
 
 function smsLoginGateSet(?string $lockedUntil, string $message, string $alert = 'warning', ?int $lockSeconds = null): void
 {
-    // Always anchor the UI gate to PHP time so countdown/lock cannot
-    // disappear immediately due to MySQL/PHP timezone skew.
     $seconds = max(1, $lockSeconds ?? smsLockoutSeconds());
     $untilTs = time() + $seconds;
     if ($lockedUntil) {
@@ -973,9 +901,6 @@ function smsLoginGateClear(): void
     unset($_SESSION['login_gate']);
 }
 
-/**
- * @return array{active:bool,message:string,alert:string,remaining_minutes:int,until:int}|null
- */
 function smsLoginGateStatus(): ?array
 {
     $gate = $_SESSION['login_gate'] ?? null;
@@ -1014,9 +939,7 @@ function smsFailMessageFromThrottle(array $info, bool $unknownUser = false): arr
 
     $remaining = $info['remaining'] ?? null;
     $max = (int) ($info['max'] ?? 0);
-    $prefix = $unknownUser
-        ? 'Invalid login attempt.'
-        : 'Incorrect password.';
+    $prefix = $unknownUser ? 'Invalid login attempt.' : 'Incorrect password.';
 
     if ($max > 0 && $remaining === 1) {
         return [
@@ -1067,7 +990,6 @@ function smsRegisterFailedLogin(array $user): array
         return $result;
     }
 
-    // Atomic increment — rapid spam clicks must still hit the lock threshold
     $pdo->prepare(
         'UPDATE users SET failed_login_attempts = failed_login_attempts + 1 WHERE id = ?'
     )->execute([(int) $user['id']]);
@@ -1126,180 +1048,8 @@ function smsRegisterSuccessfulLogin(array $user): void
 
 /**
  * Database-backed login with detailed result for UI messaging.
- *
- * @return array{ok:bool,code:string,message:string,alert:string,show_reset:bool,locked:bool,locked_until:?string}
  */
 function smsLoginAttempt(string $username, string $password): array
-// {
-//     $pack = static function (
-//         string $code,
-//         string $message,
-//         string $alert = 'danger',
-//         bool $showReset = false,
-//         bool $locked = false,
-//         ?string $lockedUntil = null
-//     ): array {
-//         return [
-//             'ok' => false,
-//             'code' => $code,
-//             'message' => $message,
-//             'alert' => $alert,
-//             'show_reset' => $showReset,
-//             'locked' => $locked,
-//             'locked_until' => $lockedUntil,
-//         ];
-//     };
-
-//     if (trim($username) === '' || trim($password) === '') {
-//         return $pack('empty', 'Please enter your email and password.');
-//     }
-
-//     // IP / login gate first (covers random spam emails too)
-//     $throttle = smsGetLoginThrottle($username);
-//     if (!empty($throttle['locked'])) {
-//         $secs = 0;
-//         if (!empty($throttle['locked_until'])) {
-//             $untilTs = strtotime((string) $throttle['locked_until']);
-//             if ($untilTs !== false && $untilTs > time()) {
-//                 $secs = max(1, $untilTs - time());
-//             }
-//         }
-//         if ($secs <= 0) {
-//             $secs = (int) ($throttle['lock_seconds'] ?? smsLockoutSeconds());
-//         }
-//         $msg = 'Login is temporarily locked after too many failed attempts. Please wait '
-//             . smsFormatDuration($secs)
-//             . ' before trying again. Sign-in is disabled until the cooldown ends.';
-//         return $pack('locked', $msg, 'warning', false, true, $throttle['locked_until'] ?? null);
-//     }
-
-//     $user = smsFindUserByLogin($username);
-//     if (!$user) {
-//         password_verify($password, '$2y$10$abcdefghijklmnopqrstuuABCDEFGHIJKLMNOPQRSTUVWX12');
-//         $failInfo = smsRegisterLoginThrottleFailure($username);
-//         logActivity(
-//             'login_failed',
-//             'Invalid login attempt (unknown credentials)',
-//             'System',
-//             null,
-//             'Unknown',
-//             null,
-//             false
-//         );
-//         $msg = smsFailMessageFromThrottle($failInfo, true);
-//         return $pack(
-//             $msg['code'],
-//             $msg['message'],
-//             $msg['alert'],
-//             $msg['show_reset'],
-//             !empty($failInfo['locked']),
-//             $failInfo['locked_until'] ?? null
-//         );
-//     }
-
-//     smsClearLockIfExpired($user);
-//     $fresh = smsFindUserByLogin($username);
-//     if ($fresh) {
-//         $user = $fresh;
-//     }
-
-//     $accountStatus = strtolower(trim((string) ($user['status'] ?? '')));
-//     // Block pending approval accounts (catches any variation of 'pending')
-//     if (str_contains($accountStatus, 'pending') || in_array($accountStatus, ['unapproved', 'waiting_approval'], true)) {
-//         logActivity(
-//             'login_failed',
-//             'Login blocked — account pending approval: ' . $user['status'],
-//             'System',
-//             (int) $user['id'],
-//             (string) $user['full_name'],
-//             (string) $user['role_key'],
-//             false
-//         );
-//         return $pack(
-//             'pending',
-//             'Your account is currently pending administrator approval. Please wait for an admin to activate it.',
-//             'warning'
-//         );
-//     }
-
-//     // Block all other non-active account statuses (inactive, suspended, etc.)
-//     if ($accountStatus !== 'active') {
-//         logActivity(
-//             'login_failed',
-//             'Login blocked — account status: ' . $user['status'],
-//             'System',
-//             (int) $user['id'],
-//             (string) $user['full_name'],
-//             (string) $user['role_key'],
-//             false
-//         );
-//         return $pack('inactive', 'This login cannot be used right now. Contact your administrator.');
-//     }
-//     if (!password_verify($password, (string) $user['password_hash'])) {
-//         $userFail = smsRegisterFailedLogin($user);
-//         $ipFail = smsRegisterLoginThrottleFailure($username);
-//         // Use the stricter of the two
-//         $failInfo = $userFail;
-//         if (!empty($ipFail['locked']) && empty($userFail['locked'])) {
-//             $failInfo = $ipFail;
-//         } elseif (!empty($ipFail['locked']) && !empty($userFail['locked'])) {
-//             $failInfo = $userFail;
-//             if (empty($failInfo['locked_until']) && !empty($ipFail['locked_until'])) {
-//                 $failInfo['locked_until'] = $ipFail['locked_until'];
-//             }
-//         } elseif (
-//             isset($ipFail['remaining'], $userFail['remaining'])
-//             && $ipFail['remaining'] !== null
-//             && $userFail['remaining'] !== null
-//             && $ipFail['remaining'] < $userFail['remaining']
-//         ) {
-//             $failInfo = $ipFail;
-//         }
-
-//         logActivity(
-//             'login_failed',
-//             'Invalid password',
-//             'System',
-//             (int) $user['id'],
-//             (string) $user['full_name'],
-//             (string) $user['role_key'],
-//             false
-//         );
-
-//         $msg = smsFailMessageFromThrottle($failInfo, false);
-//         $isLocked = !empty($failInfo['locked']);
-//         if ($isLocked) {
-//             $until = smsForceLoginThrottleLock(
-//                 $username,
-//                 (int) ($failInfo['lock_seconds'] ?? smsLockoutSeconds()),
-//                 (int) ($failInfo['attempts'] ?? 0)
-//             );
-//             if ($until && empty($failInfo['locked_until'])) {
-//                 $failInfo['locked_until'] = $until;
-//             }
-//         }
-//         return $pack(
-//             $msg['code'],
-//             $msg['message'],
-//             $msg['alert'],
-//             $msg['show_reset'],
-//             $isLocked,
-//             $failInfo['locked_until'] ?? null
-//         );
-//     }
-
-//     // Rehash if algorithm upgraded
-//     if (password_needs_rehash((string) $user['password_hash'], PASSWORD_DEFAULT)) {
-//         $pdo = db();
-//         if ($pdo) {
-//             $pdo->prepare('UPDATE users SET password_hash = ?, password_changed_at = password_changed_at WHERE id = ?')
-//                 ->execute([password_hash($password, PASSWORD_DEFAULT), (int) $user['id']]);
-//         }
-//     }
-
-//     // Direct login — skip mandatory 2FA / OTP screens
-//     return smsCompleteLoginSession($user, $username);
-// }
 {
     $pack = static function (string $code, string $message, string $alert = 'danger', bool $showReset = false, bool $locked = false, ?string $lockedUntil = null): array {
         return [
@@ -1317,7 +1067,6 @@ function smsLoginAttempt(string $username, string $password): array
         return $pack('empty', 'Please enter your email and password.');
     }
 
-    // IP / login gate first (covers random spam emails too)
     $throttle = smsGetLoginThrottle($username);
     if (!empty($throttle['locked'])) {
         $secs = 0;
@@ -1340,24 +1089,9 @@ function smsLoginAttempt(string $username, string $password): array
     if (!$user) {
         password_verify($password, '$2y$10$abcdefghijklmnopqrstuuABCDEFGHIJKLMNOPQRSTUVWX12');
         $failInfo = smsRegisterLoginThrottleFailure($username);
-        logActivity(
-            'login_failed',
-            'Invalid login attempt (unknown credentials)',
-            'System',
-            null,
-            'Unknown',
-            null,
-            false
-        );
+        logActivity('login_failed', 'Invalid login attempt (unknown credentials)', 'System', null, 'Unknown', null, false);
         $msg = smsFailMessageFromThrottle($failInfo, true);
-        return $pack(
-            $msg['code'],
-            $msg['message'],
-            $msg['alert'],
-            $msg['show_reset'],
-            !empty($failInfo['locked']),
-            $failInfo['locked_until'] ?? null
-        );
+        return $pack($msg['code'], $msg['message'], $msg['alert'], $msg['show_reset'], !empty($failInfo['locked']), $failInfo['locked_until'] ?? null);
     }
 
     smsClearLockIfExpired($user);
@@ -1367,42 +1101,19 @@ function smsLoginAttempt(string $username, string $password): array
     }
 
     $accountStatus = strtolower(trim((string) ($user['status'] ?? '')));
-    // Block pending approval accounts (catches any variation of 'pending')
     if (str_contains($accountStatus, 'pending') || in_array($accountStatus, ['unapproved', 'waiting_approval'], true)) {
-        logActivity(
-            'login_failed',
-            'Login blocked — account pending approval: ' . $user['status'],
-            'System',
-            (int) $user['id'],
-            (string) $user['full_name'],
-            (string) $user['role_key'],
-            false
-        );
-        return $pack(
-            'pending',
-            'Your account is currently pending administrator approval. Please wait for an admin to activate it.',
-            'warning'
-        );
+        logActivity('login_failed', 'Login blocked — account pending approval: ' . $user['status'], 'System', (int) $user['id'], (string) $user['full_name'], (string) $user['role_key'], false);
+        return $pack('pending', 'Your account is currently pending administrator approval. Please wait for an admin to activate it.', 'warning');
     }
 
-    // Block all other non-active account statuses (inactive, suspended, etc.)
     if ($accountStatus !== 'active') {
-        logActivity(
-            'login_failed',
-            'Login blocked — account status: ' . $user['status'],
-            'System',
-            (int) $user['id'],
-            (string) $user['full_name'],
-            (string) $user['role_key'],
-            false
-        );
+        logActivity('login_failed', 'Login blocked — account status: ' . $user['status'], 'System', (int) $user['id'], (string) $user['full_name'], (string) $user['role_key'], false);
         return $pack('inactive', 'This login cannot be used right now. Contact your administrator.');
     }
 
     if (!password_verify($password, (string) $user['password_hash'])) {
         $userFail = smsRegisterFailedLogin($user);
         $ipFail = smsRegisterLoginThrottleFailure($username);
-        // Use the stricter of the two
         $failInfo = $userFail;
         if (!empty($ipFail['locked']) && empty($userFail['locked'])) {
             $failInfo = $ipFail;
@@ -1411,49 +1122,27 @@ function smsLoginAttempt(string $username, string $password): array
             if (empty($failInfo['locked_until']) && !empty($ipFail['locked_until'])) {
                 $failInfo['locked_until'] = $ipFail['locked_until'];
             }
-        } elseif (
-            isset($ipFail['remaining'], $userFail['remaining'])
-            && $ipFail['remaining'] !== null
-            && $userFail['remaining'] !== null
-            && $ipFail['remaining'] < $userFail['remaining']
-        ) {
+        } elseif (isset($ipFail['remaining'], $userFail['remaining']) && $ipFail['remaining'] !== null && $userFail['remaining'] !== null && $ipFail['remaining'] < $userFail['remaining']) {
             $failInfo = $ipFail;
         }
 
-        logActivity(
-            'login_failed',
-            'Invalid password',
-            'System',
-            (int) $user['id'],
-            (string) $user['full_name'],
-            (string) $user['role_key'],
-            false
-        );
-
+        logActivity('login_failed', 'Invalid password', 'System', (int) $user['id'], (string) $user['full_name'], (string) $user['role_key'], false);
         $msg = smsFailMessageFromThrottle($failInfo, false);
         $isLocked = !empty($failInfo['locked']);
+        
         if ($isLocked) {
-            $until = smsForceLoginThrottleLock(
-                $username,
-                (int) ($failInfo['lock_seconds'] ?? smsLockoutSeconds()),
-                (int) ($failInfo['attempts'] ?? 0)
-            );
+            $until = smsForceLoginThrottleLock($username, (int) ($failInfo['lock_seconds'] ?? smsLockoutSeconds()), (int) ($failInfo['attempts'] ?? 0));
             if ($until && empty($failInfo['locked_until'])) {
                 $failInfo['locked_until'] = $until;
             }
         }
-        return $pack(
-            $msg['code'],
-            $msg['message'],
-            $msg['alert'],
-            $msg['show_reset'],
-            $isLocked,
-            $failInfo['locked_until'] ?? null
-        );
+        return $pack($msg['code'], $msg['message'], $msg['alert'], $msg['show_reset'], $isLocked, $failInfo['locked_until'] ?? null);
     }
 
-    // ========== VALID CREDENTIALS — TRIGGER 2FA ==========
-    // Rehash if algorithm upgraded
+    // ==========================================
+    // VALID CREDENTIALS — PROCEED TO 2FA
+    // ==========================================
+    
     if (password_needs_rehash((string) $user['password_hash'], PASSWORD_DEFAULT)) {
         $pdo = db();
         if ($pdo) {
@@ -1462,30 +1151,32 @@ function smsLoginAttempt(string $username, string $password): array
         }
     }
 
-    // Mark successful password check (for fail-counter reset later)
     smsRegisterSuccessfulLogin($user);
     smsClearLoginThrottle($username);
 
-    return smsCompleteLoginSession($user, $username);
-
-    // Store 2FA pending state
     $_SESSION['pending_2fa'] = [
         'user_id' => (int) $user['id'],
         'username' => $username,
-        'method' => 'email',  // Default to email; can switch to authenticator in verify-2fa.php
-        'at' => time(),       // Timestamp for session expiry check
+        'method' => 'email',
+        'at' => time(),
     ];
 
-    // Issue email OTP
-    $issued = smsIssueOtpToEmail(
-        (int) $user['id'],
-        'login_2fa',          // DB purpose
-        'System',             // Module key
-        10,                   // TTL minutes
-        'login verification'  // Human-readable purpose for email
-    );
+    try {
+        if (function_exists('smsIssueOtpToEmail')) {
+            smsIssueOtpToEmail(
+                (int) $user['id'],
+                'login_2fa',
+                'System',
+                10,
+                'login verification'
+            );
+        } else {
+            error_log('Warning: smsIssueOtpToEmail function is missing.');
+        }
+    } catch (Throwable $e) {
+        error_log('Failed to send OTP email: ' . $e->getMessage());
+    }
 
-    // Log the 2FA attempt
     logActivity(
         'login_2fa_initiated',
         'User initiated login 2FA (email OTP)',
@@ -1496,8 +1187,6 @@ function smsLoginAttempt(string $username, string $password): array
         false
     );
 
-    // Return needs_2fa response
-    // login.php will detect this and redirect to verify-2fa.php
     return [
         'ok' => false,
         'code' => 'needs_2fa',
@@ -1512,9 +1201,6 @@ function smsLoginAttempt(string $username, string $password): array
 
 /**
  * Finalize login session after password (+ optional 2FA) succeeds.
- *
- * @param array<string,mixed> $user
- * @return array{ok:bool,code:string,message:string,alert:string,show_reset:bool,locked:bool,locked_until:?string}
  */
 function smsCompleteLoginSession(array $user, string $username = ''): array
 {
@@ -1527,12 +1213,8 @@ function smsCompleteLoginSession(array $user, string $username = ''): array
 
     session_regenerate_id(true);
 
-    // -------------------------------------------------------------
-    // 1. Resolve Display Name (Role Titles vs. Personal Name)
-    // -------------------------------------------------------------
     $roleKey = strtolower((string) ($user['role_key'] ?? ''));
 
-    // Admin role title lookup table
     $adminRoleTitles = [
         'faculty_admin' => 'Faculty Admin',
         'admin' => 'Faculty Admin',
@@ -1544,19 +1226,15 @@ function smsCompleteLoginSession(array $user, string $username = ''): array
     ];
 
     if (array_key_exists($roleKey, $adminRoleTitles)) {
-        // Administrative roles get their Role Title as display name
         $displayName = $adminRoleTitles[$roleKey];
     } else {
-        // Faculty / Teachers get their personal name
         $displayName = trim((string) ($user['full_name'] ?? ''));
 
-        // If full_name is empty OR contains an email address (@)
         if ($displayName === '' || str_contains($displayName, '@')) {
             try {
-                // Fallback to primary db() or facultyDb()
                 $facultyPdo = function_exists('facultyDb') ? facultyDb() : db();
                 if ($facultyPdo) {
-                    $profStmt = $facultyPdo->prepare("SELECT first_name, last_name FROM faculty_db.faculty_profiles WHERE user_id = ?");
+                    $profStmt = $facultyPdo->prepare("SELECT first_name, last_name FROM faculty_profiles WHERE user_id = ?");
                     $profStmt->execute([(int) $user['id']]);
                     $prof = $profStmt->fetch(PDO::FETCH_ASSOC);
 
@@ -1564,21 +1242,15 @@ function smsCompleteLoginSession(array $user, string $username = ''): array
                         $displayName = trim(($prof['first_name'] ?? '') . ' ' . ($prof['last_name'] ?? ''));
                     }
                 }
-            } catch (Throwable $e) {
-                // Silently skip on db error
-            }
+            } catch (Throwable $e) {}
         }
 
-        // Guaranteed Fallback: If still an email or empty, strip email handle
         if ($displayName === '' || str_contains($displayName, '@')) {
             $rawHandle = str_contains($displayName, '@') ? explode('@', $displayName)[0] : ($user['username'] ?? 'User');
             $displayName = ucwords(str_replace(['.', '_', '-'], ' ', $rawHandle));
         }
     }
 
-    // -------------------------------------------------------------
-    // 2. Set Session Variables
-    // -------------------------------------------------------------
     $_SESSION['user_id'] = (int) $user['id'];
     $_SESSION['user_name'] = $displayName;
     $_SESSION['user_role'] = (string) ($user['role_label'] ?? $user['role_key']);
@@ -1588,14 +1260,12 @@ function smsCompleteLoginSession(array $user, string $username = ''): array
     $_SESSION['last_activity'] = time();
     $_SESSION['login_at'] = time();
 
-    // changes
     try {
         $facultyPdo = function_exists('facultyDb') ? facultyDb() : db();
         if ($facultyPdo) {
-            // Retrieve both designated_department/department strings and department_id
             $stmt = $facultyPdo->prepare('
                 SELECT department_id, designated_department, department 
-                FROM faculty_db.faculty_profiles 
+                FROM faculty_profiles 
                 WHERE user_id = ? 
                 LIMIT 1
             ');
@@ -1651,17 +1321,11 @@ function smsCompleteLoginSession(array $user, string $username = ''): array
     ];
 }
 
-/**
- * Database-backed login.
- */
 function attemptLogin(string $username, string $password): bool
 {
     return smsLoginAttempt($username, $password)['ok'];
 }
 
-/**
- * Create a password-reset token. Returns raw token (for link) or null.
- */
 function smsCreatePasswordResetToken(int $userId): ?string
 {
     $pdo = db();
@@ -1672,7 +1336,6 @@ function smsCreatePasswordResetToken(int $userId): ?string
     $raw = bin2hex(random_bytes(32));
     $hash = hash('sha256', $raw);
 
-    // Invalidate previous unused tokens
     $pdo->prepare(
         'UPDATE password_resets SET used_at = NOW() WHERE user_id = ? AND used_at IS NULL'
     )->execute([$userId]);
@@ -1685,9 +1348,6 @@ function smsCreatePasswordResetToken(int $userId): ?string
     return $raw;
 }
 
-/**
- * Consume reset token and set new password.
- */
 function smsResetPasswordWithToken(string $rawToken, string $newPassword): bool
 {
     $pdo = db();
@@ -1731,9 +1391,6 @@ function smsResetPasswordWithToken(string $rawToken, string $newPassword): bool
     return true;
 }
 
-/**
- * Admin / self password update.
- */
 function smsSetUserPassword(int $userId, string $newPassword, bool $forceChange = false): bool
 {
     $pdo = db();
@@ -1786,9 +1443,6 @@ function logout(): void
     session_destroy();
 }
 
-/**
- * Ensure users.last_seen_at exists for online/offline presence.
- */
 function smsEnsureUserPresenceColumn(): void
 {
     static $done = false;
@@ -1810,15 +1464,9 @@ function smsEnsureUserPresenceColumn(): void
                  ADD KEY idx_users_last_seen (last_seen_at)'
             );
         }
-    } catch (Throwable $e) {
-        // Column may already exist under race — ignore
-    }
+    } catch (Throwable $e) {}
 }
 
-/**
- * Heartbeat: mark the signed-in user as online (throttled).
- * Uses PHP clock (not MySQL NOW) so Online status matches app timezone.
- */
 function smsTouchUserPresence(?int $userId = null): void
 {
     $userId = $userId ?? (int) ($_SESSION['user_id'] ?? 0);
@@ -1841,9 +1489,7 @@ function smsTouchUserPresence(?int $userId = null): void
         $stmt = $pdo->prepare('UPDATE users SET last_seen_at = ? WHERE id = ? LIMIT 1');
         $stmt->execute([date('Y-m-d H:i:s', $now), $userId]);
         $_SESSION['presence_touched_at'] = $now;
-    } catch (Throwable $e) {
-        // ignore
-    }
+    } catch (Throwable $e) {}
 }
 
 function smsMarkUserOffline(int $userId): void
@@ -1859,12 +1505,9 @@ function smsMarkUserOffline(int $userId): void
     try {
         $stmt = $pdo->prepare('UPDATE users SET last_seen_at = NULL WHERE id = ? LIMIT 1');
         $stmt->execute([$userId]);
-    } catch (Throwable $e) {
-        // ignore
-    }
+    } catch (Throwable $e) {}
 }
 
-/** True when last_seen_at is within the online window (default 5 minutes). */
 function smsUserIsOnline(?string $lastSeenAt, int $onlineSeconds = 300): bool
 {
     $lastSeenAt = trim((string) $lastSeenAt);
@@ -1878,9 +1521,6 @@ function smsUserIsOnline(?string $lastSeenAt, int $onlineSeconds = 300): bool
     return (time() - $ts) <= max(60, $onlineSeconds);
 }
 
-/**
- * Create a new user account submitted by a Department Head (defaults to pending_approval).
- */
 function smsCreatePendingUser(array $data, int $createdByUserId): ?int
 {
     $pdo = db();
@@ -1897,7 +1537,6 @@ function smsCreatePendingUser(array $data, int $createdByUserId): ?int
         return null;
     }
 
-    // Extract last name dynamically (e.g., "rimuru J tempest" -> "Tempest")
     $nameParts = array_filter(explode(' ', $fullName));
     $lastName = !empty($nameParts) ? end($nameParts) : 'User';
     $defaultPassword = ucfirst(strtolower($lastName)) . '@2026';
@@ -1917,7 +1556,7 @@ function smsCreatePendingUser(array $data, int $createdByUserId): ?int
             $username,
             $fullName,
             $email,
-            password_hash($tempPassword, PASSWORD_DEFAULT), // Hashes your dynamic Lastname@2026 password
+            password_hash($tempPassword, PASSWORD_DEFAULT),
             $roleKey
         ]);
 
@@ -1939,9 +1578,6 @@ function smsCreatePendingUser(array $data, int $createdByUserId): ?int
     }
 }
 
-/**
- * Retrieve all users waiting for administrator approval.
- */
 function smsGetPendingUsers(): array
 {
     $pdo = db();
@@ -1962,9 +1598,6 @@ function smsGetPendingUsers(): array
     }
 }
 
-/**
- * Approve a pending user account, changing status to active.
- */
 function smsApprovePendingUser(int $userId, int $adminUserId): bool
 {
     $pdo = db();
@@ -1996,9 +1629,6 @@ function smsApprovePendingUser(int $userId, int $adminUserId): bool
     }
 }
 
-/**
- * Reject a pending user account by marking it inactive.
- */
 function smsRejectPendingUser(int $userId, int $adminUserId): bool
 {
     $pdo = db();

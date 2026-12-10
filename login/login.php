@@ -1,6 +1,6 @@
 <?php
 /**
- * SMS 2 - Login Page (CSRF + DB auth)
+ * SMS 2 - Login Page (CSRF + DB auth + 2FA)
  */
 require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../includes/authentication.php';
@@ -166,6 +166,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     $result = smsLoginAttempt($username, $password);
+    
+    // Check for successful login
     if (!empty($result['ok'])) {
         unset(
             $_SESSION['flash_login_error'],
@@ -191,6 +193,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 
+    // ==========================================
+    // CHECK FOR 2FA REDIRECT HERE
+    // ==========================================
     if (!empty($result['needs_2fa']) || (($result['code'] ?? '') === 'needs_2fa')) {
         header('Location: ' . BASE_URL . '/login/verify-2fa.php');
         exit;
@@ -254,14 +259,12 @@ require_once ROOT_PATH . '/includes/header.php';
         color-scheme: light !important;
         position: relative;
         font-family: var(--login-font);
-        /* Prevent theme.css background transition flash (white/gray kidlap) */
         transition: none !important;
     }
 
     .login-stage {
         position: relative;
         z-index: 1;
-        /* Wide enough so Turnstile (300px) fits sharp — no CSS scale */
         width: min(760px, calc(100% - 2.5rem));
         min-height: min(390px, calc(100vh - 8.5rem));
         flex: 0 0 auto;
@@ -1399,7 +1402,6 @@ require_once ROOT_PATH . '/includes/header.php';
             });
         }
 
-        // One soft open if cookies are disabled (single panel only — no second toast)
         try {
             if (!navigator.cookieEnabled && !readCookie('sms_cookie_ok')) {
                 openCookiePanel(true);
@@ -1445,7 +1447,6 @@ require_once ROOT_PATH . '/includes/header.php';
             submitBtn.classList.toggle('disabled', !ready);
             submitBtn.setAttribute('aria-disabled', ready ? 'false' : 'true');
 
-            // Short hover tip while incomplete (tooltip) — field errors still show on submit
             if (ready) {
                 submitBtn.removeAttribute('title');
             } else if (!hasEmail && !hasPassword) {
@@ -1497,7 +1498,6 @@ require_once ROOT_PATH . '/includes/header.php';
         function isPasswordField(el) {
             if (!el || !password) return false;
             if (el === password || el.id === 'password') return true;
-            // Password show/hide button sits in the same group
             return !!(el.closest && el.closest('.password-group, .input-group') && password.closest('.password-group, .input-group') === el.closest('.password-group, .input-group') && el !== username);
         }
 
@@ -1507,7 +1507,6 @@ require_once ROOT_PATH . '/includes/header.php';
         if (username) {
             username.addEventListener('focus', function () {
                 emailTouched = true;
-                // Password was opened then left empty → moving here shows password required
                 if (passwordTouched && password && password.value === '') {
                     validatePassword(true);
                 }
@@ -1518,7 +1517,6 @@ require_once ROOT_PATH . '/includes/header.php';
             });
             username.addEventListener('change', syncSignInEnabled);
             username.addEventListener('blur', function (e) {
-                // Only after email was focused, then user moves to password (not random clicks)
                 if (!emailTouched) return;
                 if (isPasswordField(e.relatedTarget)) {
                     validateUsername(true);
@@ -1528,7 +1526,6 @@ require_once ROOT_PATH . '/includes/header.php';
         if (password) {
             password.addEventListener('focus', function () {
                 passwordTouched = true;
-                // Email was opened then left empty → moving here shows email required
                 if (emailTouched && username && username.value.trim() === '') {
                     validateUsername(true);
                 }
@@ -1539,7 +1536,6 @@ require_once ROOT_PATH . '/includes/header.php';
             });
             password.addEventListener('change', syncSignInEnabled);
             password.addEventListener('blur', function (e) {
-                // Only after password was focused, then user moves back to email
                 if (!passwordTouched) return;
                 if (isEmailField(e.relatedTarget)) {
                     validatePassword(true);
@@ -1548,7 +1544,6 @@ require_once ROOT_PATH . '/includes/header.php';
         }
         document.addEventListener('sms-captcha-ok', syncSignInEnabled);
         document.addEventListener('sms-captcha-reset', syncSignInEnabled);
-        // Poll briefly for Turnstile token
         let captchaPoll = 0;
         const captchaTimer = setInterval(function () {
             syncSignInEnabled();
@@ -1596,8 +1591,6 @@ require_once ROOT_PATH . '/includes/header.php';
                 submitBtn.disabled = true;
             });
         }
-
-        // Show/hide password is handled globally by sms-security-ui.js (do not double-bind here)
 
         const box = document.getElementById('loginLockBox');
         const valueEl = document.getElementById('loginCountdownValue');

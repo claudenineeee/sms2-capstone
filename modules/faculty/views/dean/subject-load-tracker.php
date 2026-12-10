@@ -2,10 +2,8 @@
 /**
  * SMS 2 - Subject Load Tracker (Secretary View)
  * Module: Faculty Management
- * // CHANGED: header comment updated from "(Dean View)" to "(Secretary View)"
  */
 require_once __DIR__ . '/../../../../config/config.php';
-// Connect to the separate faculty module database where profiles and teaching histories reside[cite: 3]
 require_once __DIR__ . '/../../config/database.php';
 
 // PATCHED CONNECTION: Bypass getFacultyDatabaseConnection() and use HostForge env vars
@@ -29,9 +27,8 @@ try {
 }
 
 // 1. Identify Secretary's Department / Scope
-// CHANGED: comment updated from "Dean's Department / Scope" to "Secretary's Department / Scope"
 $currentUserId = $_SESSION['user_id'] ?? $_SESSION['id'] ?? 0;
-$deptScope = null; // CHANGED: renamed from $deanDept to $deptScope
+$deptScope = null; 
 
 if ($currentUserId) {
     try {
@@ -39,23 +36,23 @@ if ($currentUserId) {
         $stmt->execute(['uid' => $currentUserId, 'id' => $currentUserId]);
         $row = $stmt->fetch();
         if ($row) {
-            $deptScope = trim($row['designated_department'] ?? ''); // CHANGED: $deanDept -> $deptScope
+            $deptScope = trim($row['designated_department'] ?? ''); 
         }
     } catch (PDOException $e) {
-        $deptScope = null; // CHANGED: $deanDept -> $deptScope
+        $deptScope = null; 
     }
 }
 
 if (empty($deptScope)) {
-    $deptScope = trim($_SESSION['department'] ?? $_SESSION['designated_department'] ?? ''); // CHANGED: $deanDept -> $deptScope
+    $deptScope = trim($_SESSION['department'] ?? $_SESSION['designated_department'] ?? ''); 
 }
 
-// 2. Fetch Distinct Academic Terms/Years & Semesters dynamically from teaching load history
+// 2. Fetch Distinct Academic Terms/Years & Semesters dynamically
 $academicTerms = [];
 try {
     $stmtTerms = $pdo->query("
         SELECT DISTINCT academic_year, semester 
-        FROM teaching_load_history 
+        FROM academic_terms 
         WHERE academic_year IS NOT NULL AND semester IS NOT NULL
         ORDER BY academic_year DESC, semester DESC
     ");
@@ -64,7 +61,7 @@ try {
     $academicTerms = [];
 }
 
-// Default fallback term if none exist in history
+// Default fallback term if none exist
 $selectedTerm = $_GET['term'] ?? '';
 if (empty($selectedTerm) && !empty($academicTerms)) {
     $selectedTerm = $academicTerms[0]['academic_year'] . '-' . $academicTerms[0]['semester'];
@@ -77,8 +74,15 @@ $termParts = explode('-', $selectedTerm);
 $selectedAY = (count($termParts) >= 2) ? $termParts[0] . '-' . $termParts[1] : '2025-2026';
 $selectedSem = $termParts[2] ?? '2';
 
+// Get the term_id for the selected term (needed for the new tables)
+$selectedTermId = 0;
+try {
+    $stmtTerm = $pdo->prepare("SELECT term_id FROM academic_terms WHERE academic_year = :ay AND semester = :sem LIMIT 1");
+    $stmtTerm->execute(['ay' => $selectedAY, 'sem' => $selectedSem]);
+    $selectedTermId = (int)$stmtTerm->fetchColumn();
+} catch (PDOException $e) { $selectedTermId = 0; }
+
 // 3. Fetch Faculty Members strictly restricted by Secretary's Department Scope
-// CHANGED: comment updated from "Dean's Designated Department Scope"
 $facultyMembers = [];
 $facultyQuerySql = "
     SELECT fp.id, fp.faculty_id AS profile_faculty_no, fp.first_name, fp.last_name,
@@ -95,15 +99,15 @@ $facultyQuerySql = "
     )
 ";
 
-if (!empty($deptScope)) { // CHANGED: $deanDept -> $deptScope
+if (!empty($deptScope)) { 
     $stmt = $pdo->prepare($facultyQuerySql . "
         WHERE LOWER(TRIM(fp.designated_department)) = LOWER(:dept)
         ORDER BY fp.last_name ASC
     ");
-    $stmt->execute(['dept' => $deptScope]); // CHANGED: $deanDept -> $deptScope
+    $stmt->execute(['dept' => $deptScope]); 
     $facultyMembers = $stmt->fetchAll();
 } else {
-    // Fallback if no scope found (though normally restricted)
+    // Fallback if no scope found
     $stmt = $pdo->query($facultyQuerySql . " ORDER BY fp.last_name ASC");
     $facultyMembers = $stmt->fetchAll();
 }
@@ -112,8 +116,8 @@ if (!empty($deptScope)) { // CHANGED: $deanDept -> $deptScope
 $facultyLoadData = [];
 $totalActiveFaculty = count($facultyMembers);
 $fullyLoadedCount = 0;
-$totalUnassignedUnits = 0;
-$maxUnitsLimit = 21; // Standard max load units
+$totalApprovedUnits = 0; 
+$maxUnitsLimit = 21; 
 
 foreach ($facultyMembers as $fac) {
     $facId = $fac['id'];
@@ -123,26 +127,38 @@ foreach ($facultyMembers as $fac) {
     $assignedSubjects = [];
     $totalAssignedUnits = 0.0;
 
-    if ($isLinked) {
+    // CHANGED: Fetch from the new teaching_load_requests and class_schedules tables
+    if ($isLinked && $selectedTermId > 0) {
         try {
             $stmtLoad = $pdo->prepare("
-                SELECT subject_code, subject_title, units, section, status 
-                FROM teaching_load_history
-                WHERE faculty_id = :fac_id AND academic_year = :ay AND semester = :sem
+                SELECT 
+                    COALESCE(s.code, 'LOAD') AS subject_code, 
+                    COALESCE(s.title, 'Requested Teaching Load') AS subject_title, 
+                    cs.units, 
+                    COALESCE(cs.section, 'TBA') AS section, 
+                    r.status 
+                FROM teaching_load_requests r
+                JOIN teaching_load_request_items i ON i.load_request_id = r.load_request_id
+                JOIN class_schedules cs ON cs.class_schedule_id = i.class_schedule_id
+                LEFT JOIN subjects s ON s.subject_id = cs.subject_id
+                WHERE r.faculty_id = :fac_id AND r.term_id = :term_id
+                AND r.workflow_stage IN ('dean_review', 'registrar_validation', 'vpaa_approval', 'faculty_acknowledgement', 'completed')
             ");
-            $stmtLoad->execute(['fac_id' => $realFacultyId, 'ay' => $selectedAY, 'sem' => $selectedSem]);
+            $stmtLoad->execute(['fac_id' => $realFacultyId, 'term_id' => $selectedTermId]);
             $assignedSubjects = $stmtLoad->fetchAll();
         } catch (PDOException $e) {
             $assignedSubjects = [];
         }
     }
 
+    // If nothing in new tables, fallback to legacy teaching_load_history
     if (empty($assignedSubjects)) {
         try {
             $stmtLoadAlt = $pdo->prepare("
                 SELECT subject_code, subject_title, units, section, status 
                 FROM teaching_load_history
                 WHERE (faculty_id = :fac_id_str OR faculty_no = :fac_no) AND academic_year = :ay AND semester = :sem
+                AND status IN ('Approved', 'Active')
             ");
             $stmtLoadAlt->execute([
                 'fac_id_str' => $facId,
@@ -163,9 +179,9 @@ foreach ($facultyMembers as $fac) {
     $isFullyLoaded = ($totalAssignedUnits >= $maxUnitsLimit);
     if ($isFullyLoaded) {
         $fullyLoadedCount++;
-    } else {
-        $totalUnassignedUnits += max(0, $maxUnitsLimit - $totalAssignedUnits);
     }
+    
+    $totalApprovedUnits += $totalAssignedUnits;
 
     $fullName = 'Prof. ' . $fac['first_name'] . ' ' . $fac['last_name'];
     $initials = strtoupper(substr($fac['first_name'], 0, 1) . substr($fac['last_name'], 0, 1));
@@ -217,7 +233,6 @@ echo '<link rel="stylesheet" href="' . BASE_URL . '/modules/faculty/assets/css/f
 <div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-3 mb-3">
     <div>
         <h1 class="mb-0 fs-4"><i class="fas fa-chalkboard-teacher text-sms-primary me-2"></i>Subject Load Tracker</h1>
-        <!-- CHANGED: label text updated from "Dean Department Scope:" to "Department Scope:" -->
         <small class="text-muted">Department Scope: <strong><?= htmlspecialchars(!empty($deptScope) ? $deptScope : 'All Departments') ?></strong></small>
     </div>
     
@@ -277,11 +292,11 @@ echo '<link rel="stylesheet" href="' . BASE_URL . '/modules/faculty/assets/css/f
         <section class="card stat-card warning border shadow-sm">
             <div class="card-body d-flex align-items-center py-3">
                 <div class="stat-icon me-3 text-warning fs-4">
-                    <i class="fas fa-exclamation-triangle"></i>
+                    <i class="fas fa-clipboard-check"></i>
                 </div>
                 <div>
-                    <h6 class="text-muted mb-0 small text-uppercase fw-bold" style="font-size: 0.75rem;">Unassigned Units</h6>
-                    <h4 class="mb-0 fw-bold fs-5"><?= $totalUnassignedUnits ?> Units Remaining</h4>
+                    <h6 class="text-muted mb-0 small text-uppercase fw-bold" style="font-size: 0.75rem;">Total Approved Units</h6>
+                    <h4 class="mb-0 fw-bold fs-5"><?= htmlspecialchars((string)$totalApprovedUnits) ?> Units</h4>
                 </div>
             </div>
         </section>
@@ -324,9 +339,23 @@ echo '<link rel="stylesheet" href="' . BASE_URL . '/modules/faculty/assets/css/f
                     <?php if (!empty($facultyLoadData)): ?>
                         <?php $index = 0; foreach ($facultyLoadData as $fId => $fac): ?>
                             <?php 
-                                $unitsText = $fac['total_units'] . ' / ' . $fac['max_units'] . ' Units';
+                                // Logic to handle 0 approved units cleanly
+                                if ($fac['total_units'] > 0) {
+                                    $unitsText = $fac['total_units'] . ' / ' . $fac['max_units'] . ' Units';
+                                    $badgeClass = $fac['is_fully_loaded'] ? 'bg-success text-white' : 'bg-warning text-dark';
+                                    $progressWidth = min(100, round(($fac['total_units'] / $fac['max_units']) * 100));
+                                    $progressColor = $fac['is_fully_loaded'] ? 'bg-success' : 'bg-warning';
+                                    $remText = $fac['is_fully_loaded'] ? 'Full Load' : ($fac['max_units'] - $fac['total_units']) . ' Units Rem.';
+                                    $remColor = $fac['is_fully_loaded'] ? 'text-success' : 'text-warning';
+                                } else {
+                                    $unitsText = 'No units yet';
+                                    $badgeClass = 'bg-secondary text-white';
+                                    $progressWidth = 0;
+                                    $progressColor = 'bg-secondary';
+                                    $remText = 'Awaiting Request';
+                                    $remColor = 'text-secondary';
+                                }
                                 $searchString = strtolower($fac['name'] . ' ' . $fac['profile_no'] . ' ' . $fac['department']);
-                                $progressWidth = min(100, round(($fac['total_units'] / $fac['max_units']) * 100));
                             ?>
                             <a href="javascript:void(0);" 
                                class="list-group-item list-group-item-action faculty-item bg-transparent text-body px-3 py-2 border-0 border-bottom border-secondary-subtle" 
@@ -345,11 +374,13 @@ echo '<link rel="stylesheet" href="' . BASE_URL . '/modules/faculty/assets/css/f
                                         </div>
                                     </div>
                                     <div class="text-end flex-shrink-0 ms-2">
-                                        <span class="badge <?= $fac['is_fully_loaded'] ? 'bg-success text-white' : 'bg-warning text-dark' ?> fw-bold px-2 py-1" style="font-size: 0.7rem;"><?= $unitsText ?></span>
+                                        <span class="badge <?= $badgeClass ?> fw-bold px-2 py-1" style="font-size: 0.7rem;"><?= $unitsText ?></span>
+                                        <?php if ($fac['total_units'] > 0): ?>
                                         <div class="progress mt-1 bg-body-tertiary" style="height: 4px; width: 80px;">
-                                            <div class="progress-bar <?= $fac['is_fully_loaded'] ? 'bg-success' : 'bg-warning' ?>" role="progressbar" style="width: <?= $progressWidth ?>%;"></div>
+                                            <div class="progress-bar <?= $progressColor ?>" role="progressbar" style="width: <?= $progressWidth ?>%;"></div>
                                         </div>
-                                        <small class="<?= $fac['is_fully_loaded'] ? 'text-success' : 'text-warning' ?> fw-semibold mt-1 d-block" style="font-size: 0.65rem;"><?= $fac['is_fully_loaded'] ? 'Full Load' : ($fac['max_units'] - $fac['total_units']) . ' Units Rem.' ?></small>
+                                        <?php endif; ?>
+                                        <small class="<?= $remColor ?> fw-semibold mt-1 d-block" style="font-size: 0.65rem;"><?= $remText ?></small>
                                     </div>
                                 </div>
                             </a>
@@ -546,7 +577,7 @@ echo '<link rel="stylesheet" href="' . BASE_URL . '/modules/faculty/assets/css/f
         tbody.innerHTML = '';
 
         if (!fac.subjects || fac.subjects.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="3" class="text-center text-muted py-4"><i class="fas fa-folder-open d-block fs-4 mb-2 opacity-50"></i>No subject loads assigned for this academic term.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="3" class="text-center text-muted py-4"><i class="fas fa-folder-open d-block fs-4 mb-2 opacity-50"></i>No approved subject loads assigned for this academic term yet.</td></tr>`;
         } else {
             fac.subjects.forEach(subj => {
                 tbody.innerHTML += `
