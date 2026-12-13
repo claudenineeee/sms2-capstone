@@ -123,6 +123,12 @@ class FacultyController
                 throw new RuntimeException('Database connection failed.');
             }
 
+            if (function_exists('validateUniqueFacultyEmail')) {
+                $email = validateUniqueFacultyEmail($mainPdo, $facPdo, $email);
+            } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                throw new InvalidArgumentException('Please enter a valid email address.');
+            }
+
             $mainPdo->beginTransaction();
             $sequence = function_exists('getNextFacultySequenceNumber') ? getNextFacultySequenceNumber($facPdo) : 1;
 
@@ -208,6 +214,18 @@ class FacultyController
 
         try {
             $birthdate = trim((string) ($_POST['birthdate'] ?? ''));
+            $email     = strtolower(trim((string) ($_POST['email'] ?? '')));
+            $mainPdo   = function_exists('db') ? db() : null;
+            $facPdo    = function_exists('facultyDb') ? facultyDb() : null;
+
+            if ($email !== '' && $mainPdo && $facPdo && function_exists('validateUniqueFacultyEmail')) {
+                $existingProfile = FacultyModel::find($profileId);
+                $excludeUserId   = (int) ($existingProfile['user_id'] ?? 0);
+                $email           = validateUniqueFacultyEmail($mainPdo, $facPdo, $email, $profileId, $excludeUserId);
+            } elseif ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                throw new InvalidArgumentException('Please enter a valid email address.');
+            }
+
             $updates = [
                 'first_name'            => trim((string) ($_POST['first_name'] ?? '')),
                 'middle_name'           => trim((string) ($_POST['middle_name'] ?? '')),
@@ -217,7 +235,7 @@ class FacultyController
                 'birthdate'             => $birthdate,
                 'age'                   => $this->computeAge($birthdate),
                 'phone'                 => trim((string) ($_POST['phone'] ?? '')),
-                'email'                 => strtolower(trim((string) ($_POST['email'] ?? ''))),
+                'email'                 => $email,
                 'designated_department' => trim((string) ($_POST['designated_department'] ?? '')),
                 'position'              => trim((string) ($_POST['position'] ?? '')),
                 'academic_rank'         => trim((string) ($_POST['academic_rank'] ?? '')),
@@ -288,6 +306,12 @@ class FacultyController
 
             if (!function_exists('insertFacultyUser') || !function_exists('insertFacultyProfile')) {
                 throw new RuntimeException('Faculty account helpers are missing. Check modules/faculty/controllers/faculty-data.php exists.');
+            }
+
+            if (function_exists('validateUniqueFacultyEmail')) {
+                $email = validateUniqueFacultyEmail($mainPdo, $facPdo, $email);
+            } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                throw new InvalidArgumentException('Please enter a valid email address.');
             }
 
             $mainPdo->beginTransaction();
@@ -414,6 +438,12 @@ class FacultyController
                 throw new RuntimeException('Faculty account helpers are missing. Check modules/faculty/controllers/faculty-data.php exists.');
             }
 
+            if (function_exists('validateUniqueFacultyEmail')) {
+                $email = validateUniqueFacultyEmail($mainPdo, $facPdo, $email);
+            } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                throw new InvalidArgumentException('Please enter a valid email address.');
+            }
+
             // Resolve department_id -> code (e.g. 1 -> 'BSIT') for the
             // primary designated_department stored on the profile itself.
             $deptStmt = $facPdo->prepare("SELECT department_id, code FROM faculty_db.departments WHERE department_id IN (" . implode(',', array_fill(0, count($departmentIds), '?')) . ")");
@@ -502,6 +532,138 @@ class FacultyController
             return [
                 'type'    => 'success',
                 'message' => 'Dean profile successfully registered over ' . count($departmentIds) . ' department(s). Username: ' . ($profile['username'] ?? '') . ' / Temp password: ' . $rawPassword
+            ];
+        } catch (Throwable $e) {
+            if ($mainPdo instanceof PDO && $mainPdo->inTransaction()) {
+                $mainPdo->rollBack();
+            }
+            return [
+                'type'    => 'danger',
+                'message' => $e->getMessage()
+            ];
+        }
+    }
+
+    /**
+     * Process CRAD Officer / Personnel registration POST request by Faculty Admin.
+     */
+    public function handleAddCradPersonnel(): ?array
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || (string) ($_POST['action'] ?? '') !== 'add_crad_personnel') {
+            return null;
+        }
+
+        $mainPdo = null;
+        try {
+            if (function_exists('requireCsrf')) {
+                requireCsrf((string) ($_POST['csrf_token'] ?? ''));
+            }
+
+            $firstName        = trim((string) ($_POST['first_name'] ?? ''));
+            $middleName       = trim((string) ($_POST['middle_name'] ?? ''));
+            $lastName         = trim((string) ($_POST['last_name'] ?? ''));
+            $suffix           = trim((string) ($_POST['suffix'] ?? ''));
+            $birthdate        = trim((string) ($_POST['birthdate'] ?? ''));
+            $sex              = strtoupper(trim((string) ($_POST['sex'] ?? '')));
+            $phone            = trim((string) ($_POST['phone'] ?? ''));
+            $email            = strtolower(trim((string) ($_POST['email'] ?? '')));
+            $designatedDept   = trim((string) ($_POST['designated_department'] ?? 'CRAD'));
+            $position         = trim((string) ($_POST['position'] ?? 'CRAD Officer'));
+            $academicRank     = trim((string) ($_POST['academic_rank'] ?? ''));
+            $tier             = trim((string) ($_POST['tier'] ?? ''));
+            $hiredDate        = trim((string) ($_POST['hired_date'] ?? ''));
+            $contractualEnd   = trim((string) ($_POST['contractual_end'] ?? ''));
+            $employmentStatus = strtolower(trim((string) ($_POST['employment_status'] ?? 'regular')));
+
+            if ($designatedDept === '') {
+                $designatedDept = 'CRAD';
+            }
+
+            $allowedPositions = ['CRAD Officer', 'CRAD Personnel', 'CRAD Staff'];
+            if (!in_array($position, $allowedPositions, true)) {
+                $position = 'CRAD Officer';
+            }
+
+            if ($firstName === '' || $lastName === '' || $birthdate === '' || $sex === '' || $email === '' || $hiredDate === '' || $employmentStatus === '') {
+                throw new InvalidArgumentException('Please fill in all required fields.');
+            }
+
+            if ($employmentStatus === 'regular') {
+                $contractualEnd = '';
+            } elseif ($contractualEnd === '') {
+                throw new InvalidArgumentException('Please provide the contractual end date.');
+            }
+
+            $mainPdo = function_exists('db') ? db() : null;
+            $facPdo  = function_exists('facultyDb') ? facultyDb() : null;
+            if (!$mainPdo || !$facPdo) {
+                throw new RuntimeException('Database connection failed.');
+            }
+
+            if (!function_exists('insertFacultyUser') || !function_exists('insertFacultyProfile')) {
+                throw new RuntimeException('Faculty account helpers are missing. Check modules/faculty/controllers/faculty-data.php exists.');
+            }
+
+            if (function_exists('validateUniqueFacultyEmail')) {
+                $email = validateUniqueFacultyEmail($mainPdo, $facPdo, $email);
+            } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                throw new InvalidArgumentException('Please enter a valid email address.');
+            }
+
+            $mainPdo->beginTransaction();
+            $sequence = function_exists('getNextFacultySequenceNumber') ? getNextFacultySequenceNumber($facPdo) : 1;
+
+            $profile = [
+                'first_name'                => $firstName,
+                'middle_name'               => $middleName,
+                'last_name'                 => $lastName,
+                'suffix'                    => $suffix,
+                'sex'                       => $sex,
+                'birthdate'                 => $birthdate,
+                'age'                       => $this->computeAge($birthdate),
+                'phone'                     => $phone,
+                'email'                     => $email,
+                'designated_department'     => $designatedDept,
+                'position'                  => $position,
+                'specialization_assignment' => $position,
+                'coordinator_type'          => 'RESEARCH',
+                'academic_rank'             => $academicRank,
+                'tier'                      => $tier,
+                'hired_date'                => $hiredDate,
+                'contractual_end'           => $contractualEnd,
+                'employment_status'         => $employmentStatus,
+                'role_key'                  => 'crad_officer',
+                'account_status'            => 'active',
+                'profile_status'            => 'Active',
+                'request_status'            => 'approved',
+            ];
+
+            if (function_exists('populateFacultyAccountFields')) {
+                $profile = populateFacultyAccountFields($profile, $sequence);
+            }
+
+            $rawPassword = function_exists('buildFacultyPassword') ? buildFacultyPassword($profile['last_name'] ?? '') : 'Password123!';
+            $userId = insertFacultyUser($mainPdo, $profile, $rawPassword);
+            if ($userId <= 0 && !empty($profile['user_id'])) {
+                $userId = (int) $profile['user_id'];
+            }
+            $profile['user_id']      = $userId;
+            $profile['raw_password'] = $rawPassword;
+
+            $newProfileId = insertFacultyProfile($profile, $facPdo);
+            if (!$newProfileId) {
+                $mainPdo->rollBack();
+                return [
+                    'type'    => 'danger',
+                    'message' => 'Failed to create the CRAD personnel profile record.'
+                ];
+            }
+
+            $mainPdo->commit();
+
+            return [
+                'type'    => 'success',
+                'message' => "{$position} account successfully registered ({$email}) and ready for CRAD API sync."
             ];
         } catch (Throwable $e) {
             if ($mainPdo instanceof PDO && $mainPdo->inTransaction()) {

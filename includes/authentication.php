@@ -13,6 +13,13 @@ require_once __DIR__ . '/security-workflow.php';
 
 smsEnforceSessionTimeout();
 
+if (!defined('SMS_LOGIN_OTP_ENABLED')) {
+    // Manual toggle for login 2FA / Email OTP:
+    //   false = OTP disabled (sign in immediately after password verification)
+    //   true  = OTP enabled  (send verification code and require verify-2fa.php)
+    define('SMS_LOGIN_OTP_ENABLED', false);
+}
+
 /**
  * True when the database has zero users (first-time setup required).
  */
@@ -796,9 +803,18 @@ function smsRegisterLoginThrottleFailure(string $loginInput = ''): array
                 locked_until = IF(locked_until IS NOT NULL AND locked_until > NOW(), locked_until, NULL)'
         )->execute([$key, $ip]);
     } catch (Throwable $e) {
-        try { $pdo->exec('ALTER TABLE login_throttles ADD PRIMARY KEY (id)'); } catch (Throwable $ignore) {}
-        try { $pdo->exec('ALTER TABLE login_throttles MODIFY id INT UNSIGNED NOT NULL AUTO_INCREMENT'); } catch (Throwable $ignore) {}
-        try { $pdo->exec('ALTER TABLE login_throttles ADD UNIQUE KEY uq_login_throttle_key (throttle_key)'); } catch (Throwable $ignore) {}
+        try {
+            $pdo->exec('ALTER TABLE login_throttles ADD PRIMARY KEY (id)');
+        } catch (Throwable $ignore) {
+        }
+        try {
+            $pdo->exec('ALTER TABLE login_throttles MODIFY id INT UNSIGNED NOT NULL AUTO_INCREMENT');
+        } catch (Throwable $ignore) {
+        }
+        try {
+            $pdo->exec('ALTER TABLE login_throttles ADD UNIQUE KEY uq_login_throttle_key (throttle_key)');
+        } catch (Throwable $ignore) {
+        }
         try {
             $pdo->prepare(
                 'INSERT INTO login_throttles (throttle_key, ip_address, attempts, locked_until)
@@ -1129,7 +1145,7 @@ function smsLoginAttempt(string $username, string $password): array
         logActivity('login_failed', 'Invalid password', 'System', (int) $user['id'], (string) $user['full_name'], (string) $user['role_key'], false);
         $msg = smsFailMessageFromThrottle($failInfo, false);
         $isLocked = !empty($failInfo['locked']);
-        
+
         if ($isLocked) {
             $until = smsForceLoginThrottleLock($username, (int) ($failInfo['lock_seconds'] ?? smsLockoutSeconds()), (int) ($failInfo['attempts'] ?? 0));
             if ($until && empty($failInfo['locked_until'])) {
@@ -1142,7 +1158,7 @@ function smsLoginAttempt(string $username, string $password): array
     // ==========================================
     // VALID CREDENTIALS — PROCEED TO 2FA
     // ==========================================
-    
+
     if (password_needs_rehash((string) $user['password_hash'], PASSWORD_DEFAULT)) {
         $pdo = db();
         if ($pdo) {
@@ -1151,8 +1167,13 @@ function smsLoginAttempt(string $username, string $password): array
         }
     }
 
+    if (!SMS_LOGIN_OTP_ENABLED) {
+        return smsCompleteLoginSession($user, $username);
+    }
+
     smsRegisterSuccessfulLogin($user);
     smsClearLoginThrottle($username);
+
 
     $_SESSION['pending_2fa'] = [
         'user_id' => (int) $user['id'],
@@ -1242,7 +1263,8 @@ function smsCompleteLoginSession(array $user, string $username = ''): array
                         $displayName = trim(($prof['first_name'] ?? '') . ' ' . ($prof['last_name'] ?? ''));
                     }
                 }
-            } catch (Throwable $e) {}
+            } catch (Throwable $e) {
+            }
         }
 
         if ($displayName === '' || str_contains($displayName, '@')) {
@@ -1464,8 +1486,11 @@ function smsEnsureUserPresenceColumn(): void
                  ADD KEY idx_users_last_seen (last_seen_at)'
             );
         }
-    } catch (Throwable $e) {}
+    } catch (Throwable $e) {
+    }
 }
+
+
 
 function smsTouchUserPresence(?int $userId = null): void
 {
@@ -1489,7 +1514,8 @@ function smsTouchUserPresence(?int $userId = null): void
         $stmt = $pdo->prepare('UPDATE users SET last_seen_at = ? WHERE id = ? LIMIT 1');
         $stmt->execute([date('Y-m-d H:i:s', $now), $userId]);
         $_SESSION['presence_touched_at'] = $now;
-    } catch (Throwable $e) {}
+    } catch (Throwable $e) {
+    }
 }
 
 function smsMarkUserOffline(int $userId): void
@@ -1505,7 +1531,8 @@ function smsMarkUserOffline(int $userId): void
     try {
         $stmt = $pdo->prepare('UPDATE users SET last_seen_at = NULL WHERE id = ? LIMIT 1');
         $stmt->execute([$userId]);
-    } catch (Throwable $e) {}
+    } catch (Throwable $e) {
+    }
 }
 
 function smsUserIsOnline(?string $lastSeenAt, int $onlineSeconds = 300): bool

@@ -31,6 +31,7 @@ try {
 $controller     = new FacultyController();
 $flash          = $controller->handleAddDepartmentHead();
 $deanFlash      = $controller->handleAddDean();
+$cradFlash      = $controller->handleAddCradPersonnel();
 $facultyList    = $controller->getDirectoryList();
 
 // Sync profile_status with the real users.status table
@@ -96,6 +97,9 @@ $messageType = $flash['type'] ?? 'success';
 $deanMessage     = $deanFlash['message'] ?? '';
 $deanMessageType = $deanFlash['type'] ?? 'success';
 
+$cradMessage     = $cradFlash['message'] ?? '';
+$cradMessageType = $cradFlash['type'] ?? 'success';
+
 $pageTitle    = 'Faculty Directory';
 $activeModule = 'faculty';
 $activePage   = 'faculty-directory';
@@ -125,6 +129,9 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
         <button type="button" class="btn btn-sm btn-primary py-2 px-3 fw-bold" data-bs-toggle="modal" data-bs-target="#addDeptHeadModal">
             <i class="fas fa-user-shield me-2"></i>Add Department Head
         </button>
+        <button type="button" class="btn btn-sm btn-info text-white py-2 px-3 fw-bold" data-bs-toggle="modal" data-bs-target="#addCradModal">
+            <i class="fas fa-flask me-2"></i>Add CRAD Personnel
+        </button>
     </div>
 </div>
 
@@ -137,6 +144,12 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
 <?php if ($deanMessage !== ''): ?>
     <div class="alert alert-<?= htmlspecialchars($deanMessageType, ENT_QUOTES, 'UTF-8') ?> rounded-3 mb-4" role="alert">
         <?= htmlspecialchars($deanMessage, ENT_QUOTES, 'UTF-8') ?>
+    </div>
+<?php endif; ?>
+
+<?php if ($cradMessage !== ''): ?>
+    <div class="alert alert-<?= htmlspecialchars($cradMessageType, ENT_QUOTES, 'UTF-8') ?> rounded-3 mb-4" role="alert">
+        <?= htmlspecialchars($cradMessage, ENT_QUOTES, 'UTF-8') ?>
     </div>
 <?php endif; ?>
 
@@ -574,6 +587,203 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
     </div>
 </div>
 
+<!-- Modal Component: Add CRAD Officer / Personnel -->
+<div class="modal fade" id="addCradModal" tabindex="-1" aria-labelledby="addCradModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered" style="max-width: 860px;">
+        <div class="modal-content bg-body text-body border-secondary-subtle shadow">
+            <div class="modal-header bg-body-tertiary border-bottom py-3">
+                <h5 class="modal-title fw-bold text-body" id="addCradModalLabel">Add CRAD Officer / Personnel</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <form id="addCradForm" method="post" action="">
+                    <?= csrfField() ?>
+                    <input type="hidden" name="action" value="add_crad_personnel">
+                    <div class="row g-3 mb-3">
+                        <div class="col-6">
+                            <label class="form-label text-muted small fw-bold mb-1">First Name</label>
+                            <input type="text" name="first_name" class="form-control bg-body border-secondary-subtle text-body" placeholder="First Name" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label text-muted small fw-bold mb-1">Middle Name</label>
+                            <input type="text" name="middle_name" class="form-control bg-body border-secondary-subtle text-body" placeholder="Middle Name">
+                        </div>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-6">
+                            <label class="form-label text-muted small fw-bold mb-1">Last Name</label>
+                            <input type="text" name="last_name" class="form-control bg-body border-secondary-subtle text-body" placeholder="Last Name" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label text-muted small fw-bold mb-1">Suffix</label>
+                            <input type="text" name="suffix" class="form-control bg-body border-secondary-subtle text-body" placeholder="Suffix">
+                        </div>
+                    </div>
+                    <div class="row g-3 mb-3 align-items-end">
+                        <div class="col-12 col-md-6">
+                            <label for="cradBirthMonthSelect" class="form-label text-muted small fw-bold mb-1">
+                                <i class="fas fa-calendar-day text-primary me-1"></i> Birthdate
+                            </label>
+                            <div class="input-group shadow-sm">
+                                <select id="cradBirthMonthSelect" class="form-select bg-body border-secondary-subtle text-body" style="max-width: 42%;" required>
+                                    <option value="" disabled selected hidden>Month</option>
+                                    <option value="01">January</option>
+                                    <option value="02">February</option>
+                                    <option value="03">March</option>
+                                    <option value="04">April</option>
+                                    <option value="05">May</option>
+                                    <option value="06">June</option>
+                                    <option value="07">July</option>
+                                    <option value="08">August</option>
+                                    <option value="09">September</option>
+                                    <option value="10">October</option>
+                                    <option value="11">November</option>
+                                    <option value="12">December</option>
+                                </select>
+                                <input type="number" id="cradBirthDayInput" class="form-control bg-body border-secondary-subtle text-body text-center" placeholder="Day" min="1" max="31" required>
+                                <input type="number" id="cradBirthYearInput" class="form-control bg-body border-secondary-subtle text-body text-center" placeholder="Year" min="1900" max="2026" required>
+                            </div>
+                            <input type="hidden" id="cradBirthdate" name="birthdate" required>
+                        </div>
+                        <div class="col-6 col-md-2">
+                            <label class="form-label text-muted small fw-bold mb-1">Age</label>
+                            <input type="text" id="cradAge" class="form-control bg-body-tertiary border-secondary-subtle text-body text-center" placeholder="Age" disabled>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <label class="form-label text-muted small fw-bold mb-1">Sex</label>
+                            <select name="sex" class="form-select bg-body border-secondary-subtle text-body" required>
+                                <option value="MALE">Male</option>
+                                <option value="FEMALE">Female</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-6">
+                            <label class="form-label text-muted small fw-bold mb-1">Phone</label>
+                            <input type="tel" name="phone" class="form-control bg-body border-secondary-subtle text-body" placeholder="Phone Number" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label text-muted small fw-bold mb-1">Email Address</label>
+                            <input type="email" name="email" class="form-control bg-body border-secondary-subtle text-body" placeholder="CRAD Officer Email" required>
+                        </div>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-6">
+                            <label class="form-label text-muted small fw-bold mb-1">CRAD Role / Position</label>
+                            <select name="position" class="form-select bg-body border-secondary-subtle text-body" required>
+                                <option value="CRAD Officer" selected>CRAD Officer</option>
+                                <option value="CRAD Personnel">CRAD Personnel</option>
+                                <option value="CRAD Staff">CRAD Staff</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label text-muted small fw-bold mb-1">Designated Office / Department</label>
+                            <select name="designated_department" class="form-select bg-body border-secondary-subtle text-body" required>
+                                <option value="CRAD" selected>CRAD — Center for Research and Development</option>
+                                <?php foreach ($departments as $dept): ?>
+                                    <option value="<?= htmlspecialchars($dept['code']) ?>"><?= htmlspecialchars($dept['code']) ?> — <?= htmlspecialchars($dept['name']) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-6">
+                            <label for="cradAcademicRankSelect" class="form-label text-muted small fw-bold mb-1">Academic Rank</label>
+                            <select id="cradAcademicRankSelect" name="academic_rank" class="form-select bg-body border-secondary-subtle text-body">
+                                <option value="" selected>Optional — Select Academic Rank</option>
+                                <option value="Instructor">Instructor</option>
+                                <option value="Assistant Professor">Assistant Professor</option>
+                                <option value="Associate Professor">Associate Professor</option>
+                                <option value="Professor">Professor</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label for="cradAcademicTierSelect" class="form-label text-muted small fw-bold mb-1">Tier</label>
+                            <select id="cradAcademicTierSelect" name="tier" class="form-select bg-body border-secondary-subtle text-body" disabled>
+                                <option value="" selected>Select Academic Rank first</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-12 col-md-6">
+                            <label for="cradHiredMonthSelect" class="form-label text-muted small fw-bold mb-1">
+                                <i class="fas fa-calendar-check text-primary me-1"></i> Hired Date
+                            </label>
+                            <div class="input-group shadow-sm">
+                                <select id="cradHiredMonthSelect" class="form-select bg-body border-secondary-subtle text-body" style="max-width: 42%;" required>
+                                    <option value="" disabled selected hidden>Month</option>
+                                    <option value="01">January</option>
+                                    <option value="02">February</option>
+                                    <option value="03">March</option>
+                                    <option value="04">April</option>
+                                    <option value="05">May</option>
+                                    <option value="06">June</option>
+                                    <option value="07">July</option>
+                                    <option value="08">August</option>
+                                    <option value="09">September</option>
+                                    <option value="10">October</option>
+                                    <option value="11">November</option>
+                                    <option value="12">December</option>
+                                </select>
+                                <input type="number" id="cradHiredDayInput" class="form-control bg-body border-secondary-subtle text-body text-center" placeholder="Day" min="1" max="31" required>
+                                <input type="number" id="cradHiredYearInput" class="form-control bg-body border-secondary-subtle text-body text-center" placeholder="Year" min="1900" max="2030" required>
+                            </div>
+                            <input type="hidden" id="cradHiredDate" name="hired_date" required>
+                        </div>
+
+                        <div class="col-12 col-md-6" id="cradContractualEndCol">
+                            <label for="cradContractMonthSelect" class="form-label text-muted small fw-bold mb-1">
+                                <i class="fas fa-calendar-xmark text-primary me-1"></i> Contractual End Date
+                            </label>
+                            <div class="input-group shadow-sm">
+                                <select id="cradContractMonthSelect" class="form-select bg-body border-secondary-subtle text-body" style="max-width: 42%;" required>
+                                    <option value="" disabled selected hidden>Month</option>
+                                    <option value="01">January</option>
+                                    <option value="02">February</option>
+                                    <option value="03">March</option>
+                                    <option value="04">April</option>
+                                    <option value="05">May</option>
+                                    <option value="06">June</option>
+                                    <option value="07">July</option>
+                                    <option value="08">August</option>
+                                    <option value="09">September</option>
+                                    <option value="10">October</option>
+                                    <option value="11">November</option>
+                                    <option value="12">December</option>
+                                </select>
+                                <input type="number" id="cradContractDayInput" class="form-control bg-body border-secondary-subtle text-body text-center" placeholder="Day" min="1" max="31" required>
+                                <input type="number" id="cradContractYearInput" class="form-control bg-body border-secondary-subtle text-body text-center" placeholder="Year" min="1900" max="2030" required>
+                            </div>
+                            <input type="hidden" id="cradContractualEnd" name="contractual_end" required>
+                        </div>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-6">
+                            <label class="form-label text-muted small fw-bold mb-1">Employment Status</label>
+                            <select id="cradEmploymentStatus" name="employment_status" class="form-select bg-body border-secondary-subtle text-body" required>
+                                <option value="regular" selected>Regular / Permanent</option>
+                                <option value="probationary">Probationary</option>
+                                <option value="part-time">Part-Time</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label text-muted small fw-bold mb-1">Profile Status</label>
+                            <select name="profile_status" class="form-select bg-body border-secondary-subtle text-body" disabled>
+                                <option value="Active" selected>Active</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2 border-top border-secondary-subtle pt-3">
+                        <button type="button" class="btn btn-sm btn-outline-secondary border-secondary-subtle text-body px-4 py-2 fw-bold" data-bs-dismiss="modal">Close</button>
+                        <button type="submit" class="btn btn-sm btn-info text-white px-4 py-2 fw-bold">Register CRAD Personnel</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Modal Component: Add Department Head Registry -->
 <div class="modal fade" id="addDeptHeadModal" tabindex="-1" aria-labelledby="addDeptHeadModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered" style="max-width: 860px;">
@@ -765,6 +975,203 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
     </div>
 </div>
 
+<!-- Modal Component: Add CRAD Officer / Personnel -->
+<div class="modal fade" id="addCradModal" tabindex="-1" aria-labelledby="addCradModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered" style="max-width: 860px;">
+        <div class="modal-content bg-body text-body border-secondary-subtle shadow">
+            <div class="modal-header bg-body-tertiary border-bottom py-3">
+                <h5 class="modal-title fw-bold text-body" id="addCradModalLabel">Add CRAD Officer / Personnel</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <form id="addCradForm" method="post" action="">
+                    <?= csrfField() ?>
+                    <input type="hidden" name="action" value="add_crad_personnel">
+                    <div class="row g-3 mb-3">
+                        <div class="col-6">
+                            <label class="form-label text-muted small fw-bold mb-1">First Name</label>
+                            <input type="text" name="first_name" class="form-control bg-body border-secondary-subtle text-body" placeholder="First Name" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label text-muted small fw-bold mb-1">Middle Name</label>
+                            <input type="text" name="middle_name" class="form-control bg-body border-secondary-subtle text-body" placeholder="Middle Name">
+                        </div>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-6">
+                            <label class="form-label text-muted small fw-bold mb-1">Last Name</label>
+                            <input type="text" name="last_name" class="form-control bg-body border-secondary-subtle text-body" placeholder="Last Name" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label text-muted small fw-bold mb-1">Suffix</label>
+                            <input type="text" name="suffix" class="form-control bg-body border-secondary-subtle text-body" placeholder="Suffix">
+                        </div>
+                    </div>
+                    <div class="row g-3 mb-3 align-items-end">
+                        <div class="col-12 col-md-6">
+                            <label for="cradBirthMonthSelect" class="form-label text-muted small fw-bold mb-1">
+                                <i class="fas fa-calendar-day text-primary me-1"></i> Birthdate
+                            </label>
+                            <div class="input-group shadow-sm">
+                                <select id="cradBirthMonthSelect" class="form-select bg-body border-secondary-subtle text-body" style="max-width: 42%;" required>
+                                    <option value="" disabled selected hidden>Month</option>
+                                    <option value="01">January</option>
+                                    <option value="02">February</option>
+                                    <option value="03">March</option>
+                                    <option value="04">April</option>
+                                    <option value="05">May</option>
+                                    <option value="06">June</option>
+                                    <option value="07">July</option>
+                                    <option value="08">August</option>
+                                    <option value="09">September</option>
+                                    <option value="10">October</option>
+                                    <option value="11">November</option>
+                                    <option value="12">December</option>
+                                </select>
+                                <input type="number" id="cradBirthDayInput" class="form-control bg-body border-secondary-subtle text-body text-center" placeholder="Day" min="1" max="31" required>
+                                <input type="number" id="cradBirthYearInput" class="form-control bg-body border-secondary-subtle text-body text-center" placeholder="Year" min="1900" max="2026" required>
+                            </div>
+                            <input type="hidden" id="cradBirthdate" name="birthdate" required>
+                        </div>
+                        <div class="col-6 col-md-2">
+                            <label class="form-label text-muted small fw-bold mb-1">Age</label>
+                            <input type="text" id="cradAge" class="form-control bg-body-tertiary border-secondary-subtle text-body text-center" placeholder="Age" disabled>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <label class="form-label text-muted small fw-bold mb-1">Sex</label>
+                            <select name="sex" class="form-select bg-body border-secondary-subtle text-body" required>
+                                <option value="MALE">Male</option>
+                                <option value="FEMALE">Female</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-6">
+                            <label class="form-label text-muted small fw-bold mb-1">Phone</label>
+                            <input type="tel" name="phone" class="form-control bg-body border-secondary-subtle text-body" placeholder="Phone Number" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label text-muted small fw-bold mb-1">Email Address</label>
+                            <input type="email" name="email" class="form-control bg-body border-secondary-subtle text-body" placeholder="CRAD Officer Email" required>
+                        </div>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-6">
+                            <label class="form-label text-muted small fw-bold mb-1">CRAD Role / Position</label>
+                            <select name="position" class="form-select bg-body border-secondary-subtle text-body" required>
+                                <option value="CRAD Officer" selected>CRAD Officer</option>
+                                <option value="CRAD Personnel">CRAD Personnel</option>
+                                <option value="CRAD Staff">CRAD Staff</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label text-muted small fw-bold mb-1">Designated Office / Department</label>
+                            <select name="designated_department" class="form-select bg-body border-secondary-subtle text-body" required>
+                                <option value="CRAD" selected>CRAD — Center for Research and Development</option>
+                                <?php foreach ($departments as $dept): ?>
+                                    <option value="<?= htmlspecialchars($dept['code']) ?>"><?= htmlspecialchars($dept['code']) ?> — <?= htmlspecialchars($dept['name']) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-6">
+                            <label for="cradAcademicRankSelect" class="form-label text-muted small fw-bold mb-1">Academic Rank</label>
+                            <select id="cradAcademicRankSelect" name="academic_rank" class="form-select bg-body border-secondary-subtle text-body">
+                                <option value="" selected>Optional — Select Academic Rank</option>
+                                <option value="Instructor">Instructor</option>
+                                <option value="Assistant Professor">Assistant Professor</option>
+                                <option value="Associate Professor">Associate Professor</option>
+                                <option value="Professor">Professor</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label for="cradAcademicTierSelect" class="form-label text-muted small fw-bold mb-1">Tier</label>
+                            <select id="cradAcademicTierSelect" name="tier" class="form-select bg-body border-secondary-subtle text-body" disabled>
+                                <option value="" selected>Select Academic Rank first</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-12 col-md-6">
+                            <label for="cradHiredMonthSelect" class="form-label text-muted small fw-bold mb-1">
+                                <i class="fas fa-calendar-check text-primary me-1"></i> Hired Date
+                            </label>
+                            <div class="input-group shadow-sm">
+                                <select id="cradHiredMonthSelect" class="form-select bg-body border-secondary-subtle text-body" style="max-width: 42%;" required>
+                                    <option value="" disabled selected hidden>Month</option>
+                                    <option value="01">January</option>
+                                    <option value="02">February</option>
+                                    <option value="03">March</option>
+                                    <option value="04">April</option>
+                                    <option value="05">May</option>
+                                    <option value="06">June</option>
+                                    <option value="07">July</option>
+                                    <option value="08">August</option>
+                                    <option value="09">September</option>
+                                    <option value="10">October</option>
+                                    <option value="11">November</option>
+                                    <option value="12">December</option>
+                                </select>
+                                <input type="number" id="cradHiredDayInput" class="form-control bg-body border-secondary-subtle text-body text-center" placeholder="Day" min="1" max="31" required>
+                                <input type="number" id="cradHiredYearInput" class="form-control bg-body border-secondary-subtle text-body text-center" placeholder="Year" min="1900" max="2030" required>
+                            </div>
+                            <input type="hidden" id="cradHiredDate" name="hired_date" required>
+                        </div>
+
+                        <div class="col-12 col-md-6" id="cradContractualEndCol">
+                            <label for="cradContractMonthSelect" class="form-label text-muted small fw-bold mb-1">
+                                <i class="fas fa-calendar-xmark text-primary me-1"></i> Contractual End Date
+                            </label>
+                            <div class="input-group shadow-sm">
+                                <select id="cradContractMonthSelect" class="form-select bg-body border-secondary-subtle text-body" style="max-width: 42%;" required>
+                                    <option value="" disabled selected hidden>Month</option>
+                                    <option value="01">January</option>
+                                    <option value="02">February</option>
+                                    <option value="03">March</option>
+                                    <option value="04">April</option>
+                                    <option value="05">May</option>
+                                    <option value="06">June</option>
+                                    <option value="07">July</option>
+                                    <option value="08">August</option>
+                                    <option value="09">September</option>
+                                    <option value="10">October</option>
+                                    <option value="11">November</option>
+                                    <option value="12">December</option>
+                                </select>
+                                <input type="number" id="cradContractDayInput" class="form-control bg-body border-secondary-subtle text-body text-center" placeholder="Day" min="1" max="31" required>
+                                <input type="number" id="cradContractYearInput" class="form-control bg-body border-secondary-subtle text-body text-center" placeholder="Year" min="1900" max="2030" required>
+                            </div>
+                            <input type="hidden" id="cradContractualEnd" name="contractual_end" required>
+                        </div>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-6">
+                            <label class="form-label text-muted small fw-bold mb-1">Employment Status</label>
+                            <select id="cradEmploymentStatus" name="employment_status" class="form-select bg-body border-secondary-subtle text-body" required>
+                                <option value="regular" selected>Regular / Permanent</option>
+                                <option value="probationary">Probationary</option>
+                                <option value="part-time">Part-Time</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label text-muted small fw-bold mb-1">Profile Status</label>
+                            <select name="profile_status" class="form-select bg-body border-secondary-subtle text-body" disabled>
+                                <option value="Active" selected>Active</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2 border-top border-secondary-subtle pt-3">
+                        <button type="button" class="btn btn-sm btn-outline-secondary border-secondary-subtle text-body px-4 py-2 fw-bold" data-bs-dismiss="modal">Close</button>
+                        <button type="submit" class="btn btn-sm btn-info text-white px-4 py-2 fw-bold">Register CRAD Personnel</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script>
 document.addEventListener("DOMContentLoaded", function () {
     // 6 cards per page limit (3 rows x 2 columns)
@@ -843,6 +1250,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     bindAcademicRankTier('deanAcademicRankSelect', 'deanAcademicTierSelect');
     bindAcademicRankTier('deptHeadAcademicRankSelect', 'deptHeadAcademicTierSelect');
+    bindAcademicRankTier('cradAcademicRankSelect', 'cradAcademicTierSelect');
 
     function computeAge(birthDateString) {
         if (!birthDateString) return '';
@@ -895,6 +1303,9 @@ document.addEventListener("DOMContentLoaded", function () {
     bindSegmentGroup(deptHeadBirthMonthSel, deptHeadBirthDayInp, deptHeadBirthYearInp, deptHeadBirthdateInput, deptHeadAgeInput, 1900, 2026);
     bindSegmentGroup(deptHeadHiredMonthSel, deptHeadHiredDayInp, deptHeadHiredYearInp, deptHeadHiredDateInput, null, 1900, 2030);
     bindSegmentGroup(deptHeadContractMonthSel, deptHeadContractDayInp, deptHeadContractYearInp, deptHeadContractDateInput, null, 1900, 2030);
+    bindSegmentGroup(document.getElementById("cradBirthMonthSelect"), document.getElementById("cradBirthDayInput"), document.getElementById("cradBirthYearInput"), document.getElementById("cradBirthdate"), document.getElementById("cradAge"), 1900, 2026);
+    bindSegmentGroup(document.getElementById("cradHiredMonthSelect"), document.getElementById("cradHiredDayInput"), document.getElementById("cradHiredYearInput"), document.getElementById("cradHiredDate"), null, 1900, 2030);
+    bindSegmentGroup(document.getElementById("cradContractMonthSelect"), document.getElementById("cradContractDayInput"), document.getElementById("cradContractYearInput"), document.getElementById("cradContractualEnd"), null, 1900, 2030);
 
     function updateContractualEndVisibility() {
         if (!employmentStatusSelect || !contractualEndCol) return;
@@ -941,6 +1352,35 @@ document.addEventListener("DOMContentLoaded", function () {
     if (deptHeadEmploymentStatusSelect) {
         deptHeadEmploymentStatusSelect.addEventListener('change', updateDeptHeadContractualEndVisibility);
         updateDeptHeadContractualEndVisibility();
+    }
+
+    const cradEmploymentStatusSelect = document.getElementById("cradEmploymentStatus");
+    const cradContractualEndCol = document.getElementById("cradContractualEndCol");
+    const cradContractDateInput = document.getElementById("cradContractualEnd");
+    const cradContractMonthSel = document.getElementById("cradContractMonthSelect");
+    const cradContractDayInp = document.getElementById("cradContractDayInput");
+    const cradContractYearInp = document.getElementById("cradContractYearInput");
+
+    function updateCradContractualEndVisibility() {
+        if (!cradEmploymentStatusSelect || !cradContractualEndCol) return;
+        const isRegular = cradEmploymentStatusSelect.value === 'regular';
+        cradContractualEndCol.style.display = isRegular ? 'none' : 'block';
+
+        cradContractualEndCol.querySelectorAll('input, select').forEach(el => {
+            el.required = !isRegular;
+        });
+
+        if (isRegular) {
+            if (cradContractDateInput) cradContractDateInput.value = '';
+            if (cradContractMonthSel) cradContractMonthSel.value = '';
+            if (cradContractDayInp) cradContractDayInp.value = '';
+            if (cradContractYearInp) cradContractYearInp.value = '';
+        }
+    }
+
+    if (cradEmploymentStatusSelect) {
+        cradEmploymentStatusSelect.addEventListener('change', updateCradContractualEndVisibility);
+        updateCradContractualEndVisibility();
     }
 
     const addDeanForm = document.getElementById('addDeanForm');

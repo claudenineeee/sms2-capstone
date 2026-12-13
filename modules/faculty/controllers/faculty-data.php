@@ -390,14 +390,71 @@ if (!function_exists('buildFacultyPassword')) {
 }
 
 /**
+ * Validate and check uniqueness of a faculty/personnel email address across users and faculty_profiles.
+ *
+ * @throws InvalidArgumentException when the email is missing, malformed, or already registered.
+ */
+if (!function_exists('validateUniqueFacultyEmail')) {
+    function validateUniqueFacultyEmail(PDO $mainPdo, PDO $facPdo, string $email, int $excludeProfileId = 0, int $excludeUserId = 0): string {
+        $normalized = strtolower(trim($email));
+        if ($normalized === '' || !filter_var($normalized, FILTER_VALIDATE_EMAIL)) {
+            throw new InvalidArgumentException('Please enter a valid email address.');
+        }
+
+        $uStmt = $mainPdo->prepare(
+            'SELECT id FROM users
+             WHERE (LOWER(TRIM(email)) = :email OR LOWER(TRIM(username)) = :username)
+               AND (:exclude_uid = 0 OR id <> :exclude_uid_check)
+             LIMIT 1'
+        );
+        $uStmt->execute([
+            ':email'             => $normalized,
+            ':username'          => $normalized,
+            ':exclude_uid'       => $excludeUserId,
+            ':exclude_uid_check' => $excludeUserId,
+        ]);
+        if ($uStmt->fetchColumn() !== false) {
+            throw new InvalidArgumentException('An account with this email address already exists.');
+        }
+
+        $fpStmt = $facPdo->prepare(
+            'SELECT id FROM faculty_profiles
+             WHERE LOWER(TRIM(email)) = :email
+               AND (:exclude_pid = 0 OR id <> :exclude_pid_check)
+             LIMIT 1'
+        );
+        $fpStmt->execute([
+            ':email'             => $normalized,
+            ':exclude_pid'       => $excludeProfileId,
+            ':exclude_pid_check' => $excludeProfileId,
+        ]);
+        if ($fpStmt->fetchColumn() !== false) {
+            throw new InvalidArgumentException('A faculty directory record with this email address already exists.');
+        }
+
+        return $normalized;
+    }
+}
+
+/**
  * Insert account into users (AUTH DB) and return the new user_id.
  */
-function insertFacultyUser(PDO $pdo, array $profile, string $rawPassword): int {
+function insertFacultyUser(PDO $pdo, array &$profile, string $rawPassword): int {
+    $email = strtolower(trim((string) ($profile['email'] ?? '')));
+    if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        throw new InvalidArgumentException('Please enter a valid email address.');
+    }
+
     $hashedPassword = password_hash($rawPassword, PASSWORD_DEFAULT);
 
     if (empty($profile['role_key'])) {
-        $position = strtolower(trim($profile['position'] ?? ''));
-        if (str_contains($position, 'dean')) {
+        $position = strtolower(trim((string) ($profile['position'] ?? '')));
+        $spec     = strtolower(trim((string) ($profile['specialization_assignment'] ?? '')));
+        if (str_contains($position, 'crad') || str_contains($spec, 'crad')) {
+            $roleKey = 'crad_officer';
+        } elseif (str_contains($position, 'research coordinator') || str_contains($spec, 'research coordinator')) {
+            $roleKey = 'research_coordinator';
+        } elseif (str_contains($position, 'dean')) {
             $roleKey = 'dean';
         } elseif (str_contains($position, 'department head')) {
             $roleKey = 'department_head';
@@ -409,68 +466,111 @@ function insertFacultyUser(PDO $pdo, array $profile, string $rawPassword): int {
             $roleKey = 'faculty';
         }
     } else {
-        $roleKey = $profile['role_key'];
+        $roleKey = (string) $profile['role_key'];
     }
 
-    // REMOVED: sms2_db. prefix from users
-    $sql = "INSERT INTO users
-            (username, email, password_hash, role_key, status, created_at)
-            VALUES
-            (:username, :email, :password_hash, :role_key, :status, NOW())";
+    $fullName = trim((string) (($profile['first_name'] ?? '') . ' ' . ($profile['last_name'] ?? '')));
+    if ($fullName === '') {
+        $fullName = $email;
+    }
+    $username = substr($email, 0, 80);
 
-    $stmt = $pdo->prepare($sql);
-    $stmt->execute([
-        ':username'      => $profile['email'],
-        ':email'         => $profile['email'],
-        ':password_hash' => $hashedPassword,
-        ':role_key'      => $roleKey,
-        ':status'        => $profile['account_status'] ?? 'pending_approval',
-    ]);
+    // Check whether users.id uses AUTO_INCREMENT (some local dumps lack AUTO_INCREMENT)
+    $isAutoInc = true;
+    try {
+        $aiStmt = $pdo->query(
+            "SELECT EXTRA FROM INFORMATION_SCHEMA.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'id' LIMIT 1"
+        );
+        $extra = strtolower((string) ($aiStmt ? $aiStmt->fetchColumn() : ''));
+        $isAutoInc = str_contains($extra, 'auto_increment');
+    } catch (Throwable) {
+        $isAutoInc = true;
+    }
 
-    return (int) $pdo->lastInsertId();
+    if ($isAutoInc) {
+        $sql = "INSERT INTO users
+                (username, email, password_hash, full_name, role_key, status, created_at)
+                VALUES
+                (:username, :email, :password_hash, :full_name, :role_key, :status, NOW())";
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute([
+            ':username'      => $username,
+            ':email'         => $email,
+            ':password_hash' => $hashedPassword,
+            ':full_name'     => $fullName,
+            ':role_key'      => $roleKey,
+            ':status'        => $profile['account_status'] ?? 'pending_approval',
+        ]);
+        $userId = (int) $pdo->lastInsertId();
+    } else {
+        $nextId = (int) $pdo->query('SELECT COALESCE(MAX(id), 0) + 1 FROM users')->fetchColumn();
+        $sql = "INSERT INTO users
+                (id, username, email, password_hash, full_name, role_key, status, created_at)
+                VALUES
+                (:id, :username, :email, :password_hash, :full_name, :role_key, :status, NOW())";
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute([
+            ':id'            => $nextId,
+            ':username'      => $username,
+            ':email'         => $email,
+            ':password_hash' => $hashedPassword,
+            ':full_name'     => $fullName,
+            ':role_key'      => $roleKey,
+            ':status'        => $profile['account_status'] ?? 'pending_approval',
+        ]);
+        $userId = $nextId;
+    }
+
+    $profile['user_id'] = $userId;
+    return $userId;
 }
 
 /**
  * Insert row into faculty_profiles (BUSINESS DB).
  */
 if (!function_exists('insertFacultyProfile')) {
-    function insertFacultyProfile(array $profile): int {
-        $pdo = facultyDb();
+    function insertFacultyProfile(array $profile, ?PDO $externalPdo = null): int {
+        $pdo = $externalPdo ?: facultyDb();
 
         $sql = "INSERT INTO faculty_profiles (
                     user_id, faculty_id, first_name, middle_name, last_name, suffix,
                     sex, birthdate, age, phone, email, designated_department,
-                    position, academic_rank, tier, hired_date, contractual_end, employment_status,
+                    position, specialization_assignment, coordinator_type,
+                    academic_rank, tier, hired_date, contractual_end, employment_status,
                     profile_status, request_status, created_at
                 ) VALUES (
                     :user_id, :faculty_id, :first_name, :middle_name, :last_name, :suffix,
                     :sex, :birthdate, :age, :phone, :email, :designated_department,
-                    :position, :academic_rank, :tier, :hired_date, :contractual_end, :employment_status,
+                    :position, :specialization_assignment, :coordinator_type,
+                    :academic_rank, :tier, :hired_date, :contractual_end, :employment_status,
                     :profile_status, :request_status, NOW()
                 )";
 
         $stmt = $pdo->prepare($sql);
         $stmt->execute([
-            ':user_id'               => $profile['user_id'] ?? null,
-            ':faculty_id'            => $profile['faculty_id'] ?? null,
-            ':first_name'            => $profile['first_name'],
-            ':middle_name'           => $profile['middle_name'] ?? null,
-            ':last_name'             => $profile['last_name'],
-            ':suffix'                => $profile['suffix'] ?? null,
-            ':sex'                   => $profile['sex'],
-            ':birthdate'             => $profile['birthdate'],
-            ':age'                   => $profile['age'] ?? 0,
-            ':phone'                 => $profile['phone'] ?? null,
-            ':email'                 => $profile['email'],
-            ':designated_department' => $profile['designated_department'],
-            ':position'              => $profile['position'],
-            ':academic_rank'         => !empty($profile['academic_rank']) ? $profile['academic_rank'] : null,
-            ':tier'                  => !empty($profile['tier']) ? $profile['tier'] : null,
-            ':hired_date'            => $profile['hired_date'],
-            ':contractual_end'       => !empty($profile['contractual_end']) ? $profile['contractual_end'] : null,
-            ':employment_status'     => $profile['employment_status'],
-            ':profile_status'        => $profile['profile_status'] ?? 'Active',
-            ':request_status'        => $profile['request_status'] ?? 'approved',
+            ':user_id'                   => $profile['user_id'] ?? null,
+            ':faculty_id'                => $profile['faculty_id'] ?? null,
+            ':first_name'                => $profile['first_name'],
+            ':middle_name'               => $profile['middle_name'] ?? null,
+            ':last_name'                 => $profile['last_name'],
+            ':suffix'                    => $profile['suffix'] ?? null,
+            ':sex'                       => $profile['sex'],
+            ':birthdate'                 => $profile['birthdate'],
+            ':age'                       => $profile['age'] ?? 0,
+            ':phone'                     => $profile['phone'] ?? null,
+            ':email'                     => strtolower(trim((string) $profile['email'])),
+            ':designated_department'     => $profile['designated_department'],
+            ':position'                  => $profile['position'],
+            ':specialization_assignment' => !empty($profile['specialization_assignment']) ? $profile['specialization_assignment'] : null,
+            ':coordinator_type'          => !empty($profile['coordinator_type']) ? $profile['coordinator_type'] : null,
+            ':academic_rank'             => !empty($profile['academic_rank']) ? $profile['academic_rank'] : null,
+            ':tier'                      => !empty($profile['tier']) ? $profile['tier'] : null,
+            ':hired_date'                => $profile['hired_date'],
+            ':contractual_end'           => !empty($profile['contractual_end']) ? $profile['contractual_end'] : null,
+            ':employment_status'         => $profile['employment_status'],
+            ':profile_status'            => $profile['profile_status'] ?? 'Active',
+            ':request_status'            => $profile['request_status'] ?? 'approved',
         ]);
 
         return (int) $pdo->lastInsertId();

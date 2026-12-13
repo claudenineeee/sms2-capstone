@@ -9,147 +9,244 @@ $pdo = db();
 $message = '';
 $messageType = 'success';
 
+if (!empty($_SESSION['pending_approvals_flash']) && is_array($_SESSION['pending_approvals_flash'])) {
+    $message = (string) ($_SESSION['pending_approvals_flash']['message'] ?? '');
+    $messageType = (string) ($_SESSION['pending_approvals_flash']['type'] ?? 'success');
+    unset($_SESSION['pending_approvals_flash']);
+}
+
 // Ensure CSRF Token initialized
 if (empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
 
+if (!function_exists('pendingApprovalsMapFacultyPosition')) {
+    function pendingApprovalsMapFacultyPosition(?string $position): string
+    {
+        $allowed = [
+            'Faculty Secretary',
+            'Faculty Professor',
+            'Department Head',
+            'Department Secretary',
+            'Attendance Monitoring Officer',
+            'Dean',
+        ];
+        $pos = trim((string) $position);
+        if (in_array($pos, $allowed, true)) {
+            return $pos;
+        }
+        return 'Faculty Professor';
+    }
+}
+
+if (!function_exists('pendingApprovalsMapEmploymentStatus')) {
+    function pendingApprovalsMapEmploymentStatus(?string $status): string
+    {
+        $norm = strtolower(trim((string) $status));
+        if ($norm === 'regular' || $norm === 'full-time' || $norm === 'active') {
+            return 'Regular';
+        }
+        if ($norm === 'part-time' || $norm === 'part time' || $norm === 'adjunct') {
+            return 'Part-Time';
+        }
+        return 'Probationary';
+    }
+}
+
 // Handle Approval / Rejection Post Actions
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $submittedToken = $_POST['csrf_token'] ?? '';
-    if (!hash_equals($_SESSION['csrf_token'], $submittedToken)) {
+    $submittedToken = (string) ($_POST['csrf_token'] ?? '');
+    if (!hash_equals((string) $_SESSION['csrf_token'], $submittedToken)) {
         $message = "Invalid security token. Please try again.";
         $messageType = "danger";
     } else {
-        $action = $_POST['action'] ?? '';
-        $userId = (int)($_POST['user_id'] ?? 0);
+        $action    = trim((string) ($_POST['action'] ?? ''));
+        $profileId = (int) ($_POST['profile_id'] ?? 0);
+        $userId    = (int) ($_POST['user_id'] ?? 0);
 
-        if ($userId > 0) {
+        if (!in_array($action, ['approve', 'reject'], true)) {
+            $message = "Invalid approval action requested.";
+            $messageType = "danger";
+        } elseif ($profileId <= 0 && $userId <= 0) {
+            $message = "Missing target faculty profile for this request.";
+            $messageType = "danger";
+        } else {
             try {
+                // Locate the target faculty profile first
+                $fp = null;
+                if ($profileId > 0) {
+                    $fpStmt = $pdo->prepare("SELECT * FROM faculty_profiles WHERE id = :id LIMIT 1");
+                    $fpStmt->execute([':id' => $profileId]);
+                    $fp = $fpStmt->fetch(PDO::FETCH_ASSOC) ?: null;
+                }
+                if (!$fp && $userId > 0) {
+                    $fpStmt = $pdo->prepare("SELECT * FROM faculty_profiles WHERE user_id = :uid LIMIT 1");
+                    $fpStmt->execute([':uid' => $userId]);
+                    $fp = $fpStmt->fetch(PDO::FETCH_ASSOC) ?: null;
+                }
+
+                if (!$fp) {
+                    throw new RuntimeException('Faculty profile record could not be found.');
+                }
+
+                $profileId = (int) $fp['id'];
+                $linkedUserId = (int) ($fp['user_id'] ?? 0);
+                $facultyEmail = trim((string) ($fp['email'] ?? ''));
+
+                // Find real linked user (avoid colliding with unrelated id=0 user rows)
+                $userData = null;
+                if ($linkedUserId > 0) {
+                    $uStmt = $pdo->prepare("SELECT id, full_name, email FROM users WHERE id = :uid LIMIT 1");
+                    $uStmt->execute([':uid' => $linkedUserId]);
+                    $userData = $uStmt->fetch(PDO::FETCH_ASSOC) ?: null;
+                }
+                if (!$userData && $facultyEmail !== '') {
+                    $uStmt = $pdo->prepare("SELECT id, full_name, email FROM users WHERE LOWER(email) = LOWER(:email) LIMIT 1");
+                    $uStmt->execute([':email' => $facultyEmail]);
+                    $userData = $uStmt->fetch(PDO::FETCH_ASSOC) ?: null;
+                }
+                $resolvedUserId = $userData ? (int) $userData['id'] : 0;
+
                 $pdo->beginTransaction();
 
                 if ($action === 'approve') {
-                    // 1. Fetch first_name, last_name, and email directly for the specific owner/user being approved
-                    $profileStmt = $pdo->prepare("SELECT first_name, last_name, email FROM faculty_profiles WHERE user_id = :user_id LIMIT 1");
-                    $profileStmt->execute([':user_id' => $userId]);
-                    $profileData = $profileStmt->fetch(PDO::FETCH_ASSOC);
+                    $firstName = trim((string) ($fp['first_name'] ?? ''));
+                    $lastName  = trim((string) ($fp['last_name'] ?? ''));
+                    $fullName  = trim($firstName . ' ' . $lastName);
 
-                    $firstName  = trim($profileData['first_name'] ?? '');
-                    $lastName   = trim($profileData['last_name'] ?? '');
-                    $facultyEmail = trim($profileData['email'] ?? '');
-                    $fullName   = trim($firstName . ' ' . $lastName);
-
-                    // Fallback: If faculty profile missing name or email, check users for this specific user
-                    if ($lastName === '' || $facultyEmail === '') {
-                        $userStmt = $pdo->prepare("SELECT full_name, email FROM users WHERE id = :user_id LIMIT 1");
-                        $userStmt->execute([':user_id' => $userId]);
-                        $userData = $userStmt->fetch(PDO::FETCH_ASSOC);
-                        
-                        if ($userData) {
-                            if ($fullName === '') {
-                                $fullName = trim($userData['full_name'] ?? '');
-                            }
-                            if ($facultyEmail === '') {
-                                $facultyEmail = trim($userData['email'] ?? '');
-                            }
-                        }
+                    if ($fullName === '' && $userData) {
+                        $fullName = trim((string) ($userData['full_name'] ?? ''));
+                    }
+                    if ($facultyEmail === '' && $userData) {
+                        $facultyEmail = trim((string) ($userData['email'] ?? ''));
+                    }
+                    if ($lastName === '') {
                         $nameParts = array_filter(explode(' ', $fullName));
-                        $lastName = !empty($nameParts) ? end($nameParts) : 'User';
+                        $lastName = !empty($nameParts) ? (string) end($nameParts) : 'User';
                     }
 
-                    // 2. Generate dynamic password (e.g., "Mercer@2026")
+                    // 1. Generate dynamic password (e.g., "Mercer@2026")
                     $defaultPassword = ucfirst(strtolower($lastName)) . '@2026';
                     $hashedPassword  = password_hash($defaultPassword, PASSWORD_DEFAULT);
 
-                    // 3. Activate account, SET full_name, update password_hash, and enforce password change
-                    $stmt1 = $pdo->prepare("
-                        UPDATE users 
-                        SET status = 'active',
-                            full_name = :full_name,
-                            password_hash = :password_hash,
-                            must_change_password = 1 
-                        WHERE id = :user_id
-                    ");
-                    $stmt1->execute([
-                        ':full_name'     => $fullName,
-                        ':password_hash' => $hashedPassword,
-                        ':user_id'       => $userId
-                    ]);
+                    // 2. Activate existing user or create one if missing
+                    if ($userData) {
+                        $stmt1 = $pdo->prepare("
+                            UPDATE users
+                            SET status = 'active',
+                                full_name = :full_name,
+                                password_hash = :password_hash,
+                                must_change_password = 1
+                            WHERE id = :user_id
+                        ");
+                        $stmt1->execute([
+                            ':full_name'     => $fullName !== '' ? $fullName : ($userData['full_name'] ?? 'Faculty Member'),
+                            ':password_hash' => $hashedPassword,
+                            ':user_id'       => $resolvedUserId,
+                        ]);
+                    } elseif ($facultyEmail !== '') {
+                        $nextId = (int) $pdo->query("SELECT COALESCE(MAX(id), 0) + 1 FROM users")->fetchColumn();
+                        $usernameBase = $facultyEmail;
+                        $stmtInsertUser = $pdo->prepare("
+                            INSERT INTO users (id, username, email, password_hash, full_name, role_key, status, must_change_password, created_at)
+                            VALUES (:id, :username, :email, :password_hash, :full_name, 'faculty', 'active', 1, NOW())
+                        ");
+                        $stmtInsertUser->execute([
+                            ':id'            => $nextId,
+                            ':username'      => $usernameBase,
+                            ':email'         => $facultyEmail,
+                            ':password_hash' => $hashedPassword,
+                            ':full_name'     => $fullName !== '' ? $fullName : $facultyEmail,
+                        ]);
+                        $resolvedUserId = $nextId;
+                    }
 
-                    // 4. Activate faculty profile
-                    $stmt2 = $pdo->prepare("UPDATE faculty_profiles SET profile_status = 'Active', request_status = 'approved' WHERE user_id = :user_id");
-                    $stmt2->execute([':user_id' => $userId]);
+                    // 3. Activate faculty profile (and sync user_id if needed)
+                    if ($userData || $resolvedUserId > 0) {
+                        $stmt2 = $pdo->prepare("
+                            UPDATE faculty_profiles
+                            SET profile_status = 'Active',
+                                request_status = 'approved',
+                                user_id = :user_id
+                            WHERE id = :profile_id
+                        ");
+                        $stmt2->execute([
+                            ':user_id'    => $resolvedUserId,
+                            ':profile_id' => $profileId,
+                        ]);
+                    } else {
+                        $stmt2 = $pdo->prepare("
+                            UPDATE faculty_profiles
+                            SET profile_status = 'Active',
+                                request_status = 'approved'
+                            WHERE id = :profile_id
+                        ");
+                        $stmt2->execute([':profile_id' => $profileId]);
+                    }
 
-                    // 5. Ensure a bridging faculty record exists.
+                    // 4. Ensure a bridging faculty record exists
                     try {
-                        $fullProfileStmt = $pdo->prepare("SELECT * FROM faculty_profiles WHERE user_id = :user_id LIMIT 1");
-                        $fullProfileStmt->execute([':user_id' => $userId]);
-                        $fp = $fullProfileStmt->fetch(PDO::FETCH_ASSOC);
+                        $emailParam = $facultyEmail !== '' ? $facultyEmail : null;
+                        $checkFacultyStmt = $pdo->prepare("
+                            SELECT faculty_id FROM faculty
+                            WHERE (:email_check IS NOT NULL AND email = :email_val)
+                               OR faculty_no = :faculty_no
+                            LIMIT 1
+                        ");
+                        $checkFacultyStmt->execute([
+                            ':email_check' => $emailParam,
+                            ':email_val'   => $emailParam,
+                            ':faculty_no'  => $fp['faculty_id'] ?? '',
+                        ]);
+                        $existingFacultyId = $checkFacultyStmt->fetchColumn();
 
-                        if ($fp) {
-                            $emailParam = !empty($facultyEmail) ? $facultyEmail : (!empty($fp['email']) ? $fp['email'] : null);
-
-                            $checkFacultyStmt = $pdo->prepare("
-                                SELECT faculty_id FROM faculty
-                                WHERE (:email_check IS NOT NULL AND email = :email_val)
-                                   OR faculty_no = :faculty_no
-                                LIMIT 1
-                            ");
-                            $checkFacultyStmt->execute([
-                                ':email_check' => $emailParam,
-                                ':email_val'   => $emailParam,
-                                ':faculty_no'  => $fp['faculty_id'] ?? '',
-                            ]);
-                            $existingFacultyId = $checkFacultyStmt->fetchColumn();
-
-                            if (!$existingFacultyId) {
-                                $departmentId = null;
-                                if (!empty($fp['designated_department'])) {
-                                    $deptIdStmt = $pdo->prepare("SELECT department_id FROM departments WHERE code = :code LIMIT 1");
-                                    $deptIdStmt->execute([':code' => $fp['designated_department']]);
-                                    $departmentId = $deptIdStmt->fetchColumn() ?: null;
-                                }
-
-                                $insertFacultyStmt = $pdo->prepare("
-                                    INSERT INTO faculty (
-                                        faculty_no, external_user_id, first_name, middle_name, last_name, suffix,
-                                        birthdate, sex, phone, email, department_id, position,
-                                        academic_rank, employment_status, profile_status, overall_rating,
-                                        hired_date, contractual_end_date, created_at, updated_at
-                                    ) VALUES (
-                                        :faculty_no, :external_user_id, :first_name, :middle_name, :last_name, :suffix,
-                                        :birthdate, :sex, :phone, :email, :department_id, :position,
-                                        'instructor', :employment_status, 'Active', 0.00,
-                                        :hired_date, :contractual_end_date, NOW(), NOW()
-                                    )
-                                ");
-                                $insertFacultyStmt->execute([
-                                    ':faculty_no'           => $fp['faculty_id'] ?? null,
-                                    ':external_user_id'     => (string) $userId,
-                                    ':first_name'           => $fp['first_name'] ?? '',
-                                    ':middle_name'          => $fp['middle_name'] ?? null,
-                                    ':last_name'            => $fp['last_name'] ?? '',
-                                    ':suffix'               => $fp['suffix'] ?? null,
-                                    ':birthdate'            => !empty($fp['birthdate']) ? $fp['birthdate'] : null,
-                                    ':sex'                  => !empty($fp['sex']) ? strtolower($fp['sex']) : null,
-                                    ':phone'                => $fp['phone'] ?? null,
-                                    ':email'                => $facultyEmail,
-                                    ':department_id'        => $departmentId,
-                                    ':position'             => $fp['position'] ?? null,
-                                    ':employment_status'    => $fp['employment_status'] ?: 'Probationary',
-                                    ':hired_date'           => !empty($fp['hired_date']) ? $fp['hired_date'] : null,
-                                    ':contractual_end_date' => !empty($fp['contractual_end']) ? $fp['contractual_end'] : (!empty($fp['contractual_end_date']) ? $fp['contractual_end_date'] : null),
-                                ]);
+                        if (!$existingFacultyId) {
+                            $departmentId = null;
+                            if (!empty($fp['designated_department'])) {
+                                $deptIdStmt = $pdo->prepare("SELECT department_id FROM departments WHERE code = :code LIMIT 1");
+                                $deptIdStmt->execute([':code' => $fp['designated_department']]);
+                                $departmentId = $deptIdStmt->fetchColumn() ?: null;
                             }
+
+                            $insertFacultyStmt = $pdo->prepare("
+                                INSERT INTO faculty (
+                                    faculty_no, external_user_id, first_name, middle_name, last_name, suffix,
+                                    birthdate, sex, phone, email, department_id, position,
+                                    academic_rank, employment_status, profile_status, overall_rating,
+                                    hired_date, contractual_end_date, created_at, updated_at
+                                ) VALUES (
+                                    :faculty_no, :external_user_id, :first_name, :middle_name, :last_name, :suffix,
+                                    :birthdate, :sex, :phone, :email, :department_id, :position,
+                                    'instructor', :employment_status, 'Active', 0.00,
+                                    :hired_date, :contractual_end_date, NOW(), NOW()
+                                )
+                            ");
+                            $insertFacultyStmt->execute([
+                                ':faculty_no'           => $fp['faculty_id'] ?? null,
+                                ':external_user_id'     => $resolvedUserId > 0 ? (string) $resolvedUserId : null,
+                                ':first_name'           => $fp['first_name'] ?? '',
+                                ':middle_name'          => $fp['middle_name'] ?? null,
+                                ':last_name'            => $fp['last_name'] ?? '',
+                                ':suffix'               => $fp['suffix'] ?? null,
+                                ':birthdate'            => !empty($fp['birthdate']) ? $fp['birthdate'] : null,
+                                ':sex'                  => !empty($fp['sex']) ? strtolower((string) $fp['sex']) : null,
+                                ':phone'                => $fp['phone'] ?? null,
+                                ':email'                => $facultyEmail,
+                                ':department_id'        => $departmentId,
+                                ':position'             => pendingApprovalsMapFacultyPosition($fp['position'] ?? null),
+                                ':employment_status'    => pendingApprovalsMapEmploymentStatus($fp['employment_status'] ?? null),
+                                ':hired_date'           => !empty($fp['hired_date']) ? $fp['hired_date'] : null,
+                                ':contractual_end_date' => !empty($fp['contractual_end']) ? $fp['contractual_end'] : (!empty($fp['contractual_end_date']) ? $fp['contractual_end_date'] : null),
+                            ]);
                         }
                     } catch (Throwable $linkError) {
-                        error_log('Auto-link faculty record on approval failed for user_id=' . $userId . ': ' . $linkError->getMessage());
+                        error_log('Auto-link faculty record on approval failed for profile_id=' . $profileId . ': ' . $linkError->getMessage());
                     }
 
                     $pdo->commit();
 
-                    // 6. Send notification email securely to the exact owner's email address using PHPMailer
-                    if (!empty($facultyEmail)) {
+                    // 5. Send notification email securely using PHPMailer
+                    if ($facultyEmail !== '' && filter_var($facultyEmail, FILTER_VALIDATE_EMAIL)) {
                         require_once __DIR__ . '/../../../../includes/Exception.php';
                         require_once __DIR__ . '/../../../../includes/PHPMailer.php';
                         require_once __DIR__ . '/../../../../includes/SMTP.php';
@@ -157,25 +254,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $mail = new PHPMailer\PHPMailer\PHPMailer(true);
 
                         try {
-                            // Server settings
                             $mail->isSMTP();
                             $mail->Host       = 'smtp.gmail.com';
                             $mail->SMTPAuth   = true;
-                            $mail->Username   = 'jcespejo002@gmail.com';             
-                            $mail->Password   = 'cshwohpgllkqdtga';          
+                            $mail->Username   = 'jcespejo002@gmail.com';
+                            $mail->Password   = 'cshwohpgllkqdtga';
                             $mail->SMTPSecure = PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_STARTTLS;
                             $mail->Port       = 587;
+                            $mail->Timeout    = 10;
 
-                            // Recipients - explicitly addressed to the owner
                             $mail->setFrom('jcespejo002@gmail.com', 'Bestlink College No-Reply');
-                            $mail->addAddress($facultyEmail, $fullName);         
+                            $mail->addAddress($facultyEmail, $fullName);
 
-                            // Content
                             $mail->isHTML(true);
                             $mail->Subject = "Your Faculty Account Has Been Approved";
                             $logoUrl  = rtrim(BASE_URL, '/') . '/images/bestlink.png';
                             $logoHtml = "<img src='" . htmlspecialchars($logoUrl) . "' width='40' height='40' alt='Bestlink College of the Philippines' style='display:block; width:40px; height:40px; border-radius:6px;'>";
-                            
+
                             $mail->Body = "
                             <!DOCTYPE html>
                             <html>
@@ -261,24 +356,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             ";
 
                             $mail->send();
-                            $message = "Account successfully approved and credentials successfully emailed to owner: " . htmlspecialchars($facultyEmail) . ".";
+                            $message = "Account successfully approved and credentials emailed to " . $facultyEmail . ".";
                             $messageType = "success";
                         } catch (Exception $e) {
                             error_log("PHPMailer Error: " . $mail->ErrorInfo);
-                            $message = "Account approved, but email delivery to " . htmlspecialchars($facultyEmail) . " failed. Mailer Error: " . htmlspecialchars($mail->ErrorInfo);
+                            $message = "Account approved (temporary password: " . $defaultPassword . "), but email delivery to " . $facultyEmail . " failed: " . $mail->ErrorInfo;
                             $messageType = "warning";
                         }
                     } else {
-                        $message = "Account approved successfully, but no valid email address was found on record for this owner.";
+                        $message = "Account approved successfully (temporary password: " . $defaultPassword . "), but no valid email address was found for this owner.";
                         $messageType = "warning";
                     }
-
                 } elseif ($action === 'reject') {
-                    $stmt1 = $pdo->prepare("UPDATE users SET status = 'rejected' WHERE id = :user_id");
-                    $stmt1->execute([':user_id' => $userId]);
+                    // Note: users.status enum allows active/inactive/locked/suspended
+                    if ($userData) {
+                        $stmt1 = $pdo->prepare("UPDATE users SET status = 'inactive' WHERE id = :user_id");
+                        $stmt1->execute([':user_id' => $resolvedUserId]);
+                    }
 
-                    $stmt2 = $pdo->prepare("UPDATE faculty_profiles SET profile_status = 'Rejected', request_status = 'rejected' WHERE user_id = :user_id");
-                    $stmt2->execute([':user_id' => $userId]);
+                    $stmt2 = $pdo->prepare("
+                        UPDATE faculty_profiles
+                        SET profile_status = 'Rejected',
+                            request_status = 'rejected'
+                        WHERE id = :profile_id
+                    ");
+                    $stmt2->execute([':profile_id' => $profileId]);
 
                     $pdo->commit();
                     $message = "Account request has been rejected successfully.";
@@ -289,19 +391,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $pdo->rollBack();
                 }
                 error_log("Approval Processing Error: " . $e->getMessage());
-                $message = "An error occurred while updating the account status.";
+                $message = "Failed to update request: " . $e->getMessage();
                 $messageType = "danger";
             }
         }
     }
+
+    $_SESSION['pending_approvals_flash'] = [
+        'message' => $message,
+        'type'    => $messageType,
+    ];
+    header('Location: ' . $_SERVER['PHP_SELF']);
+    exit;
 }
 
-// Load pending accounts
+// Load pending accounts (include profiles even if user_id is missing/0)
 $stmt = $pdo->query("
-    SELECT fp.*, u.status AS account_status, u.id AS auth_user_id
+    SELECT fp.*, fp.id AS profile_id, u.status AS account_status, u.id AS auth_user_id
     FROM faculty_profiles fp
-    JOIN users u ON fp.user_id = u.id
-    WHERE u.status = 'pending_approval' OR fp.profile_status = 'Pending Approval'
+    LEFT JOIN users u ON fp.user_id > 0 AND fp.user_id = u.id
+    WHERE LOWER(TRIM(COALESCE(fp.profile_status, ''))) = 'pending approval'
+       OR LOWER(TRIM(COALESCE(fp.request_status, ''))) = 'pending'
+       OR LOWER(TRIM(COALESCE(u.status, ''))) = 'pending_approval'
     ORDER BY fp.created_at DESC
 ");
 $pendingFaculty = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -500,8 +611,9 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
                                 <td><span class="badge bg-warning-subtle text-warning border border-warning-subtle"><?= htmlspecialchars(ucfirst($row['employment_status'] ?? 'Pending')) ?></span></td>
                                 <td class="text-end text-sm-center">
                                     <div class="d-inline-flex gap-1 flex-wrap justify-content-end justify-content-sm-center">
-                                        <button type="button" class="btn btn-sm btn-outline-info rounded-3 px-2" onclick="inspectRequest(this)"
-                                            data-user-id="<?= (int)$row['auth_user_id'] ?>"
+                                        <button type="button" class="btn btn-sm btn-outline-info rounded-3 px-2 js-inspect-request"
+                                            data-profile-id="<?= (int)$row['profile_id'] ?>"
+                                            data-user-id="<?= (int)($row['auth_user_id'] ?? $row['user_id'] ?? 0) ?>"
                                             data-faculty-id="<?= htmlspecialchars($row['faculty_id'] ?? '') ?>"
                                             data-full-name="<?= htmlspecialchars($fullName) ?>"
                                             data-email="<?= htmlspecialchars($row['email'] ?? '') ?>"
@@ -515,11 +627,21 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
                                             <i class="fas fa-eye"></i>
                                         </button>
 
-                                        <button type="button" class="btn btn-sm btn-success rounded-3 fw-bold px-2" onclick="openActionModal('approve', '<?= (int)$row['auth_user_id'] ?>', '<?= htmlspecialchars($fullName, ENT_QUOTES) ?>')" title="Approve">
+                                        <button type="button" class="btn btn-sm btn-success rounded-3 fw-bold px-2 js-action-request"
+                                            data-action="approve"
+                                            data-profile-id="<?= (int)$row['profile_id'] ?>"
+                                            data-user-id="<?= (int)($row['auth_user_id'] ?? $row['user_id'] ?? 0) ?>"
+                                            data-full-name="<?= htmlspecialchars($fullName) ?>"
+                                            title="Approve">
                                             <i class="fas fa-check"></i><span class="d-none d-sm-inline ms-1"> Approve</span>
                                         </button>
                                         
-                                        <button type="button" class="btn btn-sm btn-outline-danger rounded-3 fw-bold px-2" onclick="openActionModal('reject', '<?= (int)$row['auth_user_id'] ?>', '<?= htmlspecialchars($fullName, ENT_QUOTES) ?>')" title="Reject">
+                                        <button type="button" class="btn btn-sm btn-outline-danger rounded-3 fw-bold px-2 js-action-request"
+                                            data-action="reject"
+                                            data-profile-id="<?= (int)$row['profile_id'] ?>"
+                                            data-user-id="<?= (int)($row['auth_user_id'] ?? $row['user_id'] ?? 0) ?>"
+                                            data-full-name="<?= htmlspecialchars($fullName) ?>"
+                                            title="Reject">
                                             <i class="fas fa-times"></i><span class="d-none d-sm-inline ms-1"> Reject</span>
                                         </button>
                                     </div>
@@ -593,11 +715,12 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
             <div class="modal-footer border-top border-light-subtle py-2 px-4 justify-content-between flex-wrap gap-2">
                 <button type="button" class="btn btn-secondary btn-sm rounded-3" data-bs-dismiss="modal">Close</button>
                 <div class="d-inline-flex gap-2 w-100 w-sm-auto justify-content-end">
+                    <input type="hidden" id="modalProfileId" value="">
                     <input type="hidden" id="modalUserId" value="">
-                    <button type="button" class="btn btn-outline-danger btn-sm rounded-3 fw-bold flex-fill flex-sm-grow-0" onclick="openActionModal('reject', document.getElementById('modalUserId').value, document.getElementById('modalFullName').textContent)">
+                    <button type="button" class="btn btn-outline-danger btn-sm rounded-3 fw-bold flex-fill flex-sm-grow-0 js-modal-action-btn" data-action="reject">
                         <i class="fas fa-times me-1"></i> Reject Request
                     </button>
-                    <button type="button" class="btn btn-success btn-sm rounded-3 fw-bold px-3 flex-fill flex-sm-grow-0" onclick="openActionModal('approve', document.getElementById('modalUserId').value, document.getElementById('modalFullName').textContent)">
+                    <button type="button" class="btn btn-success btn-sm rounded-3 fw-bold px-3 flex-fill flex-sm-grow-0 js-modal-action-btn" data-action="approve">
                         <i class="fas fa-check me-1"></i> Approve & Activate
                     </button>
                 </div>
@@ -623,7 +746,8 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
             <div class="modal-footer border-top border-light-subtle py-2 px-4 justify-content-end gap-2">
                 <button type="button" class="btn btn-secondary btn-sm rounded-3 px-3" data-bs-dismiss="modal">Cancel</button>
                 <form method="post" id="confirmActionForm" class="d-inline">
-                    <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
+                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token']) ?>">
+                    <input type="hidden" name="profile_id" id="confirmProfileId" value="">
                     <input type="hidden" name="user_id" id="confirmUserId" value="">
                     <input type="hidden" name="action" id="confirmActionInput" value="">
                     <button type="submit" id="confirmSubmitBtn" class="btn btn-success btn-sm rounded-3 fw-bold px-3">
@@ -636,16 +760,55 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
 </div>
 
 <script>
-    // Automatically trigger Bootstrap Toast popup if a message is returned from server backend
+    // Ensure modals & toast sit directly under <body> so wrapper transforms never trap them below backdrops
     document.addEventListener('DOMContentLoaded', function() {
+        ['reviewModal', 'actionConfirmModal'].forEach(function(id) {
+            const el = document.getElementById(id);
+            if (el && el.parentElement !== document.body) {
+                document.body.appendChild(el);
+            }
+        });
+        const toastEl = document.getElementById('liveStatusToast');
+        if (toastEl && toastEl.parentElement && toastEl.parentElement.parentElement !== document.body) {
+            document.body.appendChild(toastEl.parentElement);
+        }
+
         const serverMessage = <?= json_encode($message) ?>;
         if (serverMessage && serverMessage.trim() !== '') {
-            const toastEl = document.getElementById('liveStatusToast');
             if (toastEl && window.bootstrap && bootstrap.Toast) {
                 const toast = new bootstrap.Toast(toastEl, { delay: 5000 });
                 toast.show();
             }
         }
+
+        document.addEventListener('click', function(event) {
+            const inspectBtn = event.target.closest('.js-inspect-request');
+            if (inspectBtn) {
+                inspectRequest(inspectBtn);
+                return;
+            }
+
+            const rowActionBtn = event.target.closest('.js-action-request');
+            if (rowActionBtn) {
+                openActionModal(
+                    rowActionBtn.dataset.action || '',
+                    rowActionBtn.dataset.profileId || '',
+                    rowActionBtn.dataset.userId || '',
+                    rowActionBtn.dataset.fullName || ''
+                );
+                return;
+            }
+
+            const modalActionBtn = event.target.closest('.js-modal-action-btn');
+            if (modalActionBtn) {
+                openActionModal(
+                    modalActionBtn.dataset.action || '',
+                    document.getElementById('modalProfileId').value,
+                    document.getElementById('modalUserId').value,
+                    document.getElementById('modalFullName').textContent
+                );
+            }
+        });
     });
 
     function filterPending() {
@@ -660,13 +823,15 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
 
     function inspectRequest(button) {
         if (!button || !button.dataset) return;
-        
+
+        document.getElementById('modalProfileId').value = button.dataset.profileId || '';
         document.getElementById('modalUserId').value = button.dataset.userId || '';
         document.getElementById('modalFacultyId').textContent = button.dataset.facultyId || '—';
         document.getElementById('modalFullName').textContent = button.dataset.fullName || '—';
         document.getElementById('modalDept').textContent = button.dataset.dept || '—';
         document.getElementById('modalPosition').textContent = button.dataset.position || '—';
-        document.getElementById('modalRank').textContent = (button.dataset.rank || '') + ' ' + (button.dataset.tier ? '(' + button.dataset.tier + ')' : '');
+        const rankText = ((button.dataset.rank || '') + ' ' + (button.dataset.tier ? '(' + button.dataset.tier + ')' : '')).trim();
+        document.getElementById('modalRank').textContent = rankText || '—';
         document.getElementById('modalEmployment').textContent = button.dataset.employment || '—';
         document.getElementById('modalEmail').textContent = button.dataset.email || '—';
         document.getElementById('modalPhone').textContent = button.dataset.phone || '—';
@@ -677,8 +842,9 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
         }
     }
 
-    function openActionModal(action, userId, userName) {
-        document.getElementById('confirmUserId').value = userId;
+    function openActionModal(action, profileId, userId, userName) {
+        document.getElementById('confirmProfileId').value = profileId || '';
+        document.getElementById('confirmUserId').value = userId || '';
         document.getElementById('confirmActionInput').value = action;
 
         const titleEl = document.getElementById('confirmModalHeading');
@@ -700,22 +866,25 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
             submitBtn.innerHTML = '<i class="fas fa-times me-1"></i> Yes, Reject';
         }
 
-        const reviewModalEl = document.getElementById('reviewModal');
-        if (reviewModalEl) {
-            const reviewModal = bootstrap.Modal.getInstance(reviewModalEl);
-            if (reviewModal) {
-                reviewModal.hide();
+        const showConfirm = function() {
+            const confirmModalEl = document.getElementById('actionConfirmModal');
+            if (confirmModalEl && window.bootstrap && bootstrap.Modal) {
+                bootstrap.Modal.getOrCreateInstance(confirmModalEl).show();
             }
-        }
+        };
 
-        const confirmModalEl = document.getElementById('actionConfirmModal');
-        if (confirmModalEl && window.bootstrap && bootstrap.Modal) {
-            bootstrap.Modal.getOrCreateInstance(confirmModalEl).show();
+        const reviewModalEl = document.getElementById('reviewModal');
+        if (reviewModalEl && reviewModalEl.classList.contains('show') && window.bootstrap && bootstrap.Modal) {
+            const reviewModal = bootstrap.Modal.getOrCreateInstance(reviewModalEl);
+            reviewModalEl.addEventListener('hidden.bs.modal', showConfirm, { once: true });
+            reviewModal.hide();
+        } else {
+            showConfirm();
         }
     }
 
     function escapeHtml(str) {
-        return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+        return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
     }
 </script>
 
