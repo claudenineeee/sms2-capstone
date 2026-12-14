@@ -66,23 +66,88 @@ if (!$pdo) {
 }
 
 try {
-    // Total count for metadata
-    $countStmt = $pdo->query('SELECT COUNT(*) FROM faculty_profiles');
+    $cradRoleCriteria = "
+        (
+            LOWER(TRIM(COALESCE(fp.specialization_assignment, ''))) LIKE '%crad%'
+            OR LOWER(TRIM(COALESCE(fp.position, ''))) LIKE '%crad%'
+            OR LOWER(TRIM(COALESCE(fp.designated_department, ''))) LIKE '%crad%'
+            OR LOWER(TRIM(COALESCE(fp.coordinator_type, ''))) = 'crad'
+            OR LOWER(TRIM(COALESCE(u.role_key, ''))) COLLATE utf8mb4_unicode_ci IN ('crad', 'crad_officer')
+            OR LOWER(TRIM(COALESCE(u.role_key, ''))) COLLATE utf8mb4_unicode_ci LIKE '%crad%'
+        )
+    ";
+
+    $resolvedEmailExpr = "COALESCE(NULLIF(TRIM(fp.email) COLLATE utf8mb4_unicode_ci, ''), NULLIF(TRIM(u.email) COLLATE utf8mb4_unicode_ci, ''), '')";
+
+    $cradJoinAndWhere = "
+        FROM faculty_profiles fp
+        LEFT JOIN users u
+          ON (
+              (fp.user_id > 0 AND u.id = fp.user_id)
+              OR (
+                  (fp.user_id IS NULL OR fp.user_id = 0)
+                  AND fp.email IS NOT NULL
+                  AND TRIM(fp.email) <> ''
+                  AND LOWER(TRIM(u.email)) COLLATE utf8mb4_unicode_ci = LOWER(TRIM(fp.email)) COLLATE utf8mb4_unicode_ci
+              )
+          )
+        WHERE {$cradRoleCriteria}
+          AND LOWER(TRIM(COALESCE(fp.profile_status, ''))) NOT IN ('rejected', 'pending approval')
+          AND LOWER(TRIM(COALESCE(fp.request_status, ''))) NOT IN ('rejected', 'pending')
+          AND (u.id IS NULL OR LOWER(CAST(u.status AS CHAR)) <> 'rejected')
+          AND {$resolvedEmailExpr} <> ''
+          AND {$resolvedEmailExpr} REGEXP '^[^[:space:]@]+@[^[:space:]@]+\\.[^[:space:]@]+$'
+          AND NOT EXISTS (
+              SELECT 1
+              FROM faculty_profiles fp2
+              LEFT JOIN users u2
+                ON (
+                    (fp2.user_id > 0 AND u2.id = fp2.user_id)
+                    OR (
+                        (fp2.user_id IS NULL OR fp2.user_id = 0)
+                        AND fp2.email IS NOT NULL
+                        AND TRIM(fp2.email) <> ''
+                        AND LOWER(TRIM(u2.email)) COLLATE utf8mb4_unicode_ci = LOWER(TRIM(fp2.email)) COLLATE utf8mb4_unicode_ci
+                    )
+                )
+              WHERE fp2.id < fp.id
+                AND LOWER(TRIM(COALESCE(NULLIF(TRIM(fp2.email) COLLATE utf8mb4_unicode_ci, ''), NULLIF(TRIM(u2.email) COLLATE utf8mb4_unicode_ci, ''), '')))
+                    = LOWER(TRIM({$resolvedEmailExpr}))
+                AND (
+                    LOWER(TRIM(COALESCE(fp2.specialization_assignment, ''))) LIKE '%crad%'
+                    OR LOWER(TRIM(COALESCE(fp2.position, ''))) LIKE '%crad%'
+                    OR LOWER(TRIM(COALESCE(fp2.designated_department, ''))) LIKE '%crad%'
+                    OR LOWER(TRIM(COALESCE(fp2.coordinator_type, ''))) = 'crad'
+                    OR LOWER(TRIM(COALESCE(u2.role_key, ''))) COLLATE utf8mb4_unicode_ci IN ('crad', 'crad_officer')
+                    OR LOWER(TRIM(COALESCE(u2.role_key, ''))) COLLATE utf8mb4_unicode_ci LIKE '%crad%'
+                )
+                AND LOWER(TRIM(COALESCE(fp2.profile_status, ''))) NOT IN ('rejected', 'pending approval')
+                AND LOWER(TRIM(COALESCE(fp2.request_status, ''))) NOT IN ('rejected', 'pending')
+                AND (u2.id IS NULL OR LOWER(CAST(u2.status AS CHAR)) <> 'rejected')
+          )
+    ";
+
+    // Total count for metadata (server-side CRAD-filtered count before pagination)
+    $countStmt = $pdo->query("SELECT COUNT(DISTINCT fp.id) {$cradJoinAndWhere}");
     $total = (int) $countStmt->fetchColumn();
 
-    // Retrieve approved faculty records
+    // Retrieve approved CRAD-only personnel records
     $sql = "
         SELECT
             COALESCE(NULLIF(TRIM(fp.faculty_id), ''), CONCAT('F-', LPAD(fp.id, 4, '0'))) AS employee_id,
             COALESCE(fp.first_name, '') AS first_name,
             COALESCE(fp.last_name, '') AS last_name,
-            COALESCE(NULLIF(TRIM(fp.email), ''), NULLIF(TRIM(u.email), ''), '') AS email,
-            COALESCE(NULLIF(TRIM(fp.designated_department), ''), 'College of Computer Studies') AS department,
-            COALESCE(NULLIF(TRIM(fp.position), ''), 'Faculty') AS position,
-            LOWER(COALESCE(NULLIF(TRIM(fp.profile_status), ''), NULLIF(TRIM(fp.employment_status), ''), 'active')) AS raw_status,
+            LOWER({$resolvedEmailExpr}) AS email,
+            COALESCE(NULLIF(TRIM(fp.designated_department), ''), 'CRAD') AS department,
+            CASE
+                WHEN LOWER(TRIM(COALESCE(fp.specialization_assignment, ''))) LIKE '%crad%' THEN TRIM(fp.specialization_assignment)
+                WHEN NULLIF(TRIM(fp.position), '') IS NOT NULL THEN TRIM(fp.position)
+                WHEN LOWER(TRIM(COALESCE(u.role_key, ''))) COLLATE utf8mb4_unicode_ci LIKE '%crad%' THEN 'CRAD Officer'
+                ELSE 'CRAD Personnel'
+            END AS position,
+            LOWER(COALESCE(NULLIF(TRIM(fp.profile_status), ''), NULLIF(TRIM(CAST(u.status AS CHAR)), ''), NULLIF(TRIM(fp.employment_status), ''), 'active')) AS raw_status,
             COALESCE(fp.updated_at, fp.created_at, NOW()) AS updated_at_raw
-        FROM faculty_profiles fp
-        LEFT JOIN users u ON u.id = fp.user_id
+        {$cradJoinAndWhere}
         ORDER BY fp.id ASC
         LIMIT :limit OFFSET :offset
     ";
@@ -96,6 +161,11 @@ try {
     // Format records strictly adhering to the 8 approved fields
     $data = [];
     foreach ($rows as $r) {
+        $resolvedEmail = strtolower(trim((string) ($r['email'] ?? '')));
+        if ($resolvedEmail === '' || !filter_var($resolvedEmail, FILTER_VALIDATE_EMAIL)) {
+            continue;
+        }
+
         $st = strtolower(trim((string) $r['raw_status']));
         $statusFormatted = in_array($st, ['active', 'regular', 'approved', 'cleared'], true) ? 'active' : ($st ?: 'active');
 
@@ -107,7 +177,7 @@ try {
             'employee_id' => (string) $r['employee_id'],
             'first_name' => (string) $r['first_name'],
             'last_name' => (string) $r['last_name'],
-            'email' => (string) $r['email'],
+            'email' => $resolvedEmail,
             'department' => (string) $r['department'],
             'position' => (string) $r['position'],
             'status' => $statusFormatted,

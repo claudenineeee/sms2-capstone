@@ -155,6 +155,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 );
             }
 
+            if (function_exists('validateUniqueFacultyEmail')) {
+                $email = validateUniqueFacultyEmail($pdo, $pdo, $email);
+            }
+
             $pdo->beginTransaction();
 
             $sequence = getNextFacultySequenceNumber($pdo);

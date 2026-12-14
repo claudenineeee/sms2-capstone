@@ -30,9 +30,9 @@ if (!in_array($userRole, ['faculty_admin', 'superadmin', 'super_admin', 'admin',
 $pdo = db();
 $currentUserId = (int) getCurrentUserId();
 $flashSuccess = $_SESSION['flash_success'] ?? null;
-$flashError   = $_SESSION['flash_error'] ?? null;
-$newRawKey    = $_SESSION['flash_new_crad_key']['raw_key'] ?? null;
-$newKeyName   = $_SESSION['flash_new_crad_key']['name'] ?? null;
+$flashError = $_SESSION['flash_error'] ?? null;
+$newRawKey = $_SESSION['flash_new_crad_key']['raw_key'] ?? null;
+$newKeyName = $_SESSION['flash_new_crad_key']['name'] ?? null;
 unset($_SESSION['flash_success'], $_SESSION['flash_error'], $_SESSION['flash_new_crad_key']);
 
 // Handle Key Actions (POST) - with Post-Redirect-Get to prevent duplicate keys on reload
@@ -43,8 +43,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $action = trim((string) ($_POST['action'] ?? ''));
 
         if ($action === 'generate') {
-            $name  = trim((string) ($_POST['name'] ?? 'CRAD Production Key'));
-            $team  = 'crad'; // Exclusively locked to CRAD
+            $name = trim((string) ($_POST['name'] ?? 'CRAD Production Key'));
+            $team = 'crad'; // Exclusively locked to CRAD
             $scope = 'crad:faculty';
 
             if ($name === '') {
@@ -63,16 +63,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                      VALUES (:name, :hash, :team, :scope, 1, :created_by, NOW())'
                 );
                 $stmt->execute([
-                    ':name'       => $name,
-                    ':hash'       => $keyHash,
-                    ':team'       => $team,
-                    ':scope'      => $scope,
+                    ':name' => $name,
+                    ':hash' => $keyHash,
+                    ':team' => $team,
+                    ':scope' => $scope,
                     ':created_by' => $currentUserId,
                 ]);
 
                 $_SESSION['flash_new_crad_key'] = [
                     'raw_key' => $rawKeyHex,
-                    'name'    => $name,
+                    'name' => $name,
                 ];
                 $_SESSION['flash_success'] = 'CRAD API key generated successfully! Copy it now; you will not be able to see it again.';
 
@@ -170,10 +170,10 @@ if ($pdo) {
     }
 }
 
-$pageTitle    = 'CRAD API Key Management';
+$pageTitle = 'CRAD API Key Management';
 $activeModule = 'faculty';
-$activePage   = 'crad-api-keys';
-$breadcrumbs  = [
+$activePage = 'crad-api-keys';
+$breadcrumbs = [
     ['label' => 'Faculty Management', 'url' => BASE_URL . '/modules/faculty/index.php'],
     ['label' => 'Faculty Admin', 'url' => BASE_URL . '/modules/faculty/views/administrator/dashboard.php'],
     ['label' => 'CRAD API Key Management', 'url' => null],
@@ -228,18 +228,22 @@ require_once ROOT_PATH . '/includes/layout-start.php';
     <?php if ($envCradKeyConfigured): ?>
         <div class="alert alert-info shadow-sm small" role="alert">
             <i class="fas fa-shield-alt me-2"></i>
-            <strong>Environment Key Active:</strong> <code>CRAD_API_KEY</code> is configured via <code>.env</code> / server environment variables and authorizes requests to <code>/api/crad.php?resource=faculty</code> without requiring the <code>api_keys</code> table.
+            <strong>Environment Key Active:</strong> <code>CRAD_API_KEY</code> is configured via <code>.env</code> / server
+            environment variables and authorizes requests to <code>/api/crad.php?resource=faculty</code> without requiring
+            the <code>api_keys</code> table.
         </div>
     <?php elseif ($apiKeysTableMissing): ?>
         <div class="alert alert-warning shadow-sm small" role="alert">
             <i class="fas fa-info-circle me-2"></i>
-            Set <code>CRAD_API_KEY</code> in your <code>.env</code> or HostForge Environment Variables to authenticate CRAD API requests without creating the <code>api_keys</code> database table.
+            Set <code>CRAD_API_KEY</code> in your <code>.env</code> or HostForge Environment Variables to authenticate CRAD
+            API requests without creating the <code>api_keys</code> database table.
         </div>
     <?php endif; ?>
 
     <!-- NEW KEY GENERATED MODAL (Auto-opens once after generation) -->
     <?php if ($newRawKey): ?>
-        <div class="modal fade" id="newApiKeyModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="newApiKeyModalLabel" aria-hidden="true">
+        <div class="modal fade" id="newApiKeyModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1"
+            aria-labelledby="newApiKeyModalLabel" aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered modal-lg">
                 <div class="modal-content border-warning shadow-lg">
                     <div class="modal-header bg-warning-subtle border-warning-subtle">
@@ -250,10 +254,12 @@ require_once ROOT_PATH . '/includes/layout-start.php';
                     </div>
                     <div class="modal-body">
                         <p class="small text-muted mb-3">
-                            This raw key is only shown once. <strong>Only its SHA-256 hash is saved in the database</strong>. If lost, revoke this key and generate a replacement.
+                            This raw key is only shown once. <strong>Only its SHA-256 hash is saved in the
+                                database</strong>. If lost, revoke this key and generate a replacement.
                         </p>
                         <div class="input-group mb-3">
-                            <input type="text" id="rawApiKeyField" class="form-control font-monospace bg-light text-dark fw-bold"
+                            <input type="text" id="rawApiKeyField"
+                                class="form-control font-monospace bg-light text-dark fw-bold"
                                 value="<?= htmlspecialchars($newRawKey) ?>" readonly>
                             <button class="btn btn-dark" type="button" onclick="copyApiKey()">
                                 <i class="fas fa-copy me-1" id="copyIcon"></i><span id="copyBtnText">Copy Key</span>
@@ -267,7 +273,8 @@ require_once ROOT_PATH . '/includes/layout-start.php';
                         </div>
                     </div>
                     <div class="modal-footer border-0 pt-0">
-                        <button type="button" class="btn btn-sm btn-secondary px-3" data-bs-dismiss="modal">I Have Saved This Key</button>
+                        <button type="button" class="btn btn-sm btn-secondary px-3" data-bs-dismiss="modal">I Have Saved
+                            This Key</button>
                     </div>
                 </div>
             </div>
@@ -370,7 +377,8 @@ require_once ROOT_PATH . '/includes/layout-start.php';
                                         </td>
                                         <td class="text-muted">
                                             <?= htmlspecialchars(date('M d, Y', strtotime($k['created_at']))) ?>
-                                            <div style="font-size:0.7rem;">by <?= htmlspecialchars($k['creator_name'] ?? 'Admin') ?></div>
+                                            <div style="font-size:0.7rem;">by
+                                                <?= htmlspecialchars($k['creator_name'] ?? 'Admin') ?></div>
                                         </td>
                                         <td class="text-end text-nowrap">
                                             <?php if ($isActive): ?>
@@ -446,7 +454,8 @@ require_once ROOT_PATH . '/includes/layout-start.php';
 </div>
 
 <!-- Modal: Action Confirmation (Replaces browser "localhost says" popup) -->
-<div class="modal fade" id="actionConfirmModal" tabindex="-1" aria-labelledby="actionConfirmModalLabel" aria-hidden="true">
+<div class="modal fade" id="actionConfirmModal" tabindex="-1" aria-labelledby="actionConfirmModalLabel"
+    aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <form method="POST" id="confirmActionForm" class="modal-content border-0 shadow">
             <?= csrfField() ?>
@@ -464,7 +473,8 @@ require_once ROOT_PATH . '/includes/layout-start.php';
                 <div class="bg-light p-2 rounded border font-monospace text-muted" id="confirmKeyTargetBox"></div>
             </div>
             <div class="modal-footer border-0 pt-0">
-                <button type="button" class="btn btn-sm btn-outline-secondary px-3" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary px-3"
+                    data-bs-dismiss="modal">Cancel</button>
                 <button type="submit" id="confirmModalSubmitBtn" class="btn btn-sm btn-danger px-3">
                     Confirm
                 </button>
@@ -533,12 +543,12 @@ require_once ROOT_PATH . '/includes/layout-start.php';
     }
 
     <?php if ($newRawKey): ?>
-    document.addEventListener('DOMContentLoaded', function () {
-        const newKeyModalEl = document.getElementById('newApiKeyModal');
-        if (newKeyModalEl) {
-            new bootstrap.Modal(newKeyModalEl).show();
-        }
-    });
+        document.addEventListener('DOMContentLoaded', function () {
+            const newKeyModalEl = document.getElementById('newApiKeyModal');
+            if (newKeyModalEl) {
+                new bootstrap.Modal(newKeyModalEl).show();
+            }
+        });
     <?php endif; ?>
 </script>
 

@@ -111,27 +111,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'add_d
         if (empty($firstName) || empty($lastName) || empty($email)) {
             throw new Exception("Please fill in all required fields.");
         }
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            throw new Exception("Please enter a valid email address.");
+        }
 
         $corePdo->beginTransaction();
-        
+
         // 1. Insert into users table (core DB)
         $tempPassword = 'TemporaryPassword123!';
         $hash = password_hash($tempPassword, PASSWORD_DEFAULT);
-        
-        $stmt = $corePdo->prepare("SELECT id FROM users WHERE email = ?");
-        $stmt->execute([$email]);
+
+        $stmt = $corePdo->prepare("SELECT id FROM users WHERE LOWER(TRIM(email)) = LOWER(?) OR LOWER(TRIM(username)) = LOWER(?) LIMIT 1");
+        $stmt->execute([$email, $email]);
         $existing = $stmt->fetch();
 
+        $specAssignment = trim((string) ($_POST['specialization_assignment'] ?? ''));
+        $roleKey = str_contains(strtolower($specAssignment), 'crad') ? 'crad_officer' : 'faculty';
+
         if ($existing) {
-            $userId = $existing['id'];
+            $userId = (int) $existing['id'];
         } else {
-            $stmt = $corePdo->prepare("INSERT INTO users (username, email, password_hash, full_name, role_key, status) VALUES (?, ?, ?, ?, 'faculty', 'active')");
-            $stmt->execute([$email, $email, $hash, "$firstName $lastName"]);
-            $userId = $corePdo->lastInsertId();
+            $nextUserId = (int) $corePdo->query("SELECT COALESCE(MAX(id), 0) + 1 FROM users")->fetchColumn();
+            $stmt = $corePdo->prepare("INSERT INTO users (id, username, email, password_hash, full_name, role_key, status) VALUES (?, ?, ?, ?, ?, ?, 'active')");
+            $stmt->execute([$nextUserId, substr($email, 0, 80), $email, $hash, "$firstName $lastName", $roleKey]);
+            $userId = $nextUserId;
         }
 
         // 2. Check if profile already exists to prevent duplicates
-        $stmtCheck = $facultyPdo->prepare("SELECT id FROM faculty_profiles WHERE email = ?");
+        $stmtCheck = $facultyPdo->prepare("SELECT id FROM faculty_profiles WHERE LOWER(TRIM(email)) = LOWER(?) LIMIT 1");
         $stmtCheck->execute([$email]);
         $existingProfile = $stmtCheck->fetch();
 
