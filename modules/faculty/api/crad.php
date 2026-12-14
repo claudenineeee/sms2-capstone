@@ -68,16 +68,18 @@ if (!$pdo) {
 try {
     $cradRoleCriteria = "
         (
-            LOWER(TRIM(COALESCE(fp.specialization_assignment, ''))) LIKE '%crad%'
+            LOWER(TRIM(COALESCE(fp.specialization_assignment, ''))) IN ('crad officer', 'research coordinator', 'crad personnel', 'crad staff')
+            OR LOWER(TRIM(COALESCE(fp.specialization_assignment, ''))) LIKE '%crad%'
+            OR LOWER(TRIM(COALESCE(fp.position, ''))) IN ('crad officer', 'research coordinator', 'crad personnel', 'crad staff')
             OR LOWER(TRIM(COALESCE(fp.position, ''))) LIKE '%crad%'
             OR LOWER(TRIM(COALESCE(fp.designated_department, ''))) LIKE '%crad%'
             OR LOWER(TRIM(COALESCE(fp.coordinator_type, ''))) = 'crad'
-            OR LOWER(TRIM(COALESCE(u.role_key, ''))) COLLATE utf8mb4_unicode_ci IN ('crad', 'crad_officer')
-            OR LOWER(TRIM(COALESCE(u.role_key, ''))) COLLATE utf8mb4_unicode_ci LIKE '%crad%'
+            OR LOWER(TRIM(COALESCE(CAST(u.role_key AS CHAR), ''))) COLLATE utf8mb4_unicode_ci IN ('crad', 'crad_officer', 'research_coordinator')
+            OR LOWER(TRIM(COALESCE(CAST(u.role_key AS CHAR), ''))) COLLATE utf8mb4_unicode_ci LIKE '%crad%'
         )
     ";
 
-    $resolvedEmailExpr = "COALESCE(NULLIF(TRIM(fp.email) COLLATE utf8mb4_unicode_ci, ''), NULLIF(TRIM(u.email) COLLATE utf8mb4_unicode_ci, ''), '')";
+    $resolvedEmailExpr = "COALESCE(NULLIF(TRIM(fp.email) COLLATE utf8mb4_unicode_ci, ''), NULLIF(TRIM(CAST(u.email AS CHAR)) COLLATE utf8mb4_unicode_ci, ''), '')";
 
     $cradJoinAndWhere = "
         FROM faculty_profiles fp
@@ -88,15 +90,16 @@ try {
                   (fp.user_id IS NULL OR fp.user_id = 0)
                   AND fp.email IS NOT NULL
                   AND TRIM(fp.email) <> ''
-                  AND LOWER(TRIM(u.email)) COLLATE utf8mb4_unicode_ci = LOWER(TRIM(fp.email)) COLLATE utf8mb4_unicode_ci
+                  AND LOWER(TRIM(CAST(u.email AS CHAR))) COLLATE utf8mb4_unicode_ci = LOWER(TRIM(fp.email)) COLLATE utf8mb4_unicode_ci
               )
           )
         WHERE {$cradRoleCriteria}
-          AND LOWER(TRIM(COALESCE(fp.profile_status, ''))) NOT IN ('rejected', 'pending approval')
-          AND LOWER(TRIM(COALESCE(fp.request_status, ''))) NOT IN ('rejected', 'pending')
-          AND (u.id IS NULL OR LOWER(CAST(u.status AS CHAR)) <> 'rejected')
+          AND LOWER(TRIM(COALESCE(fp.profile_status, ''))) <> 'rejected'
+          AND LOWER(TRIM(COALESCE(fp.request_status, ''))) <> 'rejected'
+          AND (u.id IS NULL OR LOWER(TRIM(COALESCE(CAST(u.status AS CHAR), ''))) <> 'rejected')
           AND {$resolvedEmailExpr} <> ''
-          AND {$resolvedEmailExpr} REGEXP '^[^[:space:]@]+@[^[:space:]@]+\\.[^[:space:]@]+$'
+          AND {$resolvedEmailExpr} LIKE '%_@_%._%'
+          AND {$resolvedEmailExpr} NOT LIKE '% %'
           AND NOT EXISTS (
               SELECT 1
               FROM faculty_profiles fp2
@@ -107,23 +110,25 @@ try {
                         (fp2.user_id IS NULL OR fp2.user_id = 0)
                         AND fp2.email IS NOT NULL
                         AND TRIM(fp2.email) <> ''
-                        AND LOWER(TRIM(u2.email)) COLLATE utf8mb4_unicode_ci = LOWER(TRIM(fp2.email)) COLLATE utf8mb4_unicode_ci
+                        AND LOWER(TRIM(CAST(u2.email AS CHAR))) COLLATE utf8mb4_unicode_ci = LOWER(TRIM(fp2.email)) COLLATE utf8mb4_unicode_ci
                     )
                 )
               WHERE fp2.id < fp.id
-                AND LOWER(TRIM(COALESCE(NULLIF(TRIM(fp2.email) COLLATE utf8mb4_unicode_ci, ''), NULLIF(TRIM(u2.email) COLLATE utf8mb4_unicode_ci, ''), '')))
+                AND LOWER(TRIM(COALESCE(NULLIF(TRIM(fp2.email) COLLATE utf8mb4_unicode_ci, ''), NULLIF(TRIM(CAST(u2.email AS CHAR)) COLLATE utf8mb4_unicode_ci, ''), '')))
                     = LOWER(TRIM({$resolvedEmailExpr}))
                 AND (
-                    LOWER(TRIM(COALESCE(fp2.specialization_assignment, ''))) LIKE '%crad%'
+                    LOWER(TRIM(COALESCE(fp2.specialization_assignment, ''))) IN ('crad officer', 'research coordinator', 'crad personnel', 'crad staff')
+                    OR LOWER(TRIM(COALESCE(fp2.specialization_assignment, ''))) LIKE '%crad%'
+                    OR LOWER(TRIM(COALESCE(fp2.position, ''))) IN ('crad officer', 'research coordinator', 'crad personnel', 'crad staff')
                     OR LOWER(TRIM(COALESCE(fp2.position, ''))) LIKE '%crad%'
                     OR LOWER(TRIM(COALESCE(fp2.designated_department, ''))) LIKE '%crad%'
                     OR LOWER(TRIM(COALESCE(fp2.coordinator_type, ''))) = 'crad'
-                    OR LOWER(TRIM(COALESCE(u2.role_key, ''))) COLLATE utf8mb4_unicode_ci IN ('crad', 'crad_officer')
-                    OR LOWER(TRIM(COALESCE(u2.role_key, ''))) COLLATE utf8mb4_unicode_ci LIKE '%crad%'
+                    OR LOWER(TRIM(COALESCE(CAST(u2.role_key AS CHAR), ''))) COLLATE utf8mb4_unicode_ci IN ('crad', 'crad_officer', 'research_coordinator')
+                    OR LOWER(TRIM(COALESCE(CAST(u2.role_key AS CHAR), ''))) COLLATE utf8mb4_unicode_ci LIKE '%crad%'
                 )
-                AND LOWER(TRIM(COALESCE(fp2.profile_status, ''))) NOT IN ('rejected', 'pending approval')
-                AND LOWER(TRIM(COALESCE(fp2.request_status, ''))) NOT IN ('rejected', 'pending')
-                AND (u2.id IS NULL OR LOWER(CAST(u2.status AS CHAR)) <> 'rejected')
+                AND LOWER(TRIM(COALESCE(fp2.profile_status, ''))) <> 'rejected'
+                AND LOWER(TRIM(COALESCE(fp2.request_status, ''))) <> 'rejected'
+                AND (u2.id IS NULL OR LOWER(TRIM(COALESCE(CAST(u2.status AS CHAR), ''))) <> 'rejected')
           )
     ";
 
@@ -131,7 +136,7 @@ try {
     $countStmt = $pdo->query("SELECT COUNT(DISTINCT fp.id) {$cradJoinAndWhere}");
     $total = (int) $countStmt->fetchColumn();
 
-    // Retrieve approved CRAD-only personnel records
+    // Retrieve CRAD-only personnel records (CRAD Officer & Research Coordinator)
     $sql = "
         SELECT
             COALESCE(NULLIF(TRIM(fp.faculty_id), ''), CONCAT('F-', LPAD(fp.id, 4, '0'))) AS employee_id,
@@ -140,12 +145,18 @@ try {
             LOWER({$resolvedEmailExpr}) AS email,
             COALESCE(NULLIF(TRIM(fp.designated_department), ''), 'CRAD') AS department,
             CASE
-                WHEN LOWER(TRIM(COALESCE(fp.specialization_assignment, ''))) LIKE '%crad%' THEN TRIM(fp.specialization_assignment)
+                WHEN LOWER(TRIM(COALESCE(fp.specialization_assignment, ''))) IN ('crad officer', 'research coordinator', 'crad personnel', 'crad staff')
+                     OR LOWER(TRIM(COALESCE(fp.specialization_assignment, ''))) LIKE '%crad%' THEN TRIM(fp.specialization_assignment)
                 WHEN NULLIF(TRIM(fp.position), '') IS NOT NULL THEN TRIM(fp.position)
-                WHEN LOWER(TRIM(COALESCE(u.role_key, ''))) COLLATE utf8mb4_unicode_ci LIKE '%crad%' THEN 'CRAD Officer'
+                WHEN LOWER(TRIM(COALESCE(CAST(u.role_key AS CHAR), ''))) COLLATE utf8mb4_unicode_ci = 'research_coordinator' THEN 'Research Coordinator'
+                WHEN LOWER(TRIM(COALESCE(CAST(u.role_key AS CHAR), ''))) COLLATE utf8mb4_unicode_ci LIKE '%crad%' THEN 'CRAD Officer'
                 ELSE 'CRAD Personnel'
             END AS position,
-            LOWER(COALESCE(NULLIF(TRIM(fp.profile_status), ''), NULLIF(TRIM(CAST(u.status AS CHAR)), ''), NULLIF(TRIM(fp.employment_status), ''), 'active')) AS raw_status,
+            CASE
+                WHEN LOWER(TRIM(COALESCE(fp.profile_status, ''))) IN ('inactive', 'on leave') THEN LOWER(TRIM(fp.profile_status))
+                WHEN LOWER(TRIM(COALESCE(CAST(u.status AS CHAR), ''))) = 'active' THEN 'active'
+                ELSE LOWER(COALESCE(NULLIF(TRIM(fp.profile_status), ''), NULLIF(TRIM(CAST(u.status AS CHAR)), ''), NULLIF(TRIM(fp.employment_status), ''), 'active'))
+            END AS raw_status,
             COALESCE(fp.updated_at, fp.created_at, NOW()) AS updated_at_raw
         {$cradJoinAndWhere}
         ORDER BY fp.id ASC
