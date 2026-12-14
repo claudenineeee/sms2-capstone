@@ -2712,16 +2712,20 @@ require_once ROOT_PATH . '/includes/layout-start.php';
 
     function getParsedScopeState(item) {
         let scope = { passed: [], failed: [], locked: false };
-        if (item && item.remarks) {
-            const match = String(item.remarks).match(/<!--SCOPE_STATE:(.*?)-->/);
+        let parsed = (item && item.scope_data && typeof item.scope_data === 'object') ? item.scope_data : null;
+        if (!parsed && item) {
+            const rawSource = item.raw_remarks || item.remarks || '';
+            const match = String(rawSource).match(/<!--SCOPE_STATE:(.*?)-->/);
             if (match) {
                 try {
-                    const parsed = JSON.parse(match[1]);
-                    if (Array.isArray(parsed.passed)) scope.passed = parsed.passed.map(s => String(s).trim());
-                    if (Array.isArray(parsed.failed)) scope.failed = parsed.failed.map(s => String(s).trim());
-                    if (parsed.locked || parsed.confirmed) scope.locked = true;
+                    parsed = JSON.parse(match[1]);
                 } catch (e) { }
             }
+        }
+        if (parsed && typeof parsed === 'object') {
+            if (Array.isArray(parsed.passed)) scope.passed = parsed.passed.map(s => String(s).trim()).filter(Boolean);
+            if (Array.isArray(parsed.failed)) scope.failed = parsed.failed.map(s => String(s).trim()).filter(Boolean);
+            if (parsed.locked || parsed.confirmed) scope.locked = true;
         }
         const isCleared = item && (item.status === 'Cleared' || item.status === 'Approved');
         if (isCleared && scope.failed.length === 0 && scope.passed.length === 0) {
@@ -2989,7 +2993,10 @@ require_once ROOT_PATH . '/includes/layout-start.php';
         // Optimistic UI update in the modal right away
         if (currentItem) {
             const scopeJson = JSON.stringify(scope);
-            currentItem.remarks = (currentItem.remarks || '').replace(/<!--SCOPE_STATE:.*?-->/g, '').trim() + ` <!--SCOPE_STATE:${scopeJson}-->`;
+            const cleanBase = String(currentItem.remarks || '').replace(/<!--SCOPE_STATE:.*?-->/g, '').trim();
+            currentItem.scope_data = { passed: [...scope.passed], failed: [...scope.failed], locked: Boolean(scope.locked) };
+            currentItem.raw_remarks = cleanBase + ` <!--SCOPE_STATE:${scopeJson}-->`;
+            currentItem.remarks = currentItem.raw_remarks;
             if (scope.failed.length > 0) {
                 currentItem.status = 'Denied';
             } else {
@@ -3063,12 +3070,7 @@ require_once ROOT_PATH . '/includes/layout-start.php';
         }
 
         // Guard: all scope items must be passed (none failed, none unchecked)
-        const scopeState = (() => {
-            const rem = currentItem?.remarks || '';
-            const m = rem.match(/<!--SCOPE_STATE:(.*?)-->/);
-            if (m) { try { return JSON.parse(m[1]); } catch (e) { } }
-            return null;
-        })();
+        const scopeState = getParsedScopeState(currentItem);
         const passedItems = scopeState?.passed || [];
         const failedItems = scopeState?.failed || [];
         const totalItems = (typeof DEPARTMENT_SCOPE_ITEMS !== 'undefined') ? DEPARTMENT_SCOPE_ITEMS.length : 0;
@@ -3128,10 +3130,13 @@ require_once ROOT_PATH . '/includes/layout-start.php';
                 let scope = getParsedScopeState(currentItem);
                 scope.locked = true;
                 const scopeJson = JSON.stringify(scope);
-                currentItem.remarks = (currentItem.remarks || '')
+                const cleanBase = String(currentItem.remarks || '')
                     .replace(/<!--SCOPE_STATE:.*?-->/g, '')
                     .replace(/<!--SCOPE_CONFIRMED-->/g, '')
-                    .trim() + ` <!--SCOPE_STATE:${scopeJson}-->`;
+                    .trim();
+                currentItem.scope_data = { passed: [...scope.passed], failed: [...scope.failed], locked: true };
+                currentItem.raw_remarks = cleanBase + ` <!--SCOPE_STATE:${scopeJson}-->`;
+                currentItem.remarks = currentItem.raw_remarks;
                 const box = document.getElementById(`scopeBox_${itemId}`);
                 if (box) box.outerHTML = renderScopeVerificationList(currentItem);
             }

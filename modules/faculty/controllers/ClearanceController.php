@@ -16,6 +16,20 @@ function clearanceApiResponse(array $data, int $status = 200): never
     exit;
 }
 
+function clearanceCommitTransaction(PDO $db): void
+{
+    if ($db->inTransaction()) {
+        $db->commit();
+    }
+}
+
+function clearanceRollbackTransaction(PDO $db): void
+{
+    if ($db->inTransaction()) {
+        $db->rollBack();
+    }
+}
+
 function clearanceApiDb(): PDO
 {
     // Use the safe facultyDb() function defined in config/database.php
@@ -674,11 +688,9 @@ try {
             facultyClearanceNotify($db, $facultyRecordId, 'Clearance Form Submitted', 'Your Faculty Clearance Form has been submitted and is currently awaiting review and endorsement by your Department Head.', 'Medium');
             facultyClearanceNotifyDepartmentHeads($db, (string) ($profile['designated_department'] ?? ''), 'New Faculty Clearance Form Submitted', "Faculty {$facultyName} has submitted an official Clearance Agreement Form for your review and endorsement.");
             logActivity('create', 'Submitted faculty clearance form #' . $clearanceId, 'faculty');
-            $db->commit();
+            clearanceCommitTransaction($db);
         } catch (Throwable $e) {
-            if ($db->inTransaction()) {
-                $db->rollBack();
-            }
+            clearanceRollbackTransaction($db);
             throw $e;
         }
 
@@ -733,10 +745,11 @@ try {
 
                 facultyClearanceNotify($db, $canonicalFacultyId, 'Clearance Agreement Form Endorsed', 'Your Clearance Agreement Form has been reviewed and endorsed by your Department Head. You may now proceed to the Clearance Portal to upload your unit clearance documents.', 'High Priority');
                 logActivity('update', "Endorsed clearance form #{$clearanceId} for faculty #{$facultyId}", 'faculty');
-                $db->commit();
+                clearanceCommitTransaction($db);
                 clearanceApiResponse(['ok' => true, 'message' => 'Clearance Agreement Form approved and endorsed. Requirement uploads are now unlocked for the faculty member.']);
             } else {
                 if ($remark === '') {
+                    clearanceRollbackTransaction($db);
                     clearanceApiResponse(['ok' => false, 'error' => 'A remark or explanation is required when returning the clearance agreement form.'], 422);
                 }
                 $db->prepare("UPDATE clearance_requests SET form_status = 'Rejected', form_submitted = 0, form_remarks = ?, overall_status = 'With Deficiency', updated_at = NOW() WHERE clearance_id = ?")
@@ -744,13 +757,11 @@ try {
 
                 facultyClearanceNotify($db, $canonicalFacultyId, 'Clearance Agreement Form Returned', "Your Clearance Agreement Form was returned by the Department Head. Reason: {$remark}", 'High Priority');
                 logActivity('update', "Returned clearance form #{$clearanceId} for faculty #{$facultyId}: {$remark}", 'faculty');
-                $db->commit();
+                clearanceCommitTransaction($db);
                 clearanceApiResponse(['ok' => true, 'message' => 'Clearance Agreement Form returned to faculty member for revision.']);
             }
         } catch (Throwable $e) {
-            if ($db->inTransaction()) {
-                $db->rollBack();
-            }
+            clearanceRollbackTransaction($db);
             throw $e;
         }
     }
@@ -874,12 +885,10 @@ try {
             facultyClearanceNotify($db, $facultyRecordId, 'Faculty Declaration Submitted', 'Your Faculty Declaration has been submitted and is now awaiting review by your Department Head.', 'High Priority');
             facultyClearanceNotifyDepartmentHeads($db, (string) ($profile['designated_department'] ?? ''), 'Faculty Declaration Submitted for Review', "Faculty {$facultyName} has submitted their Faculty Declaration and digital signature. Please review it in Faculty Clearance.");
             logActivity('update', "Submitted faculty declaration for department head review on clearance #{$clearanceId}", 'faculty');
-            $db->commit();
+            clearanceCommitTransaction($db);
             clearanceApiResponse(['ok' => true, 'message' => 'Faculty Declaration submitted successfully! It has been forwarded to your Department Head for review.']);
         } catch (Throwable $e) {
-            if ($db->inTransaction()) {
-                $db->rollBack();
-            }
+            clearanceRollbackTransaction($db);
             throw $e;
         }
     }
@@ -960,11 +969,9 @@ try {
             facultyClearanceNotify($db, $facultyRecordId, 'Clearance requirements submitted', 'Your clearance requirements were submitted to the Department Head for verification.', 'Medium');
             facultyClearanceNotifyDepartmentHeads($db, (string) ($profile['designated_department'] ?? ''), 'New clearance requirements submission', 'Faculty submitted clearance requirement documents ready for verification.');
             logActivity('create', 'Submitted faculty clearance requirements #' . $clearanceId, 'faculty');
-            $db->commit();
+            clearanceCommitTransaction($db);
         } catch (Throwable $e) {
-            if ($db->inTransaction()) {
-                $db->rollBack();
-            }
+            clearanceRollbackTransaction($db);
             throw $e;
         }
         clearanceApiResponse(['ok' => true, 'message' => 'Your clearance requirements were submitted successfully for verification.', 'clearance' => facultyClearanceJson(facultyClearanceRequest($db, (int) $profile['id'], (int) $term['term_id']))]);
@@ -1006,6 +1013,7 @@ try {
             $current->execute([$itemId]);
             $currentItem = $current->fetch();
             if ($currentItem && !empty($currentItem['status']) && !facultyIntentCanUploadAgain($currentItem) && $currentItem['status'] !== 'Missing') {
+                clearanceRollbackTransaction($db);
                 clearanceApiResponse(['ok' => false, 'error' => 'Your Letter of Intent cannot be uploaded again while it is pending review or on hold.'], 422);
             }
             $originalName = basename((string) ($file['name'] ?? ''));
@@ -1015,11 +1023,9 @@ try {
             facultyClearanceNotify($db, $facultyRecordId, 'Letter of Intent submitted', 'Your Letter of Intent was sent to the Department Head for review.', 'Medium');
             facultyClearanceNotifyDepartmentHeads($db, (string) ($profile['designated_department'] ?? ''), 'New Letter of Intent submission', 'A Letter of Intent is ready for your review.');
             logActivity('create', 'Submitted Letter of Intent for clearance #' . $clearanceId, 'faculty');
-            $db->commit();
+            clearanceCommitTransaction($db);
         } catch (Throwable $e) {
-            if ($db->inTransaction()) {
-                $db->rollBack();
-            }
+            clearanceRollbackTransaction($db);
             throw $e;
         }
         clearanceApiResponse(['ok' => true, 'message' => 'Your Letter of Intent was submitted to the Department Head.', 'clearance' => facultyClearanceJson(facultyClearanceRequest($db, (int) $profile['id'], (int) $term['term_id']))]);
@@ -1706,14 +1712,14 @@ try {
             $existingItem = $itemStmt->fetch();
 
             if (!$existingItem) {
-                $db->rollBack();
+                clearanceRollbackTransaction($db);
                 clearanceApiResponse(['ok' => false, 'error' => 'Clearance item could not be initialized.'], 500);
             }
 
             // Sequential unlocking guard
             $currentReq = facultyClearanceRequest($db, (int) $profile['id'], (int) $term['term_id']);
             if ($currentReq && !facultyClearanceIsOfficeUnlocked($currentReq, $officeId)) {
-                $db->rollBack();
+                clearanceRollbackTransaction($db);
                 clearanceApiResponse(['ok' => false, 'error' => 'This clearance stage is currently locked. Complete the previous clearance stage to unlock this step.'], 422);
             }
 
@@ -1729,7 +1735,7 @@ try {
                 }
             }
             if (!$hasDeficiency && (!empty($existingItem['file_path']) || in_array($existingStatus, ['Pending Review', 'Under Verification', 'Cleared', 'Approved'], true))) {
-                $db->rollBack();
+                clearanceRollbackTransaction($db);
                 clearanceApiResponse(['ok' => false, 'error' => 'This requirement has already been submitted and cannot be replaced while under review.'], 422);
             }
 
@@ -1753,11 +1759,9 @@ try {
             facultyClearanceNotify($db, $facultyRecordId, 'Clearance Document Uploaded', "A supporting document was uploaded for: {$officeName}.", 'Low');
             facultyClearanceNotifyDepartmentHeads($db, (string) ($profile['designated_department'] ?? ''), 'Clearance Document Uploaded', "Faculty uploaded a document for: {$officeName}. Awaiting office verification.");
             logActivity('create', 'Faculty uploaded clearance document for office #' . $officeId . ' (' . $officeName . ') clearance #' . $clearanceId, 'faculty');
-            $db->commit();
+            clearanceCommitTransaction($db);
         } catch (Throwable $e) {
-            if ($db->inTransaction()) {
-                $db->rollBack();
-            }
+            clearanceRollbackTransaction($db);
             throw $e;
         }
 
@@ -2079,10 +2083,9 @@ try {
             );
 
             logActivity('update', "Office request revision for {$officeName} clearance #{$clearanceId}", 'faculty');
-            $db->commit();
+            clearanceCommitTransaction($db);
         } catch (Throwable $e) {
-            if ($db->inTransaction())
-                $db->rollBack();
+            clearanceRollbackTransaction($db);
             throw $e;
         }
 

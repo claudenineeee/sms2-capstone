@@ -1554,23 +1554,26 @@ $scopeItems = $scopeItems ?? ($sections[$targetRequirementName]['items'] ?? [
                         ? new Date(it.cleared_at.replace(' ', 'T')).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
                         : (it.updated_at ? new Date(it.updated_at.replace(' ', 'T')).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '-');
 
-                    let rawRemark = (it.remarks ? String(it.remarks) : '').trim();
+                    let rawRemark = (it.raw_remarks || it.remarks ? String(it.raw_remarks || it.remarks) : '').trim();
                     let scopeBadges = '';
-                    const scopeMatch = rawRemark.match(/<!--SCOPE_STATE:(.*?)-->/);
-                    if (scopeMatch) {
-                        try {
-                            const parsedScope = JSON.parse(scopeMatch[1]);
-                            const pList = Array.isArray(parsedScope.passed) ? parsedScope.passed : [];
-                            const fList = Array.isArray(parsedScope.failed) ? parsedScope.failed : [];
-                            if (pList.length || fList.length) {
-                                scopeBadges = `
-                                    <div class="mt-1 d-flex flex-wrap gap-1">
-                                        ${pList.map(p => `<span class="badge bg-success-subtle text-success border border-success-subtle py-0.5 px-1.5" style="font-size:0.7rem;"><i class="fas fa-check me-1"></i>${escapeHtml(p)}</span>`).join('')}
-                                        ${fList.map(f => `<span class="badge bg-danger-subtle text-danger border border-danger-subtle py-0.5 px-1.5" style="font-size:0.7rem;"><i class="fas fa-times me-1"></i>${escapeHtml(f)}</span>`).join('')}
-                                    </div>
-                                `;
-                            }
-                        } catch (e) { }
+                    let parsedScope = (it.scope_data && typeof it.scope_data === 'object') ? it.scope_data : null;
+                    if (!parsedScope) {
+                        const scopeMatch = rawRemark.match(/<!--SCOPE_STATE:(.*?)-->/);
+                        if (scopeMatch) {
+                            try { parsedScope = JSON.parse(scopeMatch[1]); } catch (e) { }
+                        }
+                    }
+                    if (parsedScope) {
+                        const pList = Array.isArray(parsedScope.passed) ? parsedScope.passed : [];
+                        const fList = Array.isArray(parsedScope.failed) ? parsedScope.failed : [];
+                        if (pList.length || fList.length) {
+                            scopeBadges = `
+                                <div class="mt-1 d-flex flex-wrap gap-1">
+                                    ${pList.map(p => `<span class="badge bg-success-subtle text-success border border-success-subtle py-0.5 px-1.5" style="font-size:0.7rem;"><i class="fas fa-check me-1"></i>${escapeHtml(p)}</span>`).join('')}
+                                    ${fList.map(f => `<span class="badge bg-danger-subtle text-danger border border-danger-subtle py-0.5 px-1.5" style="font-size:0.7rem;"><i class="fas fa-times me-1"></i>${escapeHtml(f)}</span>`).join('')}
+                                </div>
+                            `;
+                        }
                     }
                     rawRemark = rawRemark.replace(/<!--SCOPE_STATE:.*?-->/g, '').trim();
                     rawRemark = rawRemark.replace(/^\[(Denied|On Hold|Hold|Approved|With Deficiency)\]\s*/i, '').trim();
@@ -2126,16 +2129,20 @@ $scopeItems = $scopeItems ?? ($sections[$targetRequirementName]['items'] ?? [
     /* SCOPE OF VERIFICATION CHECKLIST (PASS / FAIL TOGGLES) */
     function getParsedScopeState(item) {
         let scope = { passed: [], failed: [], locked: false };
-        if (item && item.remarks) {
-            const match = String(item.remarks).match(/<!--SCOPE_STATE:(.*?)-->/);
+        let parsed = (item && item.scope_data && typeof item.scope_data === 'object') ? item.scope_data : null;
+        if (!parsed && item) {
+            const rawSource = item.raw_remarks || item.remarks || '';
+            const match = String(rawSource).match(/<!--SCOPE_STATE:(.*?)-->/);
             if (match) {
                 try {
-                    const parsed = JSON.parse(match[1]);
-                    if (Array.isArray(parsed.passed)) scope.passed = parsed.passed.map(s => String(s).trim());
-                    if (Array.isArray(parsed.failed)) scope.failed = parsed.failed.map(s => String(s).trim());
-                    if (parsed.locked || parsed.confirmed) scope.locked = true;
+                    parsed = JSON.parse(match[1]);
                 } catch (e) { }
             }
+        }
+        if (parsed && typeof parsed === 'object') {
+            if (Array.isArray(parsed.passed)) scope.passed = parsed.passed.map(s => String(s).trim()).filter(Boolean);
+            if (Array.isArray(parsed.failed)) scope.failed = parsed.failed.map(s => String(s).trim()).filter(Boolean);
+            if (parsed.locked || parsed.confirmed) scope.locked = true;
         }
         const isCleared = Boolean(item && (item.status === 'Cleared' || item.status === 'Approved'));
         if (isCleared) {
@@ -2413,7 +2420,10 @@ $scopeItems = $scopeItems ?? ($sections[$targetRequirementName]['items'] ?? [
         // Optimistic UI update in modal
         if (currentItem) {
             const scopeJson = JSON.stringify(scope);
-            currentItem.remarks = (currentItem.remarks || '').replace(/<!--SCOPE_STATE:.*?-->/g, '').trim() + ` <!--SCOPE_STATE:${scopeJson}-->`;
+            const cleanBase = String(currentItem.remarks || '').replace(/<!--SCOPE_STATE:.*?-->/g, '').trim();
+            currentItem.scope_data = { passed: [...scope.passed], failed: [...scope.failed], locked: Boolean(scope.locked) };
+            currentItem.raw_remarks = cleanBase + ` <!--SCOPE_STATE:${scopeJson}-->`;
+            currentItem.remarks = currentItem.raw_remarks;
             if (scope.failed.length > 0) {
                 currentItem.status = 'Denied';
             } else {
@@ -2488,12 +2498,7 @@ $scopeItems = $scopeItems ?? ($sections[$targetRequirementName]['items'] ?? [
         }
 
         // Guard: all scope items must be passed (none failed, none unchecked)
-        const scopeState = (() => {
-            const rem = currentItem?.remarks || '';
-            const m = rem.match(/<!--SCOPE_STATE:(.*?)-->/);
-            if (m) { try { return JSON.parse(m[1]); } catch(e) {} }
-            return null;
-        })();
+        const scopeState = getParsedScopeState(currentItem);
         const passedItems = scopeState?.passed || [];
         const failedItems = scopeState?.failed || [];
         const totalItems = (typeof OFFICE_SCOPE_ITEMS !== 'undefined') ? OFFICE_SCOPE_ITEMS.length : 0;
@@ -2551,10 +2556,13 @@ $scopeItems = $scopeItems ?? ($sections[$targetRequirementName]['items'] ?? [
                 let scope = getParsedScopeState(currentItem);
                 scope.locked = true;
                 const scopeJson = JSON.stringify(scope);
-                currentItem.remarks = (currentItem.remarks || '')
+                const cleanBase = String(currentItem.remarks || '')
                     .replace(/<!--SCOPE_STATE:.*?-->/g, '')
                     .replace(/<!--SCOPE_CONFIRMED-->/g, '')
-                    .trim() + ` <!--SCOPE_STATE:${scopeJson}-->`;
+                    .trim();
+                currentItem.scope_data = { passed: [...scope.passed], failed: [...scope.failed], locked: true };
+                currentItem.raw_remarks = cleanBase + ` <!--SCOPE_STATE:${scopeJson}-->`;
+                currentItem.remarks = currentItem.raw_remarks;
                 const box = document.getElementById(`scopeBox_${itemId}`);
                 if (box) box.outerHTML = renderScopeVerificationList(currentItem);
             }

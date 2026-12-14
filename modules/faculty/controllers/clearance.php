@@ -103,55 +103,61 @@ function facultyClearanceRequirementNames(): array
 
 function facultyClearanceOffices(PDO $db): array
 {
+    static $schemaEnsured = false;
     $definitions = facultyClearanceRequirementDefinitions();
 
-    try {
-        $cols = $db->query("SHOW COLUMNS FROM clearance_offices LIKE 'description'")->fetchAll();
-        if (empty($cols)) {
-            $db->exec("ALTER TABLE clearance_offices ADD COLUMN description TEXT NULL AFTER name");
-        }
-        $db->exec("ALTER TABLE clearance_requests MODIFY COLUMN overall_status VARCHAR(50) NOT NULL DEFAULT 'In Progress'");
-        $db->exec("ALTER TABLE clearance_items MODIFY COLUMN status VARCHAR(50) NOT NULL DEFAULT 'Missing'");
-        $db->exec("ALTER TABLE clearance_items MODIFY COLUMN remarks TEXT NULL");
-
-        $reqCols = $db->query("SHOW COLUMNS FROM clearance_requests")->fetchAll(PDO::FETCH_COLUMN);
-        if (!in_array('form_submitted', $reqCols, true)) {
-            $db->exec("ALTER TABLE clearance_requests ADD COLUMN form_submitted TINYINT(1) NOT NULL DEFAULT 0");
-        }
-        if (!in_array('form_submitted_at', $reqCols, true)) {
-            $db->exec("ALTER TABLE clearance_requests ADD COLUMN form_submitted_at DATETIME NULL");
-        }
-        if (!in_array('form_status', $reqCols, true)) {
-            $db->exec("ALTER TABLE clearance_requests ADD COLUMN form_status VARCHAR(50) NOT NULL DEFAULT 'Not Submitted'");
-        }
-        if (!in_array('form_approved_at', $reqCols, true)) {
-            $db->exec("ALTER TABLE clearance_requests ADD COLUMN form_approved_at DATETIME NULL");
-        }
-        if (!in_array('form_approved_by', $reqCols, true)) {
-            $db->exec("ALTER TABLE clearance_requests ADD COLUMN form_approved_by INT UNSIGNED NULL");
-        }
-        if (!in_array('form_remarks', $reqCols, true)) {
-            $db->exec("ALTER TABLE clearance_requests ADD COLUMN form_remarks TEXT NULL");
-        }
-        if (!in_array('faculty_declaration', $reqCols, true)) {
-            $db->exec("ALTER TABLE clearance_requests ADD COLUMN faculty_declaration TEXT NULL");
-        }
-        if (!in_array('signature_data', $reqCols, true)) {
-            $db->exec("ALTER TABLE clearance_requests ADD COLUMN signature_data LONGTEXT NULL");
-        }
-        $db->exec("ALTER TABLE clearance_requests MODIFY COLUMN submitted_at DATETIME NULL DEFAULT NULL");
-    } catch (Throwable $e) {
-        // Table or column already adjusted
-    }
-
-    facultyClearanceEnsureDigitalApprovalSchema($db);
-
-    $insert = $db->prepare('INSERT INTO clearance_offices (name, description, sequence_order) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE sequence_order = VALUES(sequence_order), description = VALUES(description)');
-    foreach ($definitions as $index => [$name, $desc]) {
+    // Never execute DDL (ALTER TABLE / CREATE TABLE) inside an active transaction:
+    // MySQL/MariaDB implicitly commits the transaction on DDL, causing later commit()/rollBack() calls to fail.
+    if (!$schemaEnsured && !$db->inTransaction()) {
+        $schemaEnsured = true;
         try {
-            $insert->execute([$name, $desc, $index + 1]);
+            $cols = $db->query("SHOW COLUMNS FROM clearance_offices LIKE 'description'")->fetchAll();
+            if (empty($cols)) {
+                $db->exec("ALTER TABLE clearance_offices ADD COLUMN description TEXT NULL AFTER name");
+            }
+            $db->exec("ALTER TABLE clearance_requests MODIFY COLUMN overall_status VARCHAR(50) NOT NULL DEFAULT 'In Progress'");
+            $db->exec("ALTER TABLE clearance_items MODIFY COLUMN status VARCHAR(50) NOT NULL DEFAULT 'Missing'");
+            $db->exec("ALTER TABLE clearance_items MODIFY COLUMN remarks TEXT NULL");
+
+            $reqCols = $db->query("SHOW COLUMNS FROM clearance_requests")->fetchAll(PDO::FETCH_COLUMN);
+            if (!in_array('form_submitted', $reqCols, true)) {
+                $db->exec("ALTER TABLE clearance_requests ADD COLUMN form_submitted TINYINT(1) NOT NULL DEFAULT 0");
+            }
+            if (!in_array('form_submitted_at', $reqCols, true)) {
+                $db->exec("ALTER TABLE clearance_requests ADD COLUMN form_submitted_at DATETIME NULL");
+            }
+            if (!in_array('form_status', $reqCols, true)) {
+                $db->exec("ALTER TABLE clearance_requests ADD COLUMN form_status VARCHAR(50) NOT NULL DEFAULT 'Not Submitted'");
+            }
+            if (!in_array('form_approved_at', $reqCols, true)) {
+                $db->exec("ALTER TABLE clearance_requests ADD COLUMN form_approved_at DATETIME NULL");
+            }
+            if (!in_array('form_approved_by', $reqCols, true)) {
+                $db->exec("ALTER TABLE clearance_requests ADD COLUMN form_approved_by INT UNSIGNED NULL");
+            }
+            if (!in_array('form_remarks', $reqCols, true)) {
+                $db->exec("ALTER TABLE clearance_requests ADD COLUMN form_remarks TEXT NULL");
+            }
+            if (!in_array('faculty_declaration', $reqCols, true)) {
+                $db->exec("ALTER TABLE clearance_requests ADD COLUMN faculty_declaration TEXT NULL");
+            }
+            if (!in_array('signature_data', $reqCols, true)) {
+                $db->exec("ALTER TABLE clearance_requests ADD COLUMN signature_data LONGTEXT NULL");
+            }
+            $db->exec("ALTER TABLE clearance_requests MODIFY COLUMN submitted_at DATETIME NULL DEFAULT NULL");
         } catch (Throwable $e) {
-            $db->prepare('INSERT INTO clearance_offices (name, sequence_order) VALUES (?, ?) ON DUPLICATE KEY UPDATE sequence_order = VALUES(sequence_order)')->execute([$name, $index + 1]);
+            // Table or column already adjusted
+        }
+
+        facultyClearanceEnsureDigitalApprovalSchema($db);
+
+        $insert = $db->prepare('INSERT INTO clearance_offices (name, description, sequence_order) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE sequence_order = VALUES(sequence_order), description = VALUES(description)');
+        foreach ($definitions as $index => [$name, $desc]) {
+            try {
+                $insert->execute([$name, $desc, $index + 1]);
+            } catch (Throwable $e) {
+                $db->prepare('INSERT INTO clearance_offices (name, sequence_order) VALUES (?, ?) ON DUPLICATE KEY UPDATE sequence_order = VALUES(sequence_order)')->execute([$name, $index + 1]);
+            }
         }
     }
 
