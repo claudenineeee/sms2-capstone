@@ -604,6 +604,10 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
                                 <label for="specialization" class="form-label text-body-secondary small fw-bold">Specialization Assignment</label>
                                 <select id="specialization" name="specialization_assignment" class="form-select bg-body text-body border-light-subtle fs-7 shadow-none">
                                     <option value="" selected>-- No Special Assignment --</option>
+                                    <optgroup label="Research & Specialization (CRAD)">
+                                        <option value="CRAD Officer">CRAD Officer</option>
+                                        <option value="Research Coordinator">Research Coordinator</option>
+                                    </optgroup>
                                     <optgroup label="Technical Support Track (Advisors)">
                                         <option value="Capstone Advisor / Panelist">Capstone Advisor</option>
                                         <option value="OJT Academic Advisor">Practicum / OJT Academic Advisor</option>

@@ -57,6 +57,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt->execute([':status' => $statusMap[$action], ':id' => $userId]);
             $rowsAffected = $stmt->rowCount();
 
+            $profileStatusMap = [
+                'approve_account' => ['Active', 'approved'],
+                'restore_active'  => ['Active', 'approved'],
+                'toggle_inactive' => ['Inactive', 'approved'],
+                'reject_account'  => ['Rejected', 'rejected'],
+            ];
+            if (isset($profileStatusMap[$action])) {
+                [$profStatus, $reqStatus] = $profileStatusMap[$action];
+                $fpSync = $pdo->prepare("UPDATE faculty_profiles SET profile_status = :ps, request_status = :rs WHERE user_id = :uid");
+                $fpSync->execute([':ps' => $profStatus, ':rs' => $reqStatus, ':uid' => $userId]);
+            }
+
             if ($rowsAffected > 0) {
                 [$message, $messageType] = $successMessages[$action];
             } else {

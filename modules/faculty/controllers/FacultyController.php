@@ -579,10 +579,11 @@ class FacultyController
                 $designatedDept = 'CRAD';
             }
 
-            $allowedPositions = ['CRAD Officer', 'CRAD Personnel', 'CRAD Staff'];
+            $allowedPositions = ['CRAD Officer', 'Research Coordinator', 'CRAD Personnel', 'CRAD Staff'];
             if (!in_array($position, $allowedPositions, true)) {
                 $position = 'CRAD Officer';
             }
+            $roleKey = (strcasecmp($position, 'Research Coordinator') === 0) ? 'research_coordinator' : 'crad_officer';
 
             if ($firstName === '' || $lastName === '' || $birthdate === '' || $sex === '' || $email === '' || $hiredDate === '' || $employmentStatus === '') {
                 throw new InvalidArgumentException('Please fill in all required fields.');
@@ -632,7 +633,7 @@ class FacultyController
                 'hired_date'                => $hiredDate,
                 'contractual_end'           => $contractualEnd,
                 'employment_status'         => $employmentStatus,
-                'role_key'                  => 'crad_officer',
+                'role_key'                  => $roleKey,
                 'account_status'            => 'active',
                 'profile_status'            => 'Active',
                 'request_status'            => 'approved',
