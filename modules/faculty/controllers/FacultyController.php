@@ -56,6 +56,19 @@ class FacultyController
         return [];
     }
 
+    private function resolveTransactionFacultyPdo(PDO $mainPdo, PDO $facPdo): PDO
+    {
+        try {
+            $mainDb = (string) $mainPdo->query('SELECT DATABASE()')->fetchColumn();
+            $facDb = (string) $facPdo->query('SELECT DATABASE()')->fetchColumn();
+            if ($mainDb !== '' && $mainDb === $facDb) {
+                return $mainPdo;
+            }
+        } catch (Throwable $ignored) {
+        }
+        return $facPdo;
+    }
+
     /**
      * Helper to compute age from birthdate string.
      */
@@ -167,7 +180,8 @@ class FacultyController
             $profile['user_id']      = $userId;
             $profile['raw_password'] = $rawPassword;
 
-            $newProfileId = insertFacultyProfile($profile);
+            $profilePdo = $this->resolveTransactionFacultyPdo($mainPdo, $facPdo);
+            $newProfileId = insertFacultyProfile($profile, $profilePdo);
 
             if (!$newProfileId) {
                 $mainPdo->rollBack();
@@ -352,7 +366,8 @@ class FacultyController
             $profile['user_id']      = $userId;
             $profile['raw_password'] = $rawPassword;
 
-            $newProfileId = insertFacultyProfile($profile);
+            $profilePdo = $this->resolveTransactionFacultyPdo($mainPdo, $facPdo);
+            $newProfileId = insertFacultyProfile($profile, $profilePdo);
 
             if (!$newProfileId) {
                 $mainPdo->rollBack();
@@ -493,7 +508,8 @@ class FacultyController
             $profile['user_id']      = $userId;
             $profile['raw_password'] = $rawPassword;
 
-            $newProfileId = insertFacultyProfile($profile);
+            $profilePdo = $this->resolveTransactionFacultyPdo($mainPdo, $facPdo);
+            $newProfileId = insertFacultyProfile($profile, $profilePdo);
 
             if (!$newProfileId) {
                 $mainPdo->rollBack();
@@ -651,7 +667,8 @@ class FacultyController
             $profile['user_id']      = $userId;
             $profile['raw_password'] = $rawPassword;
 
-            $newProfileId = insertFacultyProfile($profile, $facPdo);
+            $profilePdo = $this->resolveTransactionFacultyPdo($mainPdo, $facPdo);
+            $newProfileId = insertFacultyProfile($profile, $profilePdo);
             if (!$newProfileId) {
                 $mainPdo->rollBack();
                 return [
