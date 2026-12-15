@@ -1810,16 +1810,20 @@ require_once ROOT_PATH . '/includes/layout-start.php';
 
     function renderScopeVerificationReadOnly(item) {
         let scope = { passed: [], failed: [], locked: false };
-        if (item && item.remarks) {
-            const match = String(item.remarks).match(/<!--SCOPE_STATE:(.*?)-->/);
+        let parsed = (item && item.scope_data && typeof item.scope_data === 'object') ? item.scope_data : null;
+        if (!parsed && item) {
+            const rawSource = item.raw_remarks || item.remarks || '';
+            const match = String(rawSource).match(/<!--SCOPE_STATE:(.*?)-->/);
             if (match) {
                 try {
-                    const parsed = JSON.parse(match[1]);
-                    if (Array.isArray(parsed.passed)) scope.passed = parsed.passed.map(s => String(s).trim());
-                    if (Array.isArray(parsed.failed)) scope.failed = parsed.failed.map(s => String(s).trim());
-                    if (parsed.locked || parsed.confirmed) scope.locked = true;
+                    parsed = JSON.parse(match[1]);
                 } catch (e) { }
             }
+        }
+        if (parsed && typeof parsed === 'object') {
+            if (Array.isArray(parsed.passed)) scope.passed = parsed.passed.map(s => String(s).trim()).filter(Boolean);
+            if (Array.isArray(parsed.failed)) scope.failed = parsed.failed.map(s => String(s).trim()).filter(Boolean);
+            if (parsed.locked || parsed.confirmed) scope.locked = true;
         }
 
         const isCleared = item && (item.status === 'Cleared' || item.status === 'Approved');

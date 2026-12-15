@@ -23,10 +23,10 @@ if (!$facultyPdo) {
     $facultyPdo = $corePdo;
 }
 
-$pageTitle    = 'Faculty Profile';
+$pageTitle = 'Faculty Profile';
 $activeModule = 'faculty';
-$activePage   = 'faculty-profile';
-$breadcrumbs  = [
+$activePage = 'faculty-profile';
+$breadcrumbs = [
     ['label' => 'Faculty Management', 'url' => BASE_URL . '/modules/faculty/index.php'],
     ['label' => 'Faculty Profile', 'url' => null],
 ];
@@ -48,9 +48,11 @@ function getDepartmentLabel(string $department): string
 
 function computeAge(string $birthdate): int
 {
-    if ($birthdate === '') return 0;
+    if ($birthdate === '')
+        return 0;
     $birth = DateTime::createFromFormat('Y-m-d', $birthdate);
-    if (!$birth) return 0;
+    if (!$birth)
+        return 0;
     return $birth->diff(new DateTime('today'))->y;
 }
 
@@ -62,12 +64,13 @@ try {
     $stmt = $facultyPdo->prepare("SELECT designated_department FROM faculty_profiles WHERE user_id = ? OR email = ? LIMIT 1");
     $stmt->execute([$currentUserId, $currentUserEmail]);
     $row = $stmt->fetch(PDO::FETCH_ASSOC);
-    
+
     if ($row && !empty($row['designated_department'])) {
         $headDepartmentCode = strtoupper(trim($row['designated_department']));
         $headDepartment = getDepartmentLabel($headDepartmentCode);
     }
-} catch (Throwable $e) {}
+} catch (Throwable $e) {
+}
 
 if (empty($headDepartmentCode)) {
     $headDepartmentCode = 'BSIT'; // Fallback
@@ -83,9 +86,9 @@ $updateMessageType = 'success';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'update_faculty') {
     try {
         requireCsrf((string) ($_POST['csrf_token'] ?? ''));
-        
+
         $profileId = (int) ($_POST['profile_id'] ?? 0);
-        
+
         // Update directly in faculty_profiles
         $stmtUpdate = $facultyPdo->prepare("
             UPDATE faculty_profiles SET 
@@ -95,7 +98,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'updat
                 academic_rank = ?, tier = ?, specialization_assignment = ?, coordinator_type = ?
             WHERE id = ?
         ");
-        
+
         $stmtUpdate->execute([
             trim((string) ($_POST['first_name'] ?? '')),
             trim((string) ($_POST['middle_name'] ?? '')),
@@ -115,7 +118,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'updat
             trim((string) ($_POST['coordinator_type'] ?? '')),
             $profileId
         ]);
-        
+
         $updateMessage = 'Faculty profile updated successfully.';
     } catch (Throwable $e) {
         $updateMessage = 'Unable to update faculty profile: ' . $e->getMessage();
@@ -132,7 +135,7 @@ $currentUserEmail = strtolower(trim((string) ($_SESSION['user_email'] ?? '')));
 
 try {
     $headDepartmentLabel = getDepartmentLabel($headDepartmentCode);
-    
+
     // Match BOTH the code (BSIT) and the label (Information Technology)
     $stmt = $facultyPdo->prepare("
         SELECT * FROM faculty_profiles 
@@ -150,10 +153,14 @@ try {
         $rawProfileStatus = strtolower(trim((string) ($profile['profile_status'] ?? '')));
 
         // EXACT SAME FILTER LOGIC AS FACULTY-DIRECTORY.PHP
-        if (strpos($rawProfileStatus, 'inactive') !== false) continue;
-        if ($currentUserId && $profileUserId === (int) $currentUserId) continue;
-        if ($currentUserEmail && $profileEmail === $currentUserEmail) continue;
-        if (strpos($profilePosition, 'dean') !== false) continue;
+        if (strpos($rawProfileStatus, 'inactive') !== false)
+            continue;
+        if ($currentUserId && $profileUserId === (int) $currentUserId)
+            continue;
+        if ($currentUserEmail && $profileEmail === $currentUserEmail)
+            continue;
+        if (strpos($profilePosition, 'dean') !== false)
+            continue;
 
         $facultyProfiles[] = $profile;
     }
@@ -184,11 +191,11 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
        CUSTOM THIN SCROLLBAR FOR MODALS (LIGHT & DARK MODE)
        ============================================================ */
     #facultyFormModal .modal-body {
-        max-height: calc(100vh - 210px); 
+        max-height: calc(100vh - 210px);
         overflow-y: auto !important;
         scrollbar-width: thin;
         scrollbar-color: rgba(156, 163, 175, 0.5) transparent;
-        padding-right: 1.25rem !important; 
+        padding-right: 1.25rem !important;
     }
 
     #facultyFormModal .modal-body::-webkit-scrollbar {
@@ -246,7 +253,9 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
                     <div>
                         <h6 class="text-muted mb-0 small text-uppercase fw-bold">Total Faculty</h6>
                         <h4 class="mb-0 fw-bold"><?= $totalFaculty ?></h4>
-                        <small class="text-success fw-semibold" style="font-size: 0.75rem;"><i class="fas fa-arrow-trend-up me-1"></i>Active <span class="text-muted fw-normal">members</span></small>
+                        <small class="text-success fw-semibold" style="font-size: 0.75rem;"><i
+                                class="fas fa-arrow-trend-up me-1"></i>Active <span
+                                class="text-muted fw-normal">members</span></small>
                     </div>
                 </div>
             </section>
@@ -259,7 +268,8 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
                     <div>
                         <h6 class="text-muted mb-0 small text-uppercase fw-bold">Full-Time / Regular</h6>
                         <h4 class="mb-0 fw-bold"><?= $regularCount ?></h4>
-                        <small class="text-success fw-semibold" style="font-size: 0.75rem;"><i class="fas fa-check-circle me-1"></i>Verified</small>
+                        <small class="text-success fw-semibold" style="font-size: 0.75rem;"><i
+                                class="fas fa-check-circle me-1"></i>Verified</small>
                     </div>
                 </div>
             </section>
@@ -284,7 +294,8 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
                     <div class="stat-icon me-3 text-info fs-4"><i class="fas fa-building"></i></div>
                     <div>
                         <h6 class="text-muted mb-0 small text-uppercase fw-bold">Department Scope</h6>
-                        <h4 class="mb-0 fw-bold text-truncate" style="max-width: 150px;"><?= htmlspecialchars($headDepartmentCode) ?></h4>
+                        <h4 class="mb-0 fw-bold text-truncate" style="max-width: 150px;">
+                            <?= htmlspecialchars($headDepartmentCode) ?></h4>
                     </div>
                 </div>
             </section>
@@ -297,8 +308,10 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
             <div class="row g-2 align-items-center">
                 <div class="col-12 col-md-5">
                     <div class="input-group">
-                        <span class="input-group-text bg-body-tertiary border-end-0"><i class="fas fa-search text-muted"></i></span>
-                        <input id="directorySearch" type="text" class="form-control border-start-0 bg-body-tertiary" placeholder="Search by name, ID, or email...">
+                        <span class="input-group-text bg-body-tertiary border-end-0"><i
+                                class="fas fa-search text-muted"></i></span>
+                        <input id="directorySearch" type="text" class="form-control border-start-0 bg-body-tertiary"
+                            placeholder="Search by name, ID, or email...">
                     </div>
                 </div>
                 <div class="col-6 col-md-4 col-lg-3">
@@ -334,43 +347,52 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
                         <tbody id="facultyTableBody">
                             <?php foreach ($facultyProfiles as $profile): ?>
                                 <?php
-                                    $fullName = trim(($profile['first_name'] ?? '') . ' ' . ($profile['middle_name'] ?? '') . ' ' . ($profile['last_name'] ?? ''));
-                                    $rawDept = (string) ($profile['designated_department'] ?? '');
-                                    $departmentLabel = getDepartmentLabel($rawDept);
-                                    $employmentStatus = ucwords(strtolower((string) ($profile['employment_status'] ?? '')));
-                                    $profileStatus = ucwords(strtolower((string) ($profile['profile_status'] ?? '')));
-                                    $position = ucwords(strtolower((string) ($profile['position'] ?? '')));
-                                    $email = trim((string) ($profile['email'] ?? ''));
-                                    $facultyId = trim((string) ($profile['faculty_id'] ?? ''));
-                                    $birthdate = trim((string) ($profile['birthdate'] ?? ''));
-                                    $hiredDate = trim((string) ($profile['hired_date'] ?? ''));
-                                    $contractualEnd = trim((string) ($profile['contractual_end'] ?? ''));
-                                    $initials = strtoupper(substr($fullName, 0, 1));
+                                $fullName = trim(($profile['first_name'] ?? '') . ' ' . ($profile['middle_name'] ?? '') . ' ' . ($profile['last_name'] ?? ''));
+                                $rawDept = (string) ($profile['designated_department'] ?? '');
+                                $departmentLabel = getDepartmentLabel($rawDept);
+                                $employmentStatus = ucwords(strtolower((string) ($profile['employment_status'] ?? '')));
+                                $profileStatus = ucwords(strtolower((string) ($profile['profile_status'] ?? '')));
+                                $position = ucwords(strtolower((string) ($profile['position'] ?? '')));
+                                $email = trim((string) ($profile['email'] ?? ''));
+                                $facultyId = trim((string) ($profile['faculty_id'] ?? ''));
+                                $birthdate = trim((string) ($profile['birthdate'] ?? ''));
+                                $hiredDate = trim((string) ($profile['hired_date'] ?? ''));
+                                $contractualEnd = trim((string) ($profile['contractual_end'] ?? ''));
+                                $initials = strtoupper(substr($fullName, 0, 1));
 
-                                    // Badge styling for accurate status
-                                    $statusBadgeClass = 'bg-secondary';
-                                    if (strpos(strtolower($profileStatus), 'pending') !== false) $statusBadgeClass = 'bg-warning text-dark';
-                                    elseif (strpos(strtolower($profileStatus), 'active') !== false) $statusBadgeClass = 'bg-success';
-                                    elseif (strpos(strtolower($profileStatus), 'probation') !== false) $statusBadgeClass = 'bg-info text-dark';
+                                // Badge styling for accurate status
+                                $statusBadgeClass = 'bg-secondary';
+                                if (strpos(strtolower($profileStatus), 'pending') !== false)
+                                    $statusBadgeClass = 'bg-warning text-dark';
+                                elseif (strpos(strtolower($profileStatus), 'active') !== false)
+                                    $statusBadgeClass = 'bg-success';
+                                elseif (strpos(strtolower($profileStatus), 'probation') !== false)
+                                    $statusBadgeClass = 'bg-info text-dark';
                                 ?>
-                                <tr class="faculty-row" 
-                                    data-name="<?= htmlspecialchars($fullName, ENT_QUOTES, 'UTF-8') ?>" 
-                                    data-dept="<?= htmlspecialchars($departmentLabel, ENT_QUOTES, 'UTF-8') ?>" 
-                                    data-status="<?= htmlspecialchars($employmentStatus, ENT_QUOTES, 'UTF-8') ?>" 
-                                    data-email="<?= htmlspecialchars($email, ENT_QUOTES, 'UTF-8') ?>" 
+                                <tr class="faculty-row" data-name="<?= htmlspecialchars($fullName, ENT_QUOTES, 'UTF-8') ?>"
+                                    data-dept="<?= htmlspecialchars($departmentLabel, ENT_QUOTES, 'UTF-8') ?>"
+                                    data-status="<?= htmlspecialchars($employmentStatus, ENT_QUOTES, 'UTF-8') ?>"
+                                    data-email="<?= htmlspecialchars($email, ENT_QUOTES, 'UTF-8') ?>"
                                     data-id="<?= htmlspecialchars($facultyId, ENT_QUOTES, 'UTF-8') ?>">
                                     <td class="ps-3">
-                                        <div class="rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center fw-bold" style="width:40px; height:40px;">
+                                        <div class="rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center fw-bold"
+                                            style="width:40px; height:40px;">
                                             <?= htmlspecialchars($initials, ENT_QUOTES, 'UTF-8') ?>
                                         </div>
                                     </td>
-                                    <td class="faculty-id-field fw-semibold text-uppercase"><?= htmlspecialchars($facultyId, ENT_QUOTES, 'UTF-8') ?></td>
+                                    <td class="faculty-id-field fw-semibold text-uppercase">
+                                        <?= htmlspecialchars($facultyId, ENT_QUOTES, 'UTF-8') ?></td>
                                     <td><?= htmlspecialchars($fullName, ENT_QUOTES, 'UTF-8') ?></td>
-                                    <td><span class="badge border border-primary text-primary fw-medium px-2 py-1"><?= htmlspecialchars($departmentLabel, ENT_QUOTES, 'UTF-8') ?></span></td>
+                                    <td><span
+                                            class="badge border border-primary text-primary fw-medium px-2 py-1"><?= htmlspecialchars($departmentLabel, ENT_QUOTES, 'UTF-8') ?></span>
+                                    </td>
                                     <td class="text-capitalize"><?= htmlspecialchars($position, ENT_QUOTES, 'UTF-8') ?></td>
-                                    <td><span class="badge <?= $statusBadgeClass ?> px-2 py-1 fw-bold"><?= htmlspecialchars($profileStatus, ENT_QUOTES, 'UTF-8') ?></span></td>
+                                    <td><span
+                                            class="badge <?= $statusBadgeClass ?> px-2 py-1 fw-bold"><?= htmlspecialchars($profileStatus, ENT_QUOTES, 'UTF-8') ?></span>
+                                    </td>
                                     <td class="text-end pe-3">
-                                        <button type="button" class="btn btn-sm btn-outline-primary me-1" onclick="viewFaculty(this)"
+                                        <button type="button" class="btn btn-sm btn-outline-primary me-1"
+                                            onclick="viewFaculty(this)"
                                             data-full-name="<?= htmlspecialchars($fullName, ENT_QUOTES, 'UTF-8') ?>"
                                             data-faculty-id="<?= htmlspecialchars($facultyId, ENT_QUOTES, 'UTF-8') ?>"
                                             data-email="<?= htmlspecialchars($email, ENT_QUOTES, 'UTF-8') ?>"
@@ -418,7 +440,8 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
         </div>
 
         <?php if (count($facultyProfiles) > 0): ?>
-            <div class="card-footer bg-white border-top p-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div
+                class="card-footer bg-white border-top p-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
                 <div class="text-muted small" id="paginationInfo">Showing 0 to 0 of 0 entries</div>
                 <nav aria-label="Faculty pagination">
                     <ul class="pagination pagination-sm mb-0" id="paginationControls"></ul>
@@ -430,7 +453,8 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
 
 <!-- Toast Notification Container -->
 <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1080;">
-    <div id="liveToast" class="toast align-items-center border shadow-lg rounded-3 bg-body text-body" role="alert" aria-live="assertive" aria-atomic="true">
+    <div id="liveToast" class="toast align-items-center border shadow-lg rounded-3 bg-body text-body" role="alert"
+        aria-live="assertive" aria-atomic="true">
         <div class="d-flex align-items-center p-2">
             <div id="toastIconContainer" class="me-2 fs-5 px-1">
                 <i id="toastIcon" class="fas fa-check-circle"></i>
@@ -438,7 +462,8 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
             <div class="toast-body d-flex align-items-center fs-7 fw-semibold p-1 text-body" id="toastMessageText">
                 <?= htmlspecialchars($updateMessage, ENT_QUOTES, 'UTF-8') ?>
             </div>
-            <button type="button" class="btn-close ms-auto me-1 shadow-none" data-bs-dismiss="toast" aria-label="Close"></button>
+            <button type="button" class="btn-close ms-auto me-1 shadow-none" data-bs-dismiss="toast"
+                aria-label="Close"></button>
         </div>
     </div>
 </div>
@@ -448,13 +473,15 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
     <div class="modal-dialog modal-lg modal-dialog-scrollable" style="max-width: 900px !important; width: 100%;">
         <div class="modal-content border-0 rounded-4 shadow">
             <div class="modal-header border-bottom border-light-subtle py-3 px-4">
-                <h5 class="modal-title fw-bold fs-6 text-body"><i class="fas fa-user-circle text-primary me-2"></i>Faculty Profile Details</h5>
+                <h5 class="modal-title fw-bold fs-6 text-body"><i
+                        class="fas fa-user-circle text-primary me-2"></i>Faculty Profile Details</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body p-4 fs-7">
                 <div class="row g-4">
                     <div class="col-md-4 text-center border-md-end border-light-subtle pb-3 pb-md-0">
-                        <div class="rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center shadow-sm mb-3 fs-2" style="width: 120px; height: 120px;">
+                        <div class="rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center shadow-sm mb-3 fs-2"
+                            style="width: 120px; height: 120px;">
                             <span id="viewInitials">JD</span>
                         </div>
                         <h5 class="fw-bold mb-1 text-body fs-6" id="viewFullName">John Doe</h5>
@@ -463,50 +490,51 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
                         <div class="text-body-secondary small" id="viewDepartment">BSIT</div>
                     </div>
                     <div class="col-md-8">
-                        <h6 class="text-primary border-bottom border-light-subtle pb-2 fw-bold fs-7">Profile Summary</h6>
+                        <h6 class="text-primary border-bottom border-light-subtle pb-2 fw-bold fs-7">Profile Summary
+                        </h6>
                         <dl class="row mb-0 g-2">
                             <dt class="col-sm-4 text-body-secondary">Faculty ID</dt>
                             <dd class="col-sm-8 text-body fw-bold" id="viewFacultyId">FAC-2026-001</dd>
-                            
+
                             <dt class="col-sm-4 text-body-secondary">Department</dt>
                             <dd class="col-sm-8 text-body" id="viewDepartmentLabel">Information Technology</dd>
-                            
+
                             <dt class="col-sm-4 text-body-secondary">Position</dt>
                             <dd class="col-sm-8 text-body" id="viewPositionLabel">Head</dd>
-                            
+
                             <dt class="col-sm-4 text-body-secondary">Employment Status</dt>
                             <dd class="col-sm-8 text-body" id="viewEmploymentStatus">Active</dd>
-                            
+
                             <dt class="col-sm-4 text-body-secondary">Profile Status</dt>
                             <dd class="col-sm-8 text-body" id="viewProfileStatus">Active</dd>
-                            
+
                             <dt class="col-sm-4 text-body-secondary">Academic Rank</dt>
                             <dd class="col-sm-8 text-body" id="viewAcademicRank">Assistant Professor</dd>
-                            
+
                             <dt class="col-sm-4 text-body-secondary">Specialization</dt>
                             <dd class="col-sm-8 text-body" id="viewSpecialization">Software Engineering</dd>
-                            
+
                             <dt class="col-sm-4 text-body-secondary">Coordinator Type</dt>
                             <dd class="col-sm-8 text-body" id="viewCoordinatorType">—</dd>
-                            
+
                             <dt class="col-sm-4 text-body-secondary">Tier</dt>
                             <dd class="col-sm-8 text-body" id="viewTier">Assistant Professor I</dd>
-                            
+
                             <dt class="col-sm-4 text-body-secondary">Hired Date</dt>
                             <dd class="col-sm-8 text-body" id="viewHiredDate">2026-01-10</dd>
-                            
+
                             <dt class="col-sm-4 text-body-secondary">Contractual End</dt>
                             <dd class="col-sm-8 text-body" id="viewContractualEnd">2026-12-31</dd>
-                            
+
                             <dt class="col-sm-4 text-body-secondary">Birthdate</dt>
                             <dd class="col-sm-8 text-body" id="viewBirthdate">1990-07-28</dd>
-                            
+
                             <dt class="col-sm-4 text-body-secondary">Sex</dt>
                             <dd class="col-sm-8 text-body" id="viewSex">Male</dd>
-                            
+
                             <dt class="col-sm-4 text-body-secondary">Email</dt>
                             <dd class="col-sm-8 text-body" id="viewEmail">johndoe@university.edu</dd>
-                            
+
                             <dt class="col-sm-4 text-body-secondary">Phone</dt>
                             <dd class="col-sm-8 text-body" id="viewPhone">+63 912 345 6789</dd>
                         </dl>
@@ -525,7 +553,8 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
     <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable" style="max-width: 860px;">
         <div class="modal-content border-0 rounded-4 shadow">
             <div class="modal-header border-bottom border-light-subtle py-3 px-4">
-                <h5 class="modal-title fw-bold fs-6 text-body"><i class="fas fa-edit text-warning me-2"></i>Update Faculty Member</h5>
+                <h5 class="modal-title fw-bold fs-6 text-body"><i class="fas fa-edit text-warning me-2"></i>Update
+                    Faculty Member</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="facultyForm" method="post" action="">
@@ -533,60 +562,85 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
                 <input type="hidden" name="action" value="update_faculty">
                 <input type="hidden" name="profile_id" id="profileId" value="">
                 <div class="modal-body p-4 fs-7">
-                    
+
                     <div class="mb-4">
-                        <h6 class="text-primary border-bottom border-light-subtle pb-2 fw-bold fs-7 mb-3">Basic Information</h6>
+                        <h6 class="text-primary border-bottom border-light-subtle pb-2 fw-bold fs-7 mb-3">Basic
+                            Information</h6>
                         <div class="row g-3">
                             <div class="col-12 col-md-4">
-                                <label for="firstname" class="form-label text-body-secondary small fw-bold">First Name <span class="text-danger">*</span></label>
-                                <input type="text" id="firstname" name="first_name" class="form-control bg-body text-body border-light-subtle fs-7 shadow-none" placeholder="e.g. John" required>
+                                <label for="firstname" class="form-label text-body-secondary small fw-bold">First Name
+                                    <span class="text-danger">*</span></label>
+                                <input type="text" id="firstname" name="first_name"
+                                    class="form-control bg-body text-body border-light-subtle fs-7 shadow-none"
+                                    placeholder="e.g. John" required>
                             </div>
                             <div class="col-12 col-md-4">
-                                <label for="middlename" class="form-label text-body-secondary small fw-bold">Middle Name</label>
-                                <input type="text" id="middlename" name="middle_name" class="form-control bg-body text-body border-light-subtle fs-7 shadow-none" placeholder="e.g. Santos">
+                                <label for="middlename" class="form-label text-body-secondary small fw-bold">Middle
+                                    Name</label>
+                                <input type="text" id="middlename" name="middle_name"
+                                    class="form-control bg-body text-body border-light-subtle fs-7 shadow-none"
+                                    placeholder="e.g. Santos">
                             </div>
                             <div class="col-12 col-md-4">
-                                <label for="lastname" class="form-label text-body-secondary small fw-bold">Last Name <span class="text-danger">*</span></label>
-                                <input type="text" id="lastname" name="last_name" class="form-control bg-body text-body border-light-subtle fs-7 shadow-none" placeholder="e.g. Doe" required>
+                                <label for="lastname" class="form-label text-body-secondary small fw-bold">Last Name
+                                    <span class="text-danger">*</span></label>
+                                <input type="text" id="lastname" name="last_name"
+                                    class="form-control bg-body text-body border-light-subtle fs-7 shadow-none"
+                                    placeholder="e.g. Doe" required>
                             </div>
                             <div class="col-12 col-md-4">
                                 <label for="suffix" class="form-label text-body-secondary small fw-bold">Suffix</label>
-                                <input type="text" id="suffix" name="suffix" class="form-control bg-body text-body border-light-subtle fs-7 shadow-none" placeholder="e.g. Jr.">
+                                <input type="text" id="suffix" name="suffix"
+                                    class="form-control bg-body text-body border-light-subtle fs-7 shadow-none"
+                                    placeholder="e.g. Jr.">
                             </div>
                             <div class="col-12 col-md-4">
                                 <label for="sex" class="form-label text-body-secondary small fw-bold">Sex</label>
-                                <select id="sex" name="sex" class="form-select bg-body text-body border-light-subtle fs-7 shadow-none">
+                                <select id="sex" name="sex"
+                                    class="form-select bg-body text-body border-light-subtle fs-7 shadow-none">
                                     <option value="MALE">Male</option>
                                     <option value="FEMALE">Female</option>
                                 </select>
                             </div>
                             <div class="col-12 col-md-4">
-                                <label for="birthdate" class="form-label text-body-secondary small fw-bold">Birthdate</label>
-                                <input type="date" id="birthdate" name="birthdate" class="form-control bg-body text-body border-light-subtle fs-7 shadow-none">
+                                <label for="birthdate"
+                                    class="form-label text-body-secondary small fw-bold">Birthdate</label>
+                                <input type="date" id="birthdate" name="birthdate"
+                                    class="form-control bg-body text-body border-light-subtle fs-7 shadow-none">
                             </div>
                         </div>
                     </div>
 
                     <div class="mb-4">
-                        <h6 class="text-primary border-bottom border-light-subtle pb-2 fw-bold fs-7 mb-3">Contact Information</h6>
+                        <h6 class="text-primary border-bottom border-light-subtle pb-2 fw-bold fs-7 mb-3">Contact
+                            Information</h6>
                         <div class="row g-3">
                             <div class="col-12 col-md-6">
-                                <label for="email" class="form-label text-body-secondary small fw-bold">Email Address</label>
-                                <input type="email" id="email" name="email" class="form-control bg-body text-body border-light-subtle fs-7 shadow-none" placeholder="name@university.edu">
+                                <label for="email" class="form-label text-body-secondary small fw-bold">Email
+                                    Address</label>
+                                <input type="email" id="email" name="email"
+                                    class="form-control bg-body text-body border-light-subtle fs-7 shadow-none"
+                                    placeholder="name@university.edu">
                             </div>
                             <div class="col-12 col-md-6">
-                                <label for="phone" class="form-label text-body-secondary small fw-bold">Phone Number</label>
-                                <input type="text" id="phone" name="phone" class="form-control bg-body text-body border-light-subtle fs-7 shadow-none" placeholder="e.g. 09123456789">
+                                <label for="phone" class="form-label text-body-secondary small fw-bold">Phone
+                                    Number</label>
+                                <input type="text" id="phone" name="phone"
+                                    class="form-control bg-body text-body border-light-subtle fs-7 shadow-none"
+                                    placeholder="e.g. 09123456789">
                             </div>
                         </div>
                     </div>
 
                     <div class="mb-4">
-                        <h6 class="text-primary border-bottom border-light-subtle pb-2 fw-bold fs-7 mb-3">Role & Status</h6>
+                        <h6 class="text-primary border-bottom border-light-subtle pb-2 fw-bold fs-7 mb-3">Role & Status
+                        </h6>
                         <div class="row g-3">
                             <div class="col-12 col-sm-6 col-md-6">
-                                <label for="academicRank" class="form-label text-body-secondary small fw-bold">Academic Rank</label>
-                                <select id="academicRank" name="academic_rank" class="form-select bg-body text-body border-light-subtle fs-7 shadow-none">
+                                <label for="academicRank" class="form-label text-body-secondary small fw-bold">Academic
+                                    Rank</label>
+                                <select id="academicRank" name="academic_rank"
+                                    class="form-select bg-body text-body border-light-subtle fs-7 shadow-none">
                                     <option value="" disabled selected>Select Rank</option>
                                     <option value="Instructor">Instructor</option>
                                     <option value="Assistant Professor">Assistant Professor</option>
@@ -595,14 +649,19 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
                                 </select>
                             </div>
                             <div class="col-12 col-sm-6 col-md-6">
-                                <label for="academicTier" class="form-label text-body-secondary small fw-bold">Tier</label>
-                                <select id="academicTier" name="tier" class="form-select bg-body text-body border-light-subtle fs-7 shadow-none">
+                                <label for="academicTier"
+                                    class="form-label text-body-secondary small fw-bold">Tier</label>
+                                <select id="academicTier" name="tier"
+                                    class="form-select bg-body text-body border-light-subtle fs-7 shadow-none">
                                     <option value="" disabled selected>Select Academic Rank first</option>
                                 </select>
                             </div>
                             <div class="col-12 col-sm-6 col-md-6">
-                                <label for="specialization" class="form-label text-body-secondary small fw-bold">Specialization Assignment</label>
-                                <select id="specialization" name="specialization_assignment" class="form-select bg-body text-body border-light-subtle fs-7 shadow-none">
+                                <label for="specialization"
+                                    class="form-label text-body-secondary small fw-bold">Specialization
+                                    Assignment</label>
+                                <select id="specialization" name="specialization_assignment"
+                                    class="form-select bg-body text-body border-light-subtle fs-7 shadow-none">
                                     <option value="" selected>-- No Special Assignment --</option>
                                     <optgroup label="Research & Specialization (CRAD)">
                                         <option value="CRAD Officer">CRAD Officer</option>
@@ -617,8 +676,10 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
                                 </select>
                             </div>
                             <div class="col-12 col-sm-6 col-md-6">
-                                <label for="coordinatorType" class="form-label text-body-secondary small fw-bold">Coordinator Type</label>
-                                <select id="coordinatorType" name="coordinator_type" class="form-select bg-body text-body border-light-subtle fs-7 shadow-none">
+                                <label for="coordinatorType"
+                                    class="form-label text-body-secondary small fw-bold">Coordinator Type</label>
+                                <select id="coordinatorType" name="coordinator_type"
+                                    class="form-select bg-body text-body border-light-subtle fs-7 shadow-none">
                                     <option value="" selected>-- No Coordinator Type --</option>
                                     <option value="NSTP">NSTP</option>
                                     <option value="OJT">OJT</option>
@@ -626,16 +687,22 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
                                 </select>
                             </div>
                             <div class="col-12 col-sm-6 col-md-6">
-                                <label for="hiredDate" class="form-label text-body-secondary small fw-bold">Hired Date</label>
-                                <input type="date" id="hiredDate" name="hired_date" class="form-control bg-body text-body border-light-subtle fs-7 shadow-none">
+                                <label for="hiredDate" class="form-label text-body-secondary small fw-bold">Hired
+                                    Date</label>
+                                <input type="date" id="hiredDate" name="hired_date"
+                                    class="form-control bg-body text-body border-light-subtle fs-7 shadow-none">
                             </div>
                             <div class="col-12 col-sm-6 col-md-6">
-                                <label for="contractualEnd" class="form-label text-body-secondary small fw-bold">Contractual End</label>
-                                <input type="date" id="contractualEnd" name="contractual_end_date" class="form-control bg-body text-body border-light-subtle fs-7 shadow-none">
+                                <label for="contractualEnd"
+                                    class="form-label text-body-secondary small fw-bold">Contractual End</label>
+                                <input type="date" id="contractualEnd" name="contractual_end_date"
+                                    class="form-control bg-body text-body border-light-subtle fs-7 shadow-none">
                             </div>
                             <div class="col-12 col-md-6">
-                                <label for="employmentStatus" class="form-label text-body-secondary small fw-bold">Employment Status</label>
-                                <select id="employmentStatus" name="employment_status" class="form-select bg-body text-body border-light-subtle fs-7 shadow-none">
+                                <label for="employmentStatus"
+                                    class="form-label text-body-secondary small fw-bold">Employment Status</label>
+                                <select id="employmentStatus" name="employment_status"
+                                    class="form-select bg-body text-body border-light-subtle fs-7 shadow-none">
                                     <option value="Regular">Regular</option>
                                     <option value="Probationary">Probationary</option>
                                     <option value="Part-Time">Part-Time</option>
@@ -646,7 +713,8 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
 
                 </div>
                 <div class="modal-footer border-top border-light-subtle py-2 px-4 justify-content-end gap-2">
-                    <button type="button" class="btn btn-secondary btn-sm rounded-3 fs-7" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-secondary btn-sm rounded-3 fs-7"
+                        data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-primary btn-sm rounded-bold fs-7 px-4">Save Changes</button>
                 </div>
             </form>
@@ -737,7 +805,7 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
         const statusBadge = document.getElementById('viewStatusBadge');
         statusBadge.textContent = button.dataset.profileStatus || button.dataset.status || 'Unknown';
         statusBadge.className = 'badge ' + badgeColorClass(button.dataset.profileStatus || button.dataset.status || 'Active');
-        
+
         document.getElementById('viewPosition').textContent = button.dataset.position || '—';
         document.getElementById('viewDepartment').textContent = button.dataset.departmentLabel || '—';
         document.getElementById('viewFacultyId').textContent = button.dataset.facultyId || '—';
@@ -760,7 +828,7 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
 
     function editFaculty(button) {
         if (!button || !button.dataset) return;
-        
+
         document.getElementById('profileId').value = button.dataset.profileId || '';
         document.getElementById('firstname').value = button.dataset.firstName || '';
         document.getElementById('middlename').value = button.dataset.middleName || '';
@@ -773,7 +841,7 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
         document.getElementById('hiredDate').value = button.dataset.hiredDate || '';
         document.getElementById('contractualEnd').value = button.dataset.contractualEnd || '';
         document.getElementById('employmentStatus').value = button.dataset.status || 'Regular';
-        
+
         document.getElementById('specialization').value = button.dataset.specialization || '';
         document.getElementById('coordinatorType').value = button.dataset.coordinatorType || '';
 
@@ -832,7 +900,7 @@ require_once __DIR__ . '/../../../../includes/layout-start.php';
                 const status = (row.dataset.status || '').toLowerCase();
 
                 const matchesSearch = !searchTerm || name.includes(searchTerm) || email.includes(searchTerm) || id.includes(searchTerm);
-                
+
                 let matchesStatus = selectedStatus === 'all';
                 if (!matchesStatus) {
                     if (selectedStatus === 'regular') {
