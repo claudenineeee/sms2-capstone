@@ -125,11 +125,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'add_d
         $stmt->execute([$email, $email]);
         $existing = $stmt->fetch();
 
-        $specAssignment = trim((string) ($_POST['specialization_assignment'] ?? ''));
-        $roleKey = str_contains(strtolower($specAssignment), 'crad') ? 'crad_officer' : 'faculty';
+        $nullIfEmpty = static function ($value): ?string {
+            $trimmed = trim((string) ($value ?? ''));
+            return $trimmed === '' ? null : $trimmed;
+        };
+
+        $specAssignment = $nullIfEmpty($_POST['specialization_assignment'] ?? null);
+        $coordType = $nullIfEmpty($_POST['coordinator_type'] ?? null);
+        $specLower = strtolower((string) ($specAssignment ?? ''));
+        if ($specLower !== '' && (str_contains($specLower, 'crad') || $specLower === 'research coordinator')) {
+            $roleKey = ($specLower === 'research coordinator') ? 'research_coordinator' : 'crad_officer';
+            if ($coordType === null) {
+                $coordType = 'RESEARCH';
+            }
+        } else {
+            $roleKey = 'faculty';
+        }
 
         if ($existing) {
             $userId = (int) $existing['id'];
+            if ($roleKey !== 'faculty') {
+                $corePdo->prepare("UPDATE users SET role_key = ? WHERE id = ?")->execute([$roleKey, $userId]);
+            }
         } else {
             $nextUserId = (int) $corePdo->query("SELECT COALESCE(MAX(id), 0) + 1 FROM users")->fetchColumn();
             $stmt = $corePdo->prepare("INSERT INTO users (id, username, email, password_hash, full_name, role_key, status) VALUES (?, ?, ?, ?, ?, ?, 'active')");
@@ -137,42 +154,59 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'add_d
             $userId = $nextUserId;
         }
 
+        // Reuse $corePdo inside the active transaction when both connections target the same database
+        $profileTxPdo = $facultyPdo;
+        try {
+            $coreDbName = (string) $corePdo->query('SELECT DATABASE()')->fetchColumn();
+            $facDbName = (string) $facultyPdo->query('SELECT DATABASE()')->fetchColumn();
+            if ($coreDbName !== '' && $coreDbName === $facDbName) {
+                $profileTxPdo = $corePdo;
+            }
+        } catch (Throwable $ignored) {
+        }
+
         // 2. Check if profile already exists to prevent duplicates
-        $stmtCheck = $facultyPdo->prepare("SELECT id FROM faculty_profiles WHERE LOWER(TRIM(email)) = LOWER(?) LIMIT 1");
+        $stmtCheck = $profileTxPdo->prepare("SELECT id FROM faculty_profiles WHERE LOWER(TRIM(email)) = LOWER(?) LIMIT 1");
         $stmtCheck->execute([$email]);
         $existingProfile = $stmtCheck->fetch();
 
+        $birthdate = $nullIfEmpty($_POST['birthdate'] ?? null);
+        $hiredDate = $nullIfEmpty($_POST['hired_date'] ?? null);
+        $contractualEnd = $nullIfEmpty($_POST['contractual_end'] ?? null);
+
         if ($existingProfile) {
             // Update existing profile instead of inserting a duplicate
-            $stmtUpdate = $facultyPdo->prepare("
+            $stmtUpdate = $profileTxPdo->prepare("
                 UPDATE faculty_profiles SET 
                     first_name = ?, middle_name = ?, last_name = ?, suffix = ?, 
                     birthdate = ?, age = ?, sex = ?, phone = ?, 
                     academic_rank = ?, tier = ?, hired_date = ?, contractual_end = ?, 
-                    employment_status = ?, specialization_assignment = ?, coordinator_type = ?
+                    employment_status = ?, specialization_assignment = ?, coordinator_type = ?,
+                    user_id = COALESCE(NULLIF(user_id, 0), ?), updated_at = NOW()
                 WHERE id = ?
             ");
             $stmtUpdate->execute([
                 $firstName,
-                trim((string) ($_POST['middle_name'] ?? '')),
+                $nullIfEmpty($_POST['middle_name'] ?? null),
                 $lastName,
-                trim((string) ($_POST['suffix'] ?? '')),
-                $_POST['birthdate'] ?? null,
-                computeAge($_POST['birthdate'] ?? ''),
+                $nullIfEmpty($_POST['suffix'] ?? null),
+                $birthdate,
+                computeAge((string) ($birthdate ?? '')),
                 strtoupper($_POST['sex'] ?? 'MALE'),
-                $_POST['phone'] ?? '',
-                $_POST['academic_rank'] ?? '',
-                $_POST['tier'] ?? null,
-                $_POST['hired_date'] ?? null,
-                !empty($_POST['contractual_end']) ? $_POST['contractual_end'] : null,
+                $nullIfEmpty($_POST['phone'] ?? null),
+                $nullIfEmpty($_POST['academic_rank'] ?? null),
+                $nullIfEmpty($_POST['tier'] ?? null),
+                $hiredDate,
+                $contractualEnd,
                 strtolower($_POST['employment_status'] ?? 'regular'),
-                $_POST['specialization_assignment'] ?? null,
-                $_POST['coordinator_type'] ?? null,
+                $specAssignment,
+                $coordType,
+                $userId,
                 $existingProfile['id']
             ]);
         } else {
             // Insert new profile
-            $stmt = $facultyPdo->prepare("
+            $stmt = $profileTxPdo->prepare("
                 INSERT INTO faculty_profiles (
                     faculty_id, first_name, middle_name, last_name, suffix, 
                     birthdate, age, sex, phone, email, 
@@ -195,26 +229,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'add_d
             $stmt->execute([
                 $facultyId,
                 $firstName,
-                trim((string) ($_POST['middle_name'] ?? '')),
+                $nullIfEmpty($_POST['middle_name'] ?? null),
                 $lastName,
-                trim((string) ($_POST['suffix'] ?? '')),
-                $_POST['birthdate'] ?? null,
-                computeAge($_POST['birthdate'] ?? ''),
+                $nullIfEmpty($_POST['suffix'] ?? null),
+                $birthdate,
+                computeAge((string) ($birthdate ?? '')),
                 strtoupper($_POST['sex'] ?? 'MALE'),
-                $_POST['phone'] ?? '',
+                $nullIfEmpty($_POST['phone'] ?? null),
                 $email,
                 $headDepartmentCode,
                 $_POST['position'] ?? 'Faculty Professor',
-                $_POST['academic_rank'] ?? '',
-                $_POST['tier'] ?? null,
-                $_POST['hired_date'] ?? null,
-                !empty($_POST['contractual_end']) ? $_POST['contractual_end'] : null,
+                $nullIfEmpty($_POST['academic_rank'] ?? null),
+                $nullIfEmpty($_POST['tier'] ?? null),
+                $hiredDate,
+                $contractualEnd,
                 strtolower($_POST['employment_status'] ?? 'regular'),
                 'Pending Approval',
                 'pending',
                 $userId,
-                $_POST['specialization_assignment'] ?? null,
-                $_POST['coordinator_type'] ?? null
+                $specAssignment,
+                $coordType
             ]);
         }
 

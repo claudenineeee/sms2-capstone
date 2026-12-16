@@ -88,36 +88,84 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'updat
         requireCsrf((string) ($_POST['csrf_token'] ?? ''));
 
         $profileId = (int) ($_POST['profile_id'] ?? 0);
+        if ($profileId <= 0) {
+            throw new InvalidArgumentException('Invalid faculty profile selected.');
+        }
 
-        // Update directly in faculty_profiles
-        $stmtUpdate = $facultyPdo->prepare("
+        $nullIfEmpty = static function ($value): ?string {
+            $trimmed = trim((string) ($value ?? ''));
+            return $trimmed === '' ? null : $trimmed;
+        };
+
+        $email = strtolower(trim((string) ($_POST['email'] ?? '')));
+        if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            throw new InvalidArgumentException('Please enter a valid email address.');
+        }
+
+        $specAssignment = $nullIfEmpty($_POST['specialization_assignment'] ?? null);
+        $coordType = $nullIfEmpty($_POST['coordinator_type'] ?? null);
+        if ($specAssignment !== null && $coordType === null && in_array(strtolower($specAssignment), ['crad officer', 'research coordinator'], true)) {
+            $coordType = 'RESEARCH';
+        }
+
+        $targetDb = $facultyPdo;
+        try {
+            $coreDbName = (string) $corePdo->query('SELECT DATABASE()')->fetchColumn();
+            $facDbName = (string) $facultyPdo->query('SELECT DATABASE()')->fetchColumn();
+            if ($coreDbName !== '' && $coreDbName === $facDbName) {
+                $targetDb = $corePdo;
+            }
+        } catch (Throwable $ignored) {
+        }
+
+        // Update directly in faculty_profiles (convert blank optional dates/selects to NULL for strict SQL mode)
+        $stmtUpdate = $targetDb->prepare("
             UPDATE faculty_profiles SET 
                 first_name = ?, middle_name = ?, last_name = ?, suffix = ?, 
                 sex = ?, birthdate = ?, age = ?, phone = ?, email = ?, 
                 hired_date = ?, contractual_end = ?, employment_status = ?,
-                academic_rank = ?, tier = ?, specialization_assignment = ?, coordinator_type = ?
+                academic_rank = ?, tier = ?, specialization_assignment = ?, coordinator_type = ?,
+                updated_at = NOW()
             WHERE id = ?
         ");
 
+        $birthdate = $nullIfEmpty($_POST['birthdate'] ?? null);
         $stmtUpdate->execute([
             trim((string) ($_POST['first_name'] ?? '')),
-            trim((string) ($_POST['middle_name'] ?? '')),
+            $nullIfEmpty($_POST['middle_name'] ?? null),
             trim((string) ($_POST['last_name'] ?? '')),
-            trim((string) ($_POST['suffix'] ?? '')),
-            trim((string) ($_POST['sex'] ?? '')),
-            trim((string) ($_POST['birthdate'] ?? '')),
-            computeAge(trim((string) ($_POST['birthdate'] ?? ''))),
-            trim((string) ($_POST['phone'] ?? '')),
-            trim((string) ($_POST['email'] ?? '')),
-            trim((string) ($_POST['hired_date'] ?? '')),
-            trim((string) ($_POST['contractual_end_date'] ?? '')),
-            trim((string) ($_POST['employment_status'] ?? '')),
-            trim((string) ($_POST['academic_rank'] ?? '')),
-            trim((string) ($_POST['tier'] ?? '')),
-            trim((string) ($_POST['specialization_assignment'] ?? '')),
-            trim((string) ($_POST['coordinator_type'] ?? '')),
+            $nullIfEmpty($_POST['suffix'] ?? null),
+            $nullIfEmpty($_POST['sex'] ?? null),
+            $birthdate,
+            computeAge((string) ($birthdate ?? '')),
+            $nullIfEmpty($_POST['phone'] ?? null),
+            $email !== '' ? $email : null,
+            $nullIfEmpty($_POST['hired_date'] ?? null),
+            $nullIfEmpty($_POST['contractual_end_date'] ?? null),
+            $nullIfEmpty($_POST['employment_status'] ?? null),
+            $nullIfEmpty($_POST['academic_rank'] ?? null),
+            $nullIfEmpty($_POST['tier'] ?? null),
+            $specAssignment,
+            $coordType,
             $profileId
         ]);
+
+        // Keep users.role_key in sync when assigning CRAD Officer / Research Coordinator
+        if ($specAssignment !== null && in_array(strtolower($specAssignment), ['crad officer', 'research coordinator'], true)) {
+            $newRoleKey = strcasecmp($specAssignment, 'Research Coordinator') === 0 ? 'research_coordinator' : 'crad_officer';
+            $uidStmt = $targetDb->prepare('SELECT user_id, email FROM faculty_profiles WHERE id = ? LIMIT 1');
+            $uidStmt->execute([$profileId]);
+            $fpRow = $uidStmt->fetch(PDO::FETCH_ASSOC);
+            if ($fpRow) {
+                $linkedUid = (int) ($fpRow['user_id'] ?? 0);
+                $linkedEmail = strtolower(trim((string) ($fpRow['email'] ?? '')));
+                if ($linkedUid > 0) {
+                    $corePdo->prepare('UPDATE users SET role_key = ? WHERE id = ?')->execute([$newRoleKey, $linkedUid]);
+                } elseif ($linkedEmail !== '') {
+                    $corePdo->prepare('UPDATE users SET role_key = ? WHERE LOWER(TRIM(email)) = ?')->execute([$newRoleKey, $linkedEmail]);
+                }
+            }
+        }
 
         $updateMessage = 'Faculty profile updated successfully.';
     } catch (Throwable $e) {
